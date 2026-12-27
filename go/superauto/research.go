@@ -982,6 +982,7 @@ func addResearchTriage[PF any](d *wf.Def, preflight *wf.Compute[PF, preflightInf
 		Bounds(wf.GraphBounds{MaxNodes: maxResearchCap + 2, MaxDepth: 2, MaxExpandRounds: 2}).
 		Parallel(4).
 		OnSiblingFailure(wf.ContinueSiblings).
+		TrackProgress("research").
 		Labels("design", "research")
 	compile := wf.NewCompute[DossierCompile](d, func(c wf.Ctx) (researchDossierOut, error) {
 		dossier := compileDossier(wf.OutputOf(c, triage).Items, wf.GraphJoined(c, graph))

@@ -797,7 +797,7 @@ func declineJudgeChild() wf.Child[DeclineJudgeItem, DeclineJudgeResult] {
 		return wf.InputOf[DeclineJudgeItem](c), nil
 	})
 	run := wf.NewAgent[DeclineJudgeRun, DeclineJudgeAnswer](d).
-		Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell(), wf.NoMCP()).
+		Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell(), wf.MCPNone()).
 		Labels("judge")
 	done := wf.NewTerminal[DeclineJudgeDone](d, wf.Success)
 	lost := wf.NewTerminal[DeclineJudgeLost](d, wf.Stopped)

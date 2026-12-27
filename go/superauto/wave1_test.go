@@ -998,7 +998,7 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 	prep := wf.NewCompute[Prep](d, func(wf.Ctx) (designTrimPrepOut, error) {
 		return buildDesignTrimPrep(priorPlan, false, 0, 1), nil
 	})
-	trim := wf.NewAgent[Trim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.NoMCP())
+	trim := wf.NewAgent[Trim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone())
 	done := wf.NewTerminal[Done](d, wf.Success)
 	prep.ThenTo(trim, "ready")
 	trim.Spec(

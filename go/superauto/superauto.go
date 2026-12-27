@@ -439,7 +439,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
 		return buildDesignTrimPrep(wf.OutputOf(c, design), false, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
-	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.NoMCP()).Labels("design")
+	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.MCPNone()).Labels("design")
 	trimStagedSpecObs := observeDesignTrimSpec()
 	designTrimPromote := wf.NewCompute[DesignTrimPromote](d, func(c wf.Ctx) (designTrimPromoteOut, error) {
 		stagedRes, stagedErr := wf.Observed(c, trimStagedSpecObs)
@@ -706,7 +706,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}, nil
 	}).Observes(specOraclePorcelainObs)
 	specOracle := wf.NewAgent[SpecOracle, SpecOracleOutput](d).
-		Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.NoMCP()).
+		Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.MCPNone()).
 		Labels("code", "oracle")
 	specOracleFreezeObs := observeSpecOracleFreeze()
 	specOracleFreeze := wf.NewCompute[SpecOracleFreeze](d, func(c wf.Ctx) (specOracleFreezeOut, error) {
@@ -730,7 +730,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return decodeSpecExploreBundle(wave1Count, plan.SpecPathString(), res, err), nil
 	}).Observes(specExploreBundleObs)
-	specExplore := wf.NewAgent[SpecExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.NoMCP()).Labels("code", "explore")
+	specExplore := wf.NewAgent[SpecExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("code", "explore")
 	taskWorkerForkedDef := taskWorkerChild(withTaskWorkerFork("task-worker-forked", specExplore)).Def()
 
 	taskGraph := wf.NewSpawnGraph[TaskGraph](d, func(c wf.Ctx) (wf.GraphSpec, error) {
@@ -751,10 +751,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		Template("task-worker", taskWorkerDef).
 		Template("task-worker-forked", taskWorkerForkedDef).
 		Template("land-task", landTaskDef).
-		Bounds(wf.GraphBounds{MaxNodes: 2*MaxTaskNodes + 20, MaxDepth: 2*MaxTaskDepth + 2, MaxExpandRounds: MaxTaskNodes + 4}).
+		Bounds(wf.GraphBounds{MaxNodes: 2*MaxTaskNodes + 20, MaxDepth: 2*MaxTaskDepth + 2, MaxExpandRounds: 1}).
 		Parallel(16).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onTaskNodeSettled).
+		TrackProgress("tasks").
 		Labels("code")
 
 	taskGraphExit := wf.NewCompute[TaskGraphExit](d, func(c wf.Ctx) (taskGraphSummary, error) {
@@ -1131,7 +1132,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	}).Observes(fixHeadObs)
 
 	// 9. StepBack (conditional max 2/run, Agent, TierStrong)
-	stepBack := wf.NewAgent[StepBack, stepBackAdvice](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.NoMCP()).Labels("code")
+	stepBack := wf.NewAgent[StepBack, stepBackAdvice](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.MCPNone()).Labels("code")
 
 	// 10. FixTasks (wf.SpawnGraph) -> FixTasksExit -> FixReproVerify -> DeclineJudge -> FixPostRoute
 	fixTasks := wf.NewSpawnGraph[FixTasks](d, func(c wf.Ctx) (wf.GraphSpec, error) {
@@ -1167,10 +1168,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	}).
 		Template("task-worker", taskWorkerDef).
 		Template("land-task", landTaskDef).
-		Bounds(wf.GraphBounds{MaxNodes: 2 * MaxJudgeCap, MaxDepth: 2 * MaxJudgeCap, MaxExpandRounds: MaxJudgeCap + 2}).
+		Bounds(wf.GraphBounds{MaxNodes: 2 * MaxJudgeCap, MaxDepth: 2 * MaxJudgeCap, MaxExpandRounds: 1}).
 		Parallel(16).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onTaskNodeSettled).
+		TrackProgress("fix-tasks").
 		Labels("code")
 
 	fixTasksExit := wf.NewCompute[FixTasksExit](d, func(c wf.Ctx) (taskGraphSummary, error) {
@@ -1216,7 +1218,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		wf.FromCompute(declineJudgePrep, func(p declineJudgePrepOut) []DeclineJudgeItem { return p.Items }),
 		declineJudgeItemKey,
 		declineJudgeDef,
-	).Labels("roast", "roast-code")
+	).TrackProgress("decline-judge").Labels("roast", "roast-code")
 	declineJudge.OnSiblingFailure(wf.ContinueSiblings)
 
 	postFixTipObs := git.RevParse("{integrationWorktree}", "HEAD")
@@ -1375,7 +1377,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	}).Observes(suiteReceiptObs, baselineReceiptObs)
 
 	verifyRecover := wf.NewAgent[VerifyRecover, VerifyRecoverOutput](d).
-		Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.NoMCP()).
+		Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.MCPNone()).
 		GitAuthority(GitAuthorityFor()).
 		Labels("code", "verify")
 
@@ -1450,7 +1452,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		wf.FromCompute(tipAcceptPrep, func(p tipAcceptPrepOut) []CritiqueScenarioReplayItem { return p.R1ReplayItems }),
 		critiqueScenarioReplayItemKey,
 		critiqueReplayDef,
-	).Parallel(4)
+	).Parallel(4).TrackProgress("critique-replay")
 	critiqueVerifyReplay.OnSiblingFailure(wf.ContinueSiblings)
 
 	productCritiqueVerifyPrep := wf.NewCompute[ProductCritiqueVerifyPrep](d, func(c wf.Ctx) (productCritiquePrepOut, error) {
@@ -1563,7 +1565,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		wf.FromCompute(finalCritiqueReplayPrep, func(p finalCritiqueReplayPrepOut) []CritiqueScenarioReplayItem { return p.ReplayItems }),
 		critiqueScenarioReplayItemKey,
 		critiqueReplayDef,
-	).Parallel(4)
+	).Parallel(4).TrackProgress("final-critique-replay")
 	finalCritiqueReplay.OnSiblingFailure(wf.ContinueSiblings)
 
 	summarizeOracleEval := func(eval specOracleEvalOut, adj SpecOracleAdjudication, upheldReasons map[string]string) (passed int, passedIDs, failedIDs, failed, waived, envBlocked, verifiedReqs []string) {

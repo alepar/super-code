@@ -382,12 +382,12 @@ func scoutChild(name string, forkUpstream wf.State) wf.Child[RoastScoutItem, Roa
 	pick := wf.NewCompute[RoastScoutFamily](d, func(c wf.Ctx) (RoastScoutItem, error) {
 		return wf.InputOf[RoastScoutItem](c), nil
 	})
-	runOpts := []wf.DispatchOption{wf.ModelTier(wf.TierStrong), wf.NoMCP()}
+	runOpts := []wf.DispatchOption{wf.ModelTier(wf.TierStrong), wf.MCPNone()}
 	if forkUpstream != nil {
 		runOpts = append(runOpts, wf.ForkFrom(forkUpstream))
 	}
 	run := wf.NewAgent[RoastScoutRun, RoastScoutAnswer](d).Dispatch(runOpts...).Labels("scout")
-	other := wf.NewAgent[RoastScoutRunOther, RoastScoutAnswer](d).Dispatch(wf.OnFamily(wf.FamilyOther), wf.ModelTier(wf.TierStrong), wf.NoMCP()).Labels("scout")
+	other := wf.NewAgent[RoastScoutRunOther, RoastScoutAnswer](d).Dispatch(wf.OnFamily(wf.FamilyOther), wf.ModelTier(wf.TierStrong), wf.MCPNone()).Labels("scout")
 	done := wf.NewTerminal[RoastScoutDone](d, wf.Success)
 	dead := wf.NewTerminal[RoastScoutDead](d, wf.Stopped)
 
@@ -504,7 +504,7 @@ func seatChild(name string, forkUpstream wf.State) *wf.Def {
 			PriorVotes: in.PriorVotes,
 		}, nil
 	})
-	judgeOpts := []wf.DispatchOption{wf.ModelTier(wf.TierStandard), wf.NoMCP()}
+	judgeOpts := []wf.DispatchOption{wf.ModelTier(wf.TierStandard), wf.MCPNone()}
 	if forkUpstream != nil {
 		judgeOpts = append(judgeOpts, wf.ForkFrom(forkUpstream))
 	}
@@ -593,7 +593,7 @@ func identityChild() *wf.Def {
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 	wf.NewEnum(d, "roast-identity-answer", sameDefectYes, sameDefectNo, sameDefectUncertain)
 
-	judge := wf.NewAgent[RoastIdentityJudge, RoastIdentityVote](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.NoMCP()).Labels("judge")
+	judge := wf.NewAgent[RoastIdentityJudge, RoastIdentityVote](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("judge")
 	settled := wf.NewTerminal[RoastIdentitySettled](d, wf.Success)
 	lost := wf.NewTerminal[RoastIdentityLost](d, wf.Stopped)
 
@@ -1211,14 +1211,14 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}, nil
 	}).Observes(prebundleObs, detAuditObs)
 
-	explore := wf.NewAgent[RoastExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.NoMCP()).Labels("explore")
+	explore := wf.NewAgent[RoastExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.MCPNone()).Labels("explore")
 
 	scouts := wf.NewMap[RoastScouts, RoastScoutItem, string, RoastScoutResult](
 		d,
 		wf.FromCompute(explorePrep, func(p roastExplorePrepOut) []RoastScoutItem { return p.Lanes }),
 		scoutItemKey,
 		scoutChild("super-roast-scout", explore),
-	).Labels("scout")
+	).TrackProgress("roast-scouts").Labels("scout")
 	scouts.OnSiblingFailure(wf.ContinueSiblings)
 
 	rawPool := wf.NewCompute[RoastRawPool](d, func(c wf.Ctx) (dedupePrepared, error) {
@@ -1245,7 +1245,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	dedupePrep := wf.NewCompute[RoastDedupePrep](d, func(c wf.Ctx) ([]RoastDedupeFinding, error) {
 		return compactDedupeFindings(wf.ComputedOf(c, rawPool).Pool), nil
 	})
-	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.NoMCP()).Labels("dedupe")
+	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("dedupe")
 	dedupeFallback := wf.NewCompute[RoastDedupeFallback](d, func(c wf.Ctx) (dedupedOut, error) {
 		plan := wf.ComputedOf(c, pre)
 		prep := wf.ComputedOf(c, rawPool)
@@ -1265,7 +1265,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		rr, byID := buildQuickReport(items, prep.Candidates, plan.MinSeverity)
 		return quickReportOut{Report: rr, ItemsByID: byID}, nil
 	})
-	judgeExplore := wf.NewAgent[RoastJudgeExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.NoMCP()).Labels("explore")
+	judgeExplore := wf.NewAgent[RoastJudgeExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("explore")
 
 	var panels *wf.SpawnGraph[RoastPanels]
 	panelCollect := wf.NewCompute[RoastPanelCollect](d, func(c wf.Ctx) (panelCollectOut, error) {
@@ -1563,10 +1563,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		Template("judge-seat-pr", seatChild("super-roast-judge-seat-pr", judgeExplore)).
 		Template("judge-cluster", judgeClusterChild()).
 		Template("identity-judge", identityChild()).
-		Bounds(wf.GraphBounds{MaxNodes: 4 * MaxJudgeCap, MaxDepth: 4, MaxExpandRounds: 2*MaxJudgeCap + 4}).
+		Bounds(wf.GraphBounds{MaxNodes: 4 * MaxJudgeCap, MaxDepth: 4, MaxExpandRounds: 2}).
 		Parallel(8).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onPanelNodeSettled).
+		TrackProgress("roast-panels").
 		Labels("judge")
 
 	reportBuild := wf.NewCompute[RoastReportBuild](d, func(c wf.Ctx) (RoastReportResult, error) {

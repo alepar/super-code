@@ -495,7 +495,7 @@ func designStepBackCheck() wf.Check[designStepBackAdvice] {
 
 func newDesignStepBackAgent[S any](d *wf.Def) *wf.Agent[S, designStepBackAdvice] {
 	return wf.NewAgent[S, designStepBackAdvice](d).
-		Dispatch(wf.ModelTier(wf.TierStrong), wf.NoMCP()).
+		Dispatch(wf.ModelTier(wf.TierStrong), wf.MCPNone()).
 		Labels("roast", "roast-design")
 }
 

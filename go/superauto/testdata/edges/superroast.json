@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:25386a6acdd65e2e",
+ "hash": "sha256:23e7693d869b4f94",
  "sources": {},
  "summary": {
   "states": 60,
@@ -1319,7 +1319,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1871"
+      "source": "go/superauto/roast.go:1872"
      },
      "coverage": {
       "checker": false
@@ -1338,7 +1338,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1872"
+      "source": "go/superauto/roast.go:1873"
      },
      "coverage": {
       "checker": false
@@ -1364,7 +1364,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1869"
+      "source": "go/superauto/roast.go:1870"
      },
      "coverage": {
       "checker": false
@@ -1383,7 +1383,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1869"
+      "source": "go/superauto/roast.go:1870"
      },
      "coverage": {
       "checker": false

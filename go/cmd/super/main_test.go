@@ -596,7 +596,7 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 		s.fail("wf next %s: missing allocated output", in.Name)
 		return
 	}
-	if !strings.Contains(prompt, "(writes "+in.Output+", validates without spending an attempt on error, and settles):") {
+	if !strings.Contains(prompt, "(writes "+in.Output+", validates,") || !strings.Contains(prompt, "and settles):") {
 		s.fail("wf prompt %s: completion instructions do not name allocated output %q", in.Name, in.Output)
 		return
 	}
@@ -1491,8 +1491,10 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 					t.Fatal(err)
 				}
 				// The prompt fetch claims the unit (one attempt_started with no
-				// agent); the first wf dev started after it attaches its metadata as a
-				// late metadata_attached, and the repeat journals nothing.
+				// agent); wf dev started after it attaches its metadata as a
+				// late metadata_attached (on v0.40.0+, a repeat started on an
+				// unobservable empty transcript also renews the implicit lease
+				// with the same metadata).
 				var claims []wf.AttemptStartedData
 				var attached []wf.MetadataAttachedData
 				resultAccepted := false
@@ -1527,7 +1529,13 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 						resultAccepted = result.Summary == "Contract spec and single task." && len(result.Tasks) == 1
 					}
 				}
-				if len(claims) != 1 || claims[0].Agent != "" || len(attached) != 1 || !attached[0].Late || attached[0].Harness != harness || attached[0].Session != "s1" || attached[0].Agent != "a1" || attached[0].Transcript != transcript || !resultAccepted {
+				attachedOK := len(attached) >= 1
+				for _, att := range attached {
+					if !att.Late || att.Harness != harness || att.Session != "s1" || att.Agent != "a1" || att.Transcript != transcript {
+						attachedOK = false
+					}
+				}
+				if len(claims) != 1 || claims[0].Agent != "" || !attachedOK || !resultAccepted {
 					t.Fatalf("claim/result protocol lost: claims %+v attached %+v accepted=%v", claims, attached, resultAccepted)
 				}
 				var stored wf.RunStartedData

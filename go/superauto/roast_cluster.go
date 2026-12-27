@@ -316,7 +316,7 @@ func judgeClusterChild() *wf.Def {
 		return decodeClusterFileBundle(in, res, err), nil
 	}).Observes(bundleObs)
 
-	fileExplore := wf.NewAgent[RoastJudgeFileExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.NoMCP()).Labels("explore")
+	fileExplore := wf.NewAgent[RoastJudgeFileExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("explore")
 
 	clusterPanels := wf.NewSpawnGraph[RoastClusterPanels](d, func(c wf.Ctx) (wf.GraphSpec, error) {
 		in := wf.InputOf[RoastJudgeClusterInput](c)

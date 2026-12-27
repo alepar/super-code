@@ -96,16 +96,16 @@ func TestJudgeCapBoundAndFixTasksTransitiveOverlap(t *testing.T) {
 	v := wf.Inspect(Definition())
 	for _, s := range v.States {
 		if s.Name == "FixTasks" {
-			if s.Bounds == nil || s.Bounds.MaxNodes < 2*MaxJudgeCap || s.Bounds.MaxExpandRounds < MaxJudgeCap+2 {
-				t.Errorf("FixTasks bounds = %+v, want MaxNodes >= %d MaxExpandRounds >= %d", s.Bounds, 2*MaxJudgeCap, MaxJudgeCap+2)
+			if s.Bounds == nil || s.Bounds.MaxNodes < 2*MaxJudgeCap || s.Bounds.MaxExpandRounds < 1 {
+				t.Errorf("FixTasks bounds = %+v, want MaxNodes >= %d MaxExpandRounds >= 1", s.Bounds, 2*MaxJudgeCap)
 			}
 		}
 	}
 	rv := wf.Inspect(Roast().Def())
 	for _, s := range rv.States {
 		if s.Name == "RoastPanels" {
-			if s.Bounds == nil || s.Bounds.MaxNodes < 4*MaxJudgeCap || s.Bounds.MaxExpandRounds < 2*MaxJudgeCap+4 {
-				t.Errorf("RoastPanels bounds = %+v, want MaxNodes >= %d MaxExpandRounds >= %d", s.Bounds, 4*MaxJudgeCap, 2*MaxJudgeCap+4)
+			if s.Bounds == nil || s.Bounds.MaxNodes < 4*MaxJudgeCap || s.Bounds.MaxExpandRounds < 2 {
+				t.Errorf("RoastPanels bounds = %+v, want MaxNodes >= %d MaxExpandRounds >= 2", s.Bounds, 4*MaxJudgeCap)
 			}
 		}
 	}

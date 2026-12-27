@@ -119,7 +119,7 @@ func postOracleEvalChild() *wf.Def {
 	}).Observes(evalObs)
 
 	specOracleAdjudicate := wf.NewAgent[SpecOracleAdjudicate, SpecOracleAdjudication](d).
-		Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell(), wf.NoMCP()).
+		Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell(), wf.MCPNone()).
 		Labels("code", "oracle")
 
 	specOracleAdjudicateRecord := wf.NewCompute[SpecOracleAdjudicateRecord](d, func(c wf.Ctx) (specOracleAdjudicateRecordOut, error) {
@@ -321,7 +321,7 @@ func postTestDiffAuditChild() *wf.Def {
 	}).Observes(testDiffAuditObs)
 
 	audit := wf.NewAgent[TestDiffAudit, TestDiffAuditOutput](d).
-		Dispatch(wf.ModelTier(wf.TierLight), wf.NoMCP()).
+		Dispatch(wf.ModelTier(wf.TierLight), wf.MCPNone()).
 		Labels("roast", "roast-code")
 	done := wf.NewTerminal[PostTestDiffAuditDone](d, wf.Success)
 

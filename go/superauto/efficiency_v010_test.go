@@ -189,7 +189,7 @@ func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 				}
 				seenAcrossDefs[s.Name] = true
 				fields := strings.Fields(s.Dispatch)
-				hasNoMCP := slices.Contains(fields, "no-mcp")
+				hasNoMCP := slices.Contains(fields, "mcp=none")
 				want, known := wantNoMCP[s.Name]
 				if !known {
 					t.Errorf("%s: unexpected agent state %q (dispatch=%q) missing from NoMCP audit table", reg.Def.Name(), full, s.Dispatch)
@@ -216,8 +216,8 @@ func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 		// Every ForkFrom child must share exact no-mcp parity with its upstream parent.
 		for childPath, parentName := range forkPairs {
 			childName := childPath[strings.LastIndex(childPath, "/")+1:]
-			childNoMCP := slices.Contains(dispatchByName[childName], "no-mcp")
-			parentNoMCP := slices.Contains(dispatchByName[parentName], "no-mcp")
+			childNoMCP := slices.Contains(dispatchByName[childName], "mcp=none")
+			parentNoMCP := slices.Contains(dispatchByName[parentName], "mcp=none")
 			if childNoMCP != parentNoMCP {
 				t.Errorf("%s: ForkFrom toolSig mismatch: %s (no-mcp=%v) forks from %s (no-mcp=%v)",
 					reg.Def.Name(), childPath, childNoMCP, parentName, parentNoMCP)
@@ -872,8 +872,8 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 	if ins[0].Dispatch.Effort != "low" || ins[0].Dispatch.Tier != wf.TierStandard {
 		t.Fatalf("TaskWorker Effort=%q Tier=%q, want effort=low tier=standard", ins[0].Dispatch.Effort, ins[0].Dispatch.Tier)
 	}
-	if ins[0].Tools == nil || !ins[0].Tools.NoMCP {
-		t.Fatalf("TaskWorker Tools = %+v, want NoMCP=true", ins[0].Tools)
+	if ins[0].Tools == nil || ins[0].Tools.MCP.Mode != wf.MCPModeNone {
+		t.Fatalf("TaskWorker Tools = %+v, want MCP.Mode=none", ins[0].Tools)
 	}
 	if _, err := x.(*wf.Engine).FailedAs(runID, ins[0].Name, "worker blocked", wf.FailBlocked); err != nil {
 		t.Fatal(err)
@@ -1003,8 +1003,8 @@ func TestProductCritiqueVerifyRunsFreshAtTipWithPriorDefectsAndFixSummary(t *tes
 	if verifyIns.Dispatch.Tier != wf.TierStandard {
 		t.Errorf("ProductCritiqueVerify Dispatch.Tier = %q, want %q", verifyIns.Dispatch.Tier, wf.TierStandard)
 	}
-	if verifyIns.Tools != nil && verifyIns.Tools.NoMCP {
-		t.Errorf("ProductCritiqueVerify unexpectedly set NoMCP=true")
+	if verifyIns.Tools != nil && verifyIns.Tools.MCP.Mode == wf.MCPModeNone {
+		t.Errorf("ProductCritiqueVerify unexpectedly set MCP.Mode=none")
 	}
 	if !strings.Contains(verifyIns.Inputs["PRIOR_DEFECTS"], "bad help flag") ||
 		!strings.Contains(verifyIns.Inputs["PRIOR_FIX_SUMMARY"], "Added --help handler") ||

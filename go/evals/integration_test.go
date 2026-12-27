@@ -333,17 +333,21 @@ func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *tes
 	// the dispatch hints its state declares (the offline run's harness is claude).
 	declared := map[string][]string{} // state name -> distinct declared dispatch hint strings
 	var hinted []string
-	// stripToolPolicyTokens removes ToolPolicy tokens (such as no-mcp) that
+	// stripToolPolicyTokens removes ToolPolicy/NotesFile tokens (such as mcp=none) that
 	// StateView.Dispatch appends to DispatchHints.String(); InstructionIssuedData
 	// journals DispatchHints separately from effective Instruction.Tools.
 	stripToolPolicyTokens := func(disp string) string {
 		var kept []string
 		for _, tok := range strings.Fields(disp) {
 			if tok == "no-mcp" ||
+				strings.HasPrefix(tok, "mcp=") ||
 				strings.HasPrefix(tok, "mcp-config=") ||
+				strings.HasPrefix(tok, "skills=") ||
+				strings.HasPrefix(tok, "builtin-tools=") ||
 				strings.HasPrefix(tok, "allowed-tools=") ||
 				strings.HasPrefix(tok, "disallowed-tools=") ||
-				strings.HasPrefix(tok, "min-mcp-tools=") {
+				strings.HasPrefix(tok, "min-mcp-tools=") ||
+				strings.HasPrefix(tok, "notes-file=") {
 				continue
 			}
 			kept = append(kept, tok)
