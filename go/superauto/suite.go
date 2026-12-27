@@ -130,6 +130,8 @@ func SuiteStep[S any](d *wf.Def, f SuiteFlags) *wf.Command[S] {
 // verifySuiteScript measures a suite command in the integration worktree,
 // streams its stdout/stderr, prints the suite-measurement line, and atomically
 // writes the wf.RunResult JSON receipt to $2 without literal braces.
+// If the worktree (client or linked engine) is already dirty or invalid before
+// starting, it fails fast without executing the suite command.
 const verifySuiteScript = suiteIdentityScript + `cmd=$1; receipt=$2
 dir=$(dirname -- "$receipt")
 rm -f -- "$receipt"
@@ -145,14 +147,35 @@ outtmp=$(mktemp) || exit 1
 errtmp=$(mktemp) || exit 1
 mtmp=$(mktemp) || exit 1
 start=$(now)
-bash -c "$cmd" >"$outtmp" 2>"$errtmp"; rc=$?
-end=$(now)
-after=$(capture); aftervalid=$?
-status=invalid
-if [ "$beforevalid" -eq 0 ] && [ "$aftervalid" -eq 0 ] && [ "$before" = "$after" ]; then
- status=fail; [ "$rc" -ne 0 ] || status=pass
+if [ "$beforevalid" -ne 0 ]; then
+ rc=1
+ end="$start"
+ after="$before"
+ status=invalid
+ printf 'verify-suite: refused to run on dirty or invalid worktree before suite execution\n' >"$errtmp"
+ python3 -c '
+import json, sys
+try:
+    id_obj = json.loads(sys.argv[1])
+except Exception:
+    sys.exit(0)
+c = id_obj.get("client") or dict()
+e = id_obj.get("engine") or dict()
+if not c.get("clean") and c.get("dirty"):
+    sys.stdout.write("client dirty paths (" + str(c.get("dirtyCount", 0)) + "):\n" + str(c.get("dirty")) + "\n")
+if id_obj.get("engineTarget") and not e.get("clean") and e.get("dirty"):
+    sys.stdout.write("engine dirty paths (" + str(e.get("dirtyCount", 0)) + "):\n" + str(e.get("dirty")) + "\n")
+' "$before" >>"$errtmp"
+else
+ bash -c "$cmd" >"$outtmp" 2>"$errtmp"; rc=$?
+ end=$(now)
+ after=$(capture); aftervalid=$?
+ status=invalid
+ if [ "$beforevalid" -eq 0 ] && [ "$aftervalid" -eq 0 ] && [ "$before" = "$after" ]; then
+  status=fail; [ "$rc" -ne 0 ] || status=pass
+ fi
+ case "$rc" in 124|125|126|127) status=unavailable ;; esac
 fi
-case "$rc" in 124|125|126|127) status=unavailable ;; esac
 (
  printf '\nsuite-measurement: \173"before":%s,"after":%s,"command":' "$before" "$after"
  q "$cmd"
@@ -207,6 +230,16 @@ func isValidSuitePass(r wf.RunResult, expectedHead string) bool {
 		}
 	}
 	return true
+}
+
+// isSuitePreDirty reports whether VerifySuite failed fast because the worktree
+// (client or linked engine) was already dirty or invalid before running the suite.
+func isSuitePreDirty(r wf.RunResult) bool {
+	m, err := ParseSuiteReceipt(r)
+	if err != nil {
+		return false
+	}
+	return m.Status == "invalid" && !validSuiteIdentity(m.Before)
 }
 
 // isSuiteUnavailable reports whether a VerifySuite exit represents a missing or

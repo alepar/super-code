@@ -241,7 +241,33 @@ type suiteReceiptSummary struct {
 	Status     string
 	DurationMs int64
 	Tip        string
+	DirtyPaths string
 	OutputTail string
+}
+
+func dirtyPathsFromMeasurement(m SuiteMeasurement) string {
+	var parts []string
+	add := func(label string, repo SuiteRepository) {
+		if repo.Clean || strings.TrimSpace(repo.Dirty) == "" {
+			return
+		}
+		lines := strings.Split(strings.TrimSpace(repo.Dirty), "\n")
+		if len(lines) > 5 {
+			lines = append(lines[:5], fmt.Sprintf("+%d more", len(lines)-5))
+		}
+		parts = append(parts, label+strings.Join(lines, ", "))
+	}
+	if !m.Before.Client.Clean {
+		add("", m.Before.Client)
+	} else if !m.After.Client.Clean {
+		add("", m.After.Client)
+	}
+	if m.Before.EngineTarget != "" && !m.Before.Engine.Clean {
+		add("engine: ", m.Before.Engine)
+	} else if m.After.EngineTarget != "" && !m.After.Engine.Clean {
+		add("engine: ", m.After.Engine)
+	}
+	return strings.Join(parts, "; ")
 }
 
 func parseSuiteReceiptSummary(res shell.Result, err error) suiteReceiptSummary {
@@ -260,6 +286,7 @@ func parseSuiteReceiptSummary(res shell.Result, err error) suiteReceiptSummary {
 		out.Status = m.Status
 		out.DurationMs = m.DurationMs
 		out.Tip = m.Tip
+		out.DirtyPaths = dirtyPathsFromMeasurement(m)
 	}
 	var stdoutLines []string
 	for _, ln := range strings.Split(run.Stdout, "\n") {

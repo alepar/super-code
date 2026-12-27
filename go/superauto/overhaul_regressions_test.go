@@ -230,8 +230,7 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 					case in.State == "Design":
 						wt := filepath.Join(subRepo, ".worktrees/super-auto/hc")
 						specRel := "docs/superpowers/specs/hc/design.md"
-						_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
-						_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
+						_ = commitReviewFile(t, wt, specRel, "# Spec\n", "add spec")
 						out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["README.md"]}]}`)
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 							t.Fatalf("submit Design: %v", err)
@@ -1501,8 +1500,7 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 				checkNFR("Design")
 				wt := filepath.Join(repo, ".worktrees/super-auto/fast-svc")
 				specRel := "docs/superpowers/specs/fast-svc/design.md"
-				_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
-				_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
+				_ = commitReviewFile(t, wt, specRel, "# Spec\n", "add spec")
 				out = json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["README.md"]}]}`)
 			case in.State == "DesignTrim":
 				checkNFR("DesignTrim")
@@ -3206,6 +3204,7 @@ func TestDesignGateFeedbackReadFailureStopsAtStopHard(t *testing.T) {
 			w := wftest.NewWorld()
 			wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "1111111111111111111111111111111111111111")
 			wftest.Set(w, git.WorktreeList("."), []git.Worktree{})
+			wftest.Set(w, git.Status(".worktrees/super-auto/fb-fail"), git.StatusResult{Clean: true})
 			wftest.Exit(w, 1, "bash", "-c", `if [ -f "$1" ]; then cat "$1"; fi`)
 
 			reg := wf.NewAdapters()

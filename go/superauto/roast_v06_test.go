@@ -414,7 +414,7 @@ func TestFixTasksBundlesCohesiveComponentsAndKeepsDisjointParallel(t *testing.T)
 	pHub := form.MustParse[form.RepoPath]("hub.go")
 	pOther := form.MustParse[form.RepoPath]("other.go")
 
-	// 11 findings on hub.go (1 cohesive component worker) + 1 disjoint finding on other.go (parallel).
+	// 11 findings on hub.go (split into 2 capped serialized batches: 6 + 5) + 1 disjoint finding on other.go (parallel).
 	var findings []ReportFinding
 	for i := range 11 {
 		findings = append(findings, ReportFinding{
@@ -436,14 +436,15 @@ func TestFixTasksBundlesCohesiveComponentsAndKeepsDisjointParallel(t *testing.T)
 	const baseSHA = "1111111111111111111111111111111111111111"
 	spec := groupFindingsIntoFixTasks(findings, 1, "", "demo", "docs/spec.md", ".worktrees/super-auto/demo", "super-auto/demo", baseSHA, "true", "")
 
-	if len(spec.Nodes) != 2 {
-		t.Fatalf("nodes = %d, want 2 (1 cohesive hub component + 1 disjoint parallel component)", len(spec.Nodes))
+	if len(spec.Nodes) != 3 {
+		t.Fatalf("nodes = %d, want 3 (2 capped hub batches + 1 disjoint parallel component)", len(spec.Nodes))
 	}
-	if len(spec.Edges) != 0 {
-		t.Fatalf("spec.Edges = %+v, want empty (full parallel disjoint components)", spec.Edges)
+	wantSpecEdges := []wf.EdgeSpec{{After: "fix-r1-1", Node: "fix-r1-2"}}
+	if !slices.Equal(spec.Edges, wantSpecEdges) {
+		t.Fatalf("spec.Edges = %+v, want %+v (serialize conflicting hub batches while keeping other.go parallel)", spec.Edges, wantSpecEdges)
 	}
 
-	// Verify onTaskNodeSettled expands fix-r1-1-land while leaving disjoint fix-r1-2 independent.
+	// Verify onTaskNodeSettled expands fix-r1-1-land and rewires fix-r1-2 behind it while leaving disjoint fix-r1-3 independent.
 	rawRes, err := json.Marshal(TaskWorkerResult{
 		TaskID:            "fix-r1-1",
 		Status:            TaskWorkerCompletedStatus,
@@ -461,6 +462,7 @@ func TestFixTasksBundlesCohesiveComponentsAndKeepsDisjointParallel(t *testing.T)
 		Nodes: map[string]wf.GraphNodeView{
 			"fix-r1-1": {ID: "fix-r1-1", Template: "task-worker", Status: wf.GraphNodeCompleted},
 			"fix-r1-2": {ID: "fix-r1-2", Template: "task-worker", Status: wf.GraphNodePending},
+			"fix-r1-3": {ID: "fix-r1-3", Template: "task-worker", Status: wf.GraphNodePending},
 		},
 		Edges: spec.Edges,
 	}
@@ -475,6 +477,7 @@ func TestFixTasksBundlesCohesiveComponentsAndKeepsDisjointParallel(t *testing.T)
 	}
 	wantDeltaEdges := []wf.EdgeSpec{
 		{After: "fix-r1-1", Node: "fix-r1-1-land"},
+		{After: "fix-r1-1-land", Node: "fix-r1-2"},
 	}
 	if !slices.Equal(delta.Edges, wantDeltaEdges) {
 		t.Fatalf("onTaskNodeSettled delta.Edges = %+v, want %+v", delta.Edges, wantDeltaEdges)

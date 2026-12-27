@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:2054e5f78e5b3c26",
+ "hash": "sha256:c7e7a4c4c98baad5",
  "sources": {},
  "summary": {
   "states": 86,
@@ -343,12 +343,22 @@
       "op": "refuse",
       "state": "superdesign/Design",
       "output": {
-       "summary": "",
-       "tasks": null
+       "specPath": "docs/superpowers/specs/demo/demo-design.md",
+       "summary": "Implement demo module and tests.",
+       "tasks": [
+        {
+         "id": "T1",
+         "title": "Implement core",
+         "goal": "Add core implementation and unit tests.",
+         "paths": [
+          "core.go"
+         ]
+        }
+       ]
       },
-      "refusal": "specPath is required"
+      "refusal": "has uncommitted or untracked changes"
      },
-     "note": "check design-plan-schema refuses it; the unit is re-offered and the attempt is spent"
+     "note": "check clean-worktree refuses it; the unit is re-offered and the attempt is spent"
     },
     {
      "outcome": "failed",
@@ -516,12 +526,22 @@
       "op": "refuse",
       "state": "superdesign/DesignRefine",
       "output": {
-       "summary": "",
-       "tasks": null
+       "specPath": "docs/superpowers/specs/demo/demo-design.md",
+       "summary": "Implement demo module and tests.",
+       "tasks": [
+        {
+         "id": "T1",
+         "title": "Implement core",
+         "goal": "Add core implementation and unit tests.",
+         "paths": [
+          "core.go"
+         ]
+        }
+       ]
       },
-      "refusal": "specPath is required"
+      "refusal": "has uncommitted or untracked changes"
      },
-     "note": "check design-plan-schema refuses it; the unit is re-offered and the attempt is spent"
+     "note": "check clean-worktree refuses it; the unit is re-offered and the attempt is spent"
     },
     {
      "outcome": "failed",

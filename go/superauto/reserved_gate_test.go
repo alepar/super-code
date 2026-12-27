@@ -176,6 +176,7 @@ func TestReservedDesignGateDelivery(t *testing.T) {
 				w := wftest.NewWorld()
 				wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "1111111111111111111111111111111111111111")
 				wftest.Set(w, git.WorktreeList("."), []git.Worktree{})
+				wftest.Set(w, git.Status(".worktrees/super-auto/demo"), git.StatusResult{Clean: true})
 				params := map[string]string{
 					"goal":                     "demo goal",
 					"slug":                     "demo",

@@ -3,10 +3,49 @@ package superauto
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
+
+// cleanWorktreeCheck rejects a submission when worktree has uncommitted or
+// untracked files (git status --porcelain non-empty). It uses ObservesFrom so
+// git.Status is observed at submission time rather than at unit issue time.
+// When skip returns true for out, the check passes without observing status.
+func cleanWorktreeCheck[O any](worktree string, skip func(O) bool, accepted O) wf.Check[O] {
+	statusObs := git.Status(worktree)
+	check := wf.Checkf("clean-worktree", func(out O, c wf.Ctx) error {
+		if skip != nil && skip(out) {
+			return nil
+		}
+		st, err := wf.Observed(c, statusObs)
+		if err != nil {
+			if errors.Is(err, wf.ErrUnavailable) {
+				return err
+			}
+			return fmt.Errorf("check clean worktree %s: %w", worktree, err)
+		}
+		if !st.Clean {
+			shown := st.Paths
+			suffix := ""
+			if len(shown) > 5 {
+				suffix = fmt.Sprintf(" (+%d more)", len(shown)-5)
+				shown = shown[:5]
+			}
+			return fmt.Errorf("worktree has uncommitted or untracked changes (%s%s); commit intended changes or remove temporary files before submitting", strings.Join(shown, ", "), suffix)
+		}
+		return nil
+	}).ObservesFrom(func(out O) []wf.Reader {
+		if skip != nil && skip(out) {
+			return nil
+		}
+		return []wf.Reader{statusObs}
+	})
+	return check.
+		Accepts(accepted, wf.ExampleObserved(statusObs, git.StatusResult{Clean: true})).
+		Refuses(accepted, "has uncommitted or untracked changes", wf.ExampleObserved(statusObs, git.StatusResult{Clean: false, Paths: []string{"spec.md"}}))
+}
 
 // commitSubmissionCheck reads the reported object after the child has worked.
 // ResolveCommit must return the very same name, which excludes abbreviations

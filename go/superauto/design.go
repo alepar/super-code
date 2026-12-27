@@ -120,6 +120,25 @@ func designPlanCheck() wf.Check[DesignPlan] {
 		Refuses(DesignPlan{}, "specPath is required")
 }
 
+// designCleanWorktreeCheck requires worktree to be clean on Design and
+// DesignRefine submission unless requirementConflict is reported.
+func designCleanWorktreeCheck(worktree string) wf.Check[DesignPlan] {
+	spec := form.MustParse[form.RepoPath]("docs/superpowers/specs/demo/demo-design.md")
+	validExample := DesignPlan{
+		SpecPath: &spec,
+		Summary:  "Implement demo module and tests.",
+		Tasks: []TaskSpec{{
+			ID:    "T1",
+			Title: "Implement core",
+			Goal:  "Add core implementation and unit tests.",
+			Paths: []form.Of[form.RepoPath]{form.MustParse[form.RepoPath]("core.go")},
+		}},
+	}
+	return cleanWorktreeCheck(worktree, func(p DesignPlan) bool {
+		return p.RequirementConflict != nil
+	}, validExample)
+}
+
 // designTrimRequiresStagedSpec reports whether a DesignTrimResult removes any
 // task from prior or marks any mechanism/item as "removed" in decisions.
 func designTrimRequiresStagedSpec(r DesignTrimResult, prior DesignPlan) bool {

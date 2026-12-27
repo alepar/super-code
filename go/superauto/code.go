@@ -969,10 +969,20 @@ func buildInitialTaskGraph(plan DesignPlan, slug, integrationTree, integrationBr
 	return wf.GraphSpec{Nodes: nodes, Edges: edges}
 }
 
+const (
+	// MaxFixBatchSize caps the number of confirmed findings assigned to one
+	// FixTasks worker so a single hub file cannot snowball into a mega-batch.
+	MaxFixBatchSize = 6
+	// fixLineConflictMargin is the 1-based line-distance window within which two
+	// findings citing line ranges in the same file are treated as conflicting.
+	fixLineConflictMargin = 30
+)
+
 type fixGroup struct {
 	TaskID   string
 	Findings []ReportFinding
 	Paths    []string
+	After    []string
 }
 
 func normalizeFixPath(p string) string {
@@ -983,32 +993,348 @@ func normalizeFixPath(p string) string {
 	return cleaned
 }
 
-// assignFixGroups clusters confirmed Blocking and Should-fix findings that
-// share any overlapping repo-relative file path (connected components on
-// normalized paths) into cohesive file-disjoint parallel fix tasks, assigning
-// deterministic fix-r{round}-{i} task IDs. It returns both the ordered groups
-// and a map from original findings slice index to assigned task ID.
-func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]string) {
-	type eligible struct {
-		origIdx int
-		finding ReportFinding
-		paths   []string
+type fixLineSpan struct {
+	start int
+	end   int
+}
+
+type fixItem struct {
+	origIdx      int
+	finding      ReportFinding
+	paths        []string
+	pathSet      map[string]bool
+	rangesByPath map[string][]fixLineSpan
+	dirs         map[string]bool
+	topDirs      map[string]bool
+	primaryPath  string
+	primaryDir   string
+	minLine      int
+	reqIDs       map[string]bool
+	areaKey      string
+}
+
+func buildFixItem(origIdx int, f ReportFinding) fixItem {
+	pathSet := make(map[string]bool, len(f.Paths)+len(f.Lines))
+	rangesByPath := make(map[string][]fixLineSpan)
+	for _, p := range f.Paths {
+		if np := normalizeFixPath(p.String()); np != "" {
+			pathSet[np] = true
+		}
 	}
-	var items []eligible
+	for _, l := range f.Lines {
+		np := normalizeFixPath(l.Path.String())
+		if np == "" {
+			continue
+		}
+		pathSet[np] = true
+		if l.Start > 0 {
+			end := l.End
+			if end < l.Start {
+				end = l.Start
+			}
+			rangesByPath[np] = append(rangesByPath[np], fixLineSpan{start: l.Start, end: end})
+		}
+	}
+	paths := make([]string, 0, len(pathSet))
+	dirs := make(map[string]bool, len(pathSet))
+	topDirs := make(map[string]bool, len(pathSet))
+	for p := range pathSet {
+		paths = append(paths, p)
+		dirs[path.Dir(p)] = true
+		if seg, _, hasSlash := strings.Cut(p, "/"); hasSlash && seg != "" {
+			topDirs[seg] = true
+		}
+	}
+	slices.Sort(paths)
+
+	var primaryPath, primaryDir string
+	var minLine int
+	if len(paths) > 0 {
+		primaryPath = paths[0]
+		primaryDir = path.Dir(primaryPath)
+		for _, sp := range rangesByPath[primaryPath] {
+			if minLine == 0 || sp.start < minLine {
+				minLine = sp.start
+			}
+		}
+	}
+
+	var reqIDs map[string]bool
+	if len(f.OracleRequirementIDs) > 0 {
+		reqIDs = make(map[string]bool, len(f.OracleRequirementIDs))
+		for _, r := range f.OracleRequirementIDs {
+			if tr := strings.TrimSpace(r); tr != "" {
+				reqIDs[tr] = true
+			}
+		}
+	}
+
+	var areaKey string
+	if len(paths) == 0 {
+		areaKey = strings.ToLower(oneLine(f.Location))
+	}
+
+	return fixItem{
+		origIdx:      origIdx,
+		finding:      f,
+		paths:        paths,
+		pathSet:      pathSet,
+		rangesByPath: rangesByPath,
+		dirs:         dirs,
+		topDirs:      topDirs,
+		primaryPath:  primaryPath,
+		primaryDir:   primaryDir,
+		minLine:      minLine,
+		reqIDs:       reqIDs,
+		areaKey:      areaKey,
+	}
+}
+
+func fixLineSpanDistance(ra, rb []fixLineSpan) int {
+	best := -1
+	for _, sa := range ra {
+		for _, sb := range rb {
+			var d int
+			switch {
+			case sa.end < sb.start:
+				d = sb.start - sa.end
+			case sb.end < sa.start:
+				d = sa.start - sb.end
+			default:
+				return 0
+			}
+			if best < 0 || d < best {
+				best = d
+			}
+		}
+	}
+	return best
+}
+
+// fixItemsConflict reports whether two findings may edit conflicting regions:
+//   - Two pathless findings always conflict with each other.
+//   - Two findings sharing a file path conflict if either lacks typed line
+//     ranges on that path (whole-file fallback) or any pair of their line
+//     ranges on that path lies within fixLineConflictMargin lines.
+func fixItemsConflict(a, b fixItem) bool {
+	if len(a.paths) == 0 && len(b.paths) == 0 {
+		return true
+	}
+	if len(a.paths) == 0 || len(b.paths) == 0 {
+		return false
+	}
+	for _, p := range a.paths {
+		if !b.pathSet[p] {
+			continue
+		}
+		ra := a.rangesByPath[p]
+		rb := b.rangesByPath[p]
+		if len(ra) == 0 || len(rb) == 0 {
+			return true
+		}
+		if fixLineSpanDistance(ra, rb) <= fixLineConflictMargin {
+			return true
+		}
+	}
+	return false
+}
+
+func fixGroupsConflict(a, b []fixItem) bool {
+	for _, ia := range a {
+		for _, ib := range b {
+			if fixItemsConflict(ia, ib) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func fixItemSeverityRank(sev RoastSeverity) int {
+	if sev == SeverityBlocking {
+		return 0
+	}
+	return 1
+}
+
+func compareFixItemLocality(a, b fixItem) int {
+	if a.primaryDir != b.primaryDir {
+		return strings.Compare(a.primaryDir, b.primaryDir)
+	}
+	if a.primaryPath != b.primaryPath {
+		return strings.Compare(a.primaryPath, b.primaryPath)
+	}
+	if a.minLine != b.minLine {
+		return a.minLine - b.minLine
+	}
+	if ra, rb := fixItemSeverityRank(a.finding.Severity), fixItemSeverityRank(b.finding.Severity); ra != rb {
+		return ra - rb
+	}
+	return a.origIdx - b.origIdx
+}
+
+func fixItemAffinity(a, b fixItem) int {
+	score := 0
+	for _, p := range a.paths {
+		if !b.pathSet[p] {
+			continue
+		}
+		ra := a.rangesByPath[p]
+		rb := b.rangesByPath[p]
+		if len(ra) > 0 && len(rb) > 0 {
+			switch d := fixLineSpanDistance(ra, rb); {
+			case d <= fixLineConflictMargin:
+				score += 24
+			case d <= 120:
+				score += 16
+			default:
+				score += 10
+			}
+		} else {
+			score += 14
+		}
+	}
+	for dir := range a.dirs {
+		if b.dirs[dir] {
+			score += 5
+		}
+	}
+	for top := range a.topDirs {
+		if b.topDirs[top] {
+			score += 2
+		}
+	}
+	for req := range a.reqIDs {
+		if b.reqIDs[req] {
+			score += 3
+		}
+	}
+	if len(a.paths) == 0 && len(b.paths) == 0 && a.areaKey != "" && a.areaKey == b.areaKey {
+		score += 10
+	}
+	return score
+}
+
+// splitFixComponent partitions a conflicting component larger than
+// MaxFixBatchSize into balanced batches of at most MaxFixBatchSize findings
+// grouped by logical closeness (shared files, line proximity, package
+// directory, requirement IDs, and pathless area).
+func splitFixComponent(members []fixItem) [][]fixItem {
+	if len(members) <= MaxFixBatchSize {
+		return [][]fixItem{members}
+	}
+	sorted := slices.Clone(members)
+	slices.SortFunc(sorted, compareFixItemLocality)
+
+	n := len(sorted)
+	numBatches := (n + MaxFixBatchSize - 1) / MaxFixBatchSize
+	used := make([]bool, n)
+	rem := n
+	batches := make([][]fixItem, 0, numBatches)
+
+	for b := range numBatches {
+		target := (rem + (numBatches - b) - 1) / (numBatches - b)
+		seed := -1
+		for i := range sorted {
+			if !used[i] {
+				seed = i
+				break
+			}
+		}
+		if seed < 0 {
+			break
+		}
+		used[seed] = true
+		rem--
+		batch := make([]fixItem, 0, target)
+		batch = append(batch, sorted[seed])
+		batchPaths := make(map[string]bool, len(sorted[seed].paths))
+		for _, p := range sorted[seed].paths {
+			batchPaths[p] = true
+		}
+
+		for len(batch) < target {
+			bestIdx := -1
+			bestScore := -1
+			bestNewPaths := 0
+			for i, cand := range sorted {
+				if used[i] {
+					continue
+				}
+				score := 0
+				for _, m := range batch {
+					score += fixItemAffinity(m, cand)
+				}
+				newPaths := 0
+				for _, p := range cand.paths {
+					if !batchPaths[p] {
+						newPaths++
+					}
+				}
+				if bestIdx < 0 || score > bestScore || (score == bestScore && newPaths < bestNewPaths) {
+					bestIdx = i
+					bestScore = score
+					bestNewPaths = newPaths
+				}
+			}
+			if bestIdx < 0 {
+				break
+			}
+			used[bestIdx] = true
+			rem--
+			chosen := sorted[bestIdx]
+			batch = append(batch, chosen)
+			for _, p := range chosen.paths {
+				batchPaths[p] = true
+			}
+		}
+		slices.SortFunc(batch, compareFixItemLocality)
+		batches = append(batches, batch)
+	}
+
+	// Prioritize batches with more Blocking findings first when serialized.
+	slices.SortStableFunc(batches, func(a, b []fixItem) int {
+		ba, bb := 0, 0
+		minA, minB := a[0].origIdx, b[0].origIdx
+		for _, it := range a {
+			if it.finding.Severity == SeverityBlocking {
+				ba++
+			}
+			if it.origIdx < minA {
+				minA = it.origIdx
+			}
+		}
+		for _, it := range b {
+			if it.finding.Severity == SeverityBlocking {
+				bb++
+			}
+			if it.origIdx < minB {
+				minB = it.origIdx
+			}
+		}
+		if ba != bb {
+			return bb - ba
+		}
+		return minA - minB
+	})
+	return batches
+}
+
+// assignFixGroups clusters confirmed Blocking and Should-fix findings into
+// bounded, logically close fix tasks of at most MaxFixBatchSize findings.
+// Findings touching disjoint files or non-overlapping line regions of the same
+// file (> fixLineConflictMargin lines apart) stay in separate parallel batches.
+// Components exceeding MaxFixBatchSize are split into balanced logically close
+// batches, and any pair of resulting batches that still shares a conflicting
+// file/region receives a minimal transitive-reduced After dependency so they
+// land sequentially without merge collisions.
+func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]string) {
+	var items []fixItem
 	for idx, f := range findings {
 		if f.Severity != SeverityBlocking && f.Severity != SeverityShouldFix {
 			continue
 		}
-		seenPath := make(map[string]bool, len(f.Paths))
-		var normPaths []string
-		for _, p := range f.Paths {
-			np := normalizeFixPath(p.String())
-			if np != "" && !seenPath[np] {
-				seenPath[np] = true
-				normPaths = append(normPaths, np)
-			}
-		}
-		items = append(items, eligible{origIdx: idx, finding: f, paths: normPaths})
+		items = append(items, buildFixItem(idx, f))
 	}
 
 	parent := make([]int, len(items))
@@ -1034,74 +1360,193 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 		}
 	}
 
-	pathOwner := make(map[string]int)
-	pathlessOwner := -1
+	byPath := make(map[string][]int)
+	var pathless []int
 	for i, it := range items {
 		if len(it.paths) == 0 {
-			if pathlessOwner >= 0 {
-				union(i, pathlessOwner)
-			} else {
-				pathlessOwner = i
+			for _, prev := range pathless {
+				union(i, prev)
 			}
+			pathless = append(pathless, i)
 			continue
 		}
 		for _, p := range it.paths {
-			if owner, ok := pathOwner[p]; ok {
-				union(i, owner)
-			} else {
-				pathOwner[p] = i
+			for _, prev := range byPath[p] {
+				if fixItemsConflict(it, items[prev]) {
+					union(i, prev)
+				}
 			}
+			byPath[p] = append(byPath[p], i)
 		}
 	}
 
 	var compOrder []int
-	compMembers := make(map[int][]int)
-	for i := range items {
+	compMembers := make(map[int][]fixItem)
+	for i, it := range items {
 		r := find(i)
 		if _, exists := compMembers[r]; !exists {
 			compOrder = append(compOrder, r)
 		}
-		compMembers[r] = append(compMembers[r], i)
+		compMembers[r] = append(compMembers[r], it)
 	}
 
 	type group struct {
+		items    []fixItem
 		findings []ReportFinding
 		indices  []int
 		paths    map[string]bool
 	}
-	groups := make([]group, 0, len(compOrder))
+	var groups []group
 	for _, r := range compOrder {
-		members := compMembers[r]
-		g := group{
-			findings: make([]ReportFinding, 0, len(members)),
-			indices:  make([]int, 0, len(members)),
-			paths:    make(map[string]bool),
-		}
-		for _, mIdx := range members {
-			it := items[mIdx]
-			g.findings = append(g.findings, it.finding)
-			g.indices = append(g.indices, it.origIdx)
-			for _, p := range it.paths {
-				g.paths[p] = true
+		for _, batch := range splitFixComponent(compMembers[r]) {
+			g := group{
+				items:    make([]fixItem, 0, len(batch)),
+				findings: make([]ReportFinding, 0, len(batch)),
+				indices:  make([]int, 0, len(batch)),
+				paths:    make(map[string]bool),
 			}
+			for _, it := range batch {
+				g.items = append(g.items, it)
+				g.findings = append(g.findings, it.finding)
+				g.indices = append(g.indices, it.origIdx)
+				for _, p := range it.paths {
+					g.paths[p] = true
+				}
+			}
+			groups = append(groups, g)
 		}
-		groups = append(groups, g)
 	}
 
-	// Deterministically fold overflow groups beyond MaxJudgeCap so FixTasks never exceeds MaxNodes/2.
+	// Deterministically fold overflow groups beyond MaxJudgeCap so FixTasks never
+	// exceeds MaxNodes/2 and no batch ever exceeds MaxFixBatchSize. When total
+	// findings exceed per-round capacity (MaxJudgeCap * MaxFixBatchSize),
+	// Blocking-heavy batches are prioritized into the 100-group budget and any
+	// remaining findings stay unscheduled (absent from taskByIndex) so
+	// evaluateFixRound carries them over explicitly to the next fix round or
+	// Assess without silently dropping confirmed work or emitting oversized batches.
 	if len(groups) > MaxJudgeCap {
+		totalItems := 0
+		for _, g := range groups {
+			totalItems += len(g.items)
+		}
+		if totalItems > MaxJudgeCap*MaxFixBatchSize {
+			slices.SortStableFunc(groups, func(a, b group) int {
+				ba, bb := 0, 0
+				for _, it := range a.items {
+					if it.finding.Severity == SeverityBlocking {
+						ba++
+					}
+				}
+				for _, it := range b.items {
+					if it.finding.Severity == SeverityBlocking {
+						bb++
+					}
+				}
+				if ba != bb {
+					return bb - ba
+				}
+				return 0
+			})
+		}
+
+		addItems := func(dst int, batch []fixItem) {
+			for _, it := range batch {
+				groups[dst].items = append(groups[dst].items, it)
+				groups[dst].findings = append(groups[dst].findings, it.finding)
+				groups[dst].indices = append(groups[dst].indices, it.origIdx)
+				for _, p := range it.paths {
+					groups[dst].paths[p] = true
+				}
+			}
+		}
+		groupAffinity := func(dst int, batch []fixItem) int {
+			total := 0
+			for _, a := range groups[dst].items {
+				for _, b := range batch {
+					total += fixItemAffinity(a, b)
+				}
+			}
+			return total
+		}
+		pickTarget := func(batch []fixItem, needWhole bool) int {
+			best := -1
+			bestLen := 0
+			bestAff := 0
+			for dst := range MaxJudgeCap {
+				curLen := len(groups[dst].items)
+				if curLen >= MaxFixBatchSize {
+					continue
+				}
+				if needWhole && curLen+len(batch) > MaxFixBatchSize {
+					continue
+				}
+				if best >= 0 && curLen > bestLen {
+					continue
+				}
+				aff := groupAffinity(dst, batch)
+				if best < 0 || curLen < bestLen || aff > bestAff {
+					best = dst
+					bestLen = curLen
+					bestAff = aff
+				}
+			}
+			return best
+		}
+
 		for i := MaxJudgeCap; i < len(groups); i++ {
-			dst := i % MaxJudgeCap
-			groups[dst].findings = append(groups[dst].findings, groups[i].findings...)
-			groups[dst].indices = append(groups[dst].indices, groups[i].indices...)
-			for p := range groups[i].paths {
-				groups[dst].paths[p] = true
+			rem := groups[i].items
+			for len(rem) > 0 {
+				if dst := pickTarget(rem, true); dst >= 0 {
+					addItems(dst, rem)
+					break
+				}
+				if dst := pickTarget(rem, false); dst >= 0 {
+					space := MaxFixBatchSize - len(groups[dst].items)
+					if space > len(rem) {
+						space = len(rem)
+					}
+					addItems(dst, rem[:space])
+					rem = rem[space:]
+					continue
+				}
+				// All MaxJudgeCap groups are full at MaxFixBatchSize: leave remaining
+				// findings unscheduled so evaluateFixRound carries them over explicitly.
+				break
 			}
 		}
 		groups = groups[:MaxJudgeCap]
 	}
 
-	out := make([]fixGroup, 0, len(groups))
+	// Build minimal transitive-reduced After edges between groups that still
+	// share a conflicting file/region (e.g. batches split from one hub component).
+	nGroups := len(groups)
+	adj := make([][]bool, nGroups)
+	reach := make([][]bool, nGroups)
+	for i := range nGroups {
+		adj[i] = make([]bool, nGroups)
+		reach[i] = make([]bool, nGroups)
+		for j := i + 1; j < nGroups; j++ {
+			if fixGroupsConflict(groups[i].items, groups[j].items) {
+				adj[i][j] = true
+			}
+		}
+	}
+	for i := nGroups - 1; i >= 0; i-- {
+		for j := i + 1; j < nGroups; j++ {
+			if adj[i][j] {
+				reach[i][j] = true
+				continue
+			}
+			for k := i + 1; k < j; k++ {
+				if adj[i][k] && reach[k][j] {
+					reach[i][j] = true
+					break
+				}
+			}
+		}
+	}
+
+	out := make([]fixGroup, 0, nGroups)
 	taskByIndex := make(map[int]string, len(findings))
 	for i, g := range groups {
 		taskID := fmt.Sprintf("fix-r%d-%d", round, i+1)
@@ -1110,10 +1555,27 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 			pathList = append(pathList, p)
 		}
 		slices.Sort(pathList)
+		var after []string
+		for prev := range i {
+			if !adj[prev][i] {
+				continue
+			}
+			redundant := false
+			for mid := prev + 1; mid < i; mid++ {
+				if reach[prev][mid] && reach[mid][i] {
+					redundant = true
+					break
+				}
+			}
+			if !redundant {
+				after = append(after, fmt.Sprintf("fix-r%d-%d", round, prev+1))
+			}
+		}
 		out = append(out, fixGroup{
 			TaskID:   taskID,
 			Findings: g.findings,
 			Paths:    pathList,
+			After:    after,
 		})
 		for _, idx := range g.indices {
 			taskByIndex[idx] = taskID
@@ -1139,14 +1601,19 @@ func formatFixTasksPlan(groups []fixGroup) string {
 		if len(g.Findings) == 1 {
 			noun = "finding"
 		}
-		fmt.Fprintf(&b, "- %s (paths: %s): %d %s", g.TaskID, paths, len(g.Findings), noun)
+		if len(g.After) > 0 {
+			fmt.Fprintf(&b, "- %s (paths: %s; after: %s): %d %s", g.TaskID, paths, strings.Join(g.After, ", "), len(g.Findings), noun)
+		} else {
+			fmt.Fprintf(&b, "- %s (paths: %s): %d %s", g.TaskID, paths, len(g.Findings), noun)
+		}
 	}
 	return b.String()
 }
 
 // groupFindingsIntoFixTasks clusters confirmed Blocking and Should-fix findings
-// with overlapping file paths into cohesive file-disjoint parallel fix tasks
-// (one worker per connected file component).
+// into bounded, logically close fix tasks (capped at MaxFixBatchSize findings
+// per worker, parallel across non-conflicting files/line regions, with minimal
+// After edges where split batches still share a conflicting file/region).
 func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string, efforts ...FixEffortHint) wf.GraphSpec {
 	return groupFindingsIntoFixTasksWithOracle(findings, round, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd, "", "", efforts...)
 }
@@ -1160,6 +1627,7 @@ func groupFindingsIntoFixTasksWithOracle(findings []ReportFinding, round int, st
 		}
 	}
 	nodes := make([]wf.NodeSpec, 0, len(groups))
+	var edges []wf.EdgeSpec
 	for _, g := range groups {
 		var sum strings.Builder
 		var assignedIDs []string
@@ -1228,8 +1696,11 @@ func groupFindingsIntoFixTasksWithOracle(findings []ReportFinding, round int, st
 				AssignedFindingIDs:    assignedIDs,
 			},
 		})
+		for _, dep := range g.After {
+			edges = append(edges, wf.EdgeSpec{After: dep, Node: g.TaskID})
+		}
 	}
-	return wf.GraphSpec{Nodes: nodes}
+	return wf.GraphSpec{Nodes: nodes, Edges: edges}
 }
 
 type taskGraphSummary struct {

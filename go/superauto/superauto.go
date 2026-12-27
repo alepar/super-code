@@ -1668,6 +1668,10 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			tipSHA = strings.TrimSpace(h)
 		}
 
+		suiteRec := parseSuiteReceiptSummary(wf.Observed(c, suiteReceiptObs))
+		suiteDurationMs := suiteRec.DurationMs
+		suiteSlow := suiteDurationMs > SuiteSlowThresholdMs
+
 		suiteRan := c.Count(verifyRan) > 0
 		suiteGreen := suiteRan && c.Count(verifyPassed) > 0 && c.Count(verifyFailed) == 0 && c.Count(verifyInvalid) == 0 && !wf.EdgeOutcome(c).Failed()
 		buildConfigured := pf.BuildCommand != ""
@@ -1676,7 +1680,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		if !suiteGreen {
 			switch {
 			case c.Count(verifyInvalid) > 0:
-				suiteErr = "verify suite measurement invalid (dirty worktree or identity drift)"
+				if suiteRec.DirtyPaths != "" {
+					suiteErr = fmt.Sprintf("verify suite measurement invalid (dirty worktree: %s)", suiteRec.DirtyPaths)
+				} else {
+					suiteErr = "verify suite measurement invalid (dirty worktree or identity drift)"
+				}
 			case c.Count(verifyFailed) > 0:
 				suiteErr = "verify suite exited non-zero"
 			case wf.EdgeOutcome(c).Failed():
@@ -1695,10 +1703,6 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			verifyRecoverCommits = recAudit.RecoverCommits
 			verifyRecoverTamper = recAudit.TamperReasons
 		}
-
-		suiteRec := parseSuiteReceiptSummary(wf.Observed(c, suiteReceiptObs))
-		suiteDurationMs := suiteRec.DurationMs
-		suiteSlow := suiteDurationMs > SuiteSlowThresholdMs
 
 		baseRec := parseSuiteReceiptSummary(wf.Observed(c, baselineReceiptObs))
 		var baselineStatus, baselineSHA string
@@ -2235,7 +2239,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		).Section("initial"),
 		wf.Attempts(3, design.To(stopHard, "design exhausted").Ends(endsStalled)).
 			OnClass(wf.Blocked, design.To(stopHard, "design blocked").Ends(endsStalled)),
-		designPlanCheck(),
+		designPlanCheck(), designCleanWorktreeCheck("{integrationWorktree}"),
 	)
 	dToConflict := design.To(assess, "requirement conflict in design").Optional().With(statusSnapEff())
 	dToTrim := design.To(designTrimPrep, "design reverse-coverage check")
@@ -2390,7 +2394,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		).Section("refine"),
 		wf.Attempts(3, designRefine.To(designExit, "design refine exhausted: proceed with initial plan")).
 			OnClass(wf.Blocked, designRefine.To(designExit, "design refine blocked: proceed with initial plan")),
-		designPlanCheck(),
+		designPlanCheck(), designCleanWorktreeCheck("{integrationWorktree}"),
 	)
 	drfToConflict := designRefine.To(assess, "requirement conflict in design refine").Optional().With(statusSnapEff())
 	drfToRoast := designRefine.To(designRoast, "re-roast refined design").With(designRefineDone.Inc(), designRoastRound.Inc())
@@ -2743,6 +2747,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			}
 			return vsToTipAcceptGreen
 		}
+		if isSuitePreDirty(r) {
+			return vsToAssessInvalid
+		}
 		if isSuiteUnavailable(r) || c.Count(verifyRecoverCount) >= maxVerifyRecoverVisits {
 			return vsToAssessRed
 		}
@@ -2767,6 +2774,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		VerifyRecoverOutput{Head: recoverExampleSHA, TestsPassed: true, Summary: "fixed"},
 		VerifyRecoverOutput{Head: "short", TestsPassed: true, Summary: "fixed"},
 	)
+	recoverCleanCheck := cleanWorktreeCheck("{integrationWorktree}", nil, VerifyRecoverOutput{
+		Head:        recoverExampleSHA,
+		TestsPassed: true,
+		Summary:     "fixed",
+	})
 	vrToFailed := verifyRecover.To(assess, "verify recover exhausted or blocked").Optional().With(statusSnapEff(), verifyFailed.Inc())
 	verifyRecover.Spec(
 		tieredPromptTemplate(
@@ -2790,7 +2802,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		wf.Attempts(2, vrToFailed).
 			OnClass(wf.Blocked, vrToFailed).
 			OnClass(wf.Unavailable, vrToFailed),
-		verifyRecoverCheck(), recoverCommitCheck,
+		verifyRecoverCheck(), recoverCommitCheck, recoverCleanCheck,
 	)
 	vrToReverify := verifyRecover.To(verifyPrep, "verify recover committed fix: re-run suite")
 	vrToPreExisting := verifyRecover.To(assess, "verify recover confirmed pre-existing baseline failures only").Optional().With(statusSnapEff(), verifyFailed.Inc(), verifyPreExisting.Inc())

@@ -359,7 +359,7 @@ func SuperDesign() *wf.Def {
 		).Section("initial"),
 		wf.Attempts(3, design.To(stopHard, "design exhausted").Ends(endsStalled)).
 			OnClass(wf.Blocked, design.To(stopHard, "design blocked").Ends(endsStalled)),
-		designPlanCheck(),
+		designPlanCheck(), designCleanWorktreeCheck("{integrationWorktree}"),
 	)
 	dToConflict := design.To(done, "requirement conflict in design")
 	dToTrim := design.To(designTrimPrep, "design reverse-coverage check")
@@ -502,7 +502,7 @@ func SuperDesign() *wf.Def {
 		).Section("refine"),
 		wf.Attempts(3, designRefine.To(designExit, "design refine exhausted: keep initial plan")).
 			OnClass(wf.Blocked, designRefine.To(designExit, "design refine blocked: keep initial plan")),
-		designPlanCheck(),
+		designPlanCheck(), designCleanWorktreeCheck("{integrationWorktree}"),
 	)
 	drfToConflict := designRefine.To(done, "requirement conflict in design refine")
 	drfToRoast := designRefine.To(designRoast, "re-roast refined design").With(designRefineDone.Inc(), designRoastRound.Inc())

@@ -179,12 +179,7 @@ func TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream(t *testing.T) {
 			}
 			switch in.State {
 			case "Design":
-				if err := os.MkdirAll(filepath.Dir(specAbs), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(specAbs, []byte("# Spec\n\n## Flag\nAdd --quiet.\n\n## Telemetry Cache\nUnrequested.\n"), 0o644); err != nil {
-					t.Fatal(err)
-				}
+				_ = commitReviewFile(t, intWT, specRel, "# Spec\n\n## Flag\nAdd --quiet.\n\n## Telemetry Cache\nUnrequested.\n", "add initial spec")
 				out := trimPlanJSON(t, specRel, "initial with extra cache", []TaskSpec{t1, t2})
 				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
 					t.Fatalf("submit Design: err=%v refusal=%v", err, sub.Refusal)

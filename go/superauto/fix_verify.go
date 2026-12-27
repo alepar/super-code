@@ -1095,6 +1095,9 @@ func evaluateFixRound(
 
 		cp := cf
 		cp.FindingID = namespaceCarryOverFindingID(round, cp)
+		if taskByFindingIdx[i] == "" && !strings.Contains(cp.Claim, "(deferred: FixTasks round capacity") {
+			cp.Claim = cp.Claim + fmt.Sprintf(" (deferred: FixTasks round capacity %d groups x %d findings exhausted)", MaxJudgeCap, MaxFixBatchSize)
+		}
 		out.CarryOverFindings = append(out.CarryOverFindings, cp)
 	}
 

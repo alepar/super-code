@@ -662,7 +662,8 @@ func TestAssignFixGroupsCohesiveFileComponentsAndOverflow(t *testing.T) {
 	t.Parallel()
 	pHub := form.MustParse[form.RepoPath]("hub.go")
 
-	// 11 findings on hub.go (plus 1 Nit that should be skipped) stay bundled in 1 cohesive fix task with 0 After edges.
+	// 11 whole-file findings on hub.go (plus 1 Nit that should be skipped) split
+	// into 2 balanced batches of <= MaxFixBatchSize (6 + 5) serialized by 1 After edge.
 	var findings []ReportFinding
 	for i := range 11 {
 		findings = append(findings, ReportFinding{
@@ -683,24 +684,34 @@ func TestAssignFixGroupsCohesiveFileComponentsAndOverflow(t *testing.T) {
 		}
 	}
 	groups, byIdx := assignFixGroups(findings, 3)
-	if len(groups) != 1 {
-		t.Fatalf("groups = %d, want 1 cohesive group for hub.go", len(groups))
+	if len(groups) != 2 {
+		t.Fatalf("groups = %d, want 2 balanced capped batches for 11 hub.go findings", len(groups))
 	}
-	if groups[0].TaskID != "fix-r3-1" || len(groups[0].Findings) != 11 {
-		t.Fatalf("groups[0] = %+v, want fix-r3-1 with all 11 findings", groups[0])
+	if groups[0].TaskID != "fix-r3-1" || len(groups[0].Findings) != 6 || len(groups[0].After) != 0 {
+		t.Fatalf("groups[0] = %+v, want fix-r3-1 with 6 findings and no After", groups[0])
+	}
+	if groups[1].TaskID != "fix-r3-2" || len(groups[1].Findings) != 5 || !slices.Equal(groups[1].After, []string{"fix-r3-1"}) {
+		t.Fatalf("groups[1] = %+v, want fix-r3-2 with 5 findings after fix-r3-1", groups[1])
 	}
 	fgs := groupFindingsIntoFixTasks(findings, 3, "", "demo", "spec.md", "wt", "br", strings.Repeat("a", 40), "true", "")
-	if len(fgs.Nodes) != 1 || len(fgs.Edges) != 0 {
-		t.Fatalf("GraphSpec = %d nodes / %d edges, want 1 node / 0 edges", len(fgs.Nodes), len(fgs.Edges))
+	wantEdges := []wf.EdgeSpec{{After: "fix-r3-1", Node: "fix-r3-2"}}
+	if len(fgs.Nodes) != 2 || !slices.Equal(fgs.Edges, wantEdges) {
+		t.Fatalf("GraphSpec = %d nodes / %+v edges, want 2 nodes / %+v edges", len(fgs.Nodes), fgs.Edges, wantEdges)
 	}
 	wantIndices := []int{0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11}
 	if len(byIdx) != len(wantIndices) {
 		t.Fatalf("len(byIdx) = %d, want %d (%v)", len(byIdx), len(wantIndices), byIdx)
 	}
+	assignedCounts := map[string]int{}
 	for _, idx := range wantIndices {
-		if byIdx[idx] != "fix-r3-1" {
-			t.Errorf("byIdx[%d] = %q, want fix-r3-1", idx, byIdx[idx])
+		id := byIdx[idx]
+		if id != "fix-r3-1" && id != "fix-r3-2" {
+			t.Errorf("byIdx[%d] = %q, want fix-r3-1 or fix-r3-2", idx, id)
 		}
+		assignedCounts[id]++
+	}
+	if assignedCounts["fix-r3-1"] != 6 || assignedCounts["fix-r3-2"] != 5 {
+		t.Errorf("assignedCounts = %v, want fix-r3-1=6 fix-r3-2=5", assignedCounts)
 	}
 	if _, hasNit := byIdx[3]; hasNit {
 		t.Errorf("Nit finding index 3 should not be assigned a fix task, got %q", byIdx[3])

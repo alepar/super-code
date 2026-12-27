@@ -91,19 +91,10 @@ func TestDesignRoastRendersOriginalGoalInScoutAndJudgePrompts(t *testing.T) {
 						if !strings.Contains(in.Prompt, "omit unrequested machinery by default") {
 							t.Errorf("Design prompt missing omit-unrequested-machinery guidance")
 						}
-						// Write a spec file in the integration worktree and return a valid DesignPlan.
+						// Write and commit a spec file in the integration worktree and return a valid DesignPlan.
 						specRel := "docs/superpowers/specs/quiet-flag/spec.md"
 						intWT := filepath.Join(repo, ".worktrees", "super-auto", "quiet-flag")
-						if tc.name == "superdesign" {
-							intWT = filepath.Join(repo, ".worktrees", "super-design", "quiet-flag")
-						}
-						specAbs := filepath.Join(intWT, specRel)
-						if err := os.MkdirAll(filepath.Dir(specAbs), 0o755); err != nil {
-							t.Fatal(err)
-						}
-						if err := os.WriteFile(specAbs, []byte("# Quiet Flag Spec\n\nIncludes a SHA-bound sidecar.\n"), 0o644); err != nil {
-							t.Fatal(err)
-						}
+						_ = commitReviewFile(t, intWT, specRel, "# Quiet Flag Spec\n\nIncludes a SHA-bound sidecar.\n", "add quiet flag spec")
 						sp, err := form.Parse[form.RepoPath](specRel)
 						if err != nil {
 							t.Fatal(err)
