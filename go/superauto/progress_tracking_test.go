@@ -220,7 +220,7 @@ func TestTaskGraphProgressTrackingAndMaxExpandRoundsOne(t *testing.T) {
 		return false
 	}
 
-	// Wave 1: T1 and T2 spawn (T3 waits on T1). Track is open: 0/≥3.
+	// Wave 1: T1 and T2 spawn (T3 waits on T1). Track is open + learning: 0/≥3.
 	ins := mustNext()
 	if len(ins) != 2 || hasUnit(ins, "T3") {
 		t.Fatalf("initial Next = %d instructions, want 2 (T1, T2; not T3)", len(ins))
@@ -228,11 +228,11 @@ func TestTaskGraphProgressTrackingAndMaxExpandRoundsOne(t *testing.T) {
 	t1In := findUnit(ins, "T1")
 	t2In := findUnit(ins, "T2")
 	pt, rendered := mustTrack("tasks")
-	if pt.Done != 0 || pt.Total != 3 || pt.Bounded || pt.ETAKnown {
-		t.Fatalf("initial tasks track = %+v, want done=0 total=3 open no-eta", pt)
+	if pt.Done != 0 || pt.Total != 3 || pt.Bounded || !pt.Learning || pt.ETAKnown {
+		t.Fatalf("initial tasks track = %+v, want done=0 total=3 open learning no-eta", pt)
 	}
-	if !strings.Contains(rendered, "progress tasks: 0/≥3 (scope open)") {
-		t.Fatalf("initial RenderStatus missing open tasks line:\n%s", rendered)
+	if !strings.Contains(rendered, "progress tasks: 0/≥3 (scope open, learning)") {
+		t.Fatalf("initial RenderStatus missing open learning tasks line:\n%s", rendered)
 	}
 
 	// Settle T1 -> onTaskNodeSettled adds T1-land (ExpandRound=1); T3 stays blocked until T1-land settles.
@@ -252,18 +252,27 @@ func TestTaskGraphProgressTrackingAndMaxExpandRoundsOne(t *testing.T) {
 	}
 	t1LandIn := findUnit(ins, "T1-land")
 	pt, rendered = mustTrack("tasks")
-	if pt.Done != 1 || pt.Total != 4 || pt.Bounded || pt.AmendedDelta != 1 || pt.ETAKnown {
-		t.Fatalf("after T1 track = %+v, want done=1 total=4 open amended=+1 no-eta", pt)
+	if pt.Done != 1 || pt.Total != 4 || pt.Bounded || pt.AmendedDelta != 1 || !pt.Learning || pt.ETAKnown {
+		t.Fatalf("after T1 track = %+v, want done=1 total=4 open learning amended=+1 no-eta", pt)
 	}
-	if !strings.Contains(rendered, "progress tasks: 1/≥4 (+1 added) (scope open)") {
+	if !strings.Contains(rendered, "progress tasks: 1/≥4 (+1 added) (scope open, learning)") {
 		t.Fatalf("after T1 RenderStatus:\n%s", rendered)
 	}
 
 	// Settle T1-land -> unblocks T3 (confirming dependency ordering under MaxExpandRounds=1).
+	// Two nodes are now done (T1 + T1-land) while T2 and T3 are still open/expandable,
+	// so tasks shows a provisional open-scope phase ETA while workers keep running.
 	now = now.Add(20 * time.Second)
 	submitJSON(t1LandIn.Token, LandTaskResult{TaskID: "T1", Landed: true})
 	ins = mustNext()
 	t3In := findUnit(ins, "T3")
+	pt, rendered = mustTrack("tasks")
+	if pt.Done != 2 || pt.Total != 4 || pt.Bounded || pt.Learning || !pt.ETAKnown || pt.ETALow <= 0 || pt.ETAHigh < pt.ETALow {
+		t.Fatalf("after T1-land track = %+v, want done=2 total=4 open provisional ETA", pt)
+	}
+	if !strings.Contains(rendered, "progress tasks: 2/≥4 (scope open) · phase eta ") {
+		t.Fatalf("after T1-land RenderStatus missing open-scope phase eta:\n%s", rendered)
+	}
 
 	// Settle T2 and T3 -> both add land-task nodes (round 1 == MaxExpandRounds=1).
 	// No round-0 worker remains, so tasks flips to Bounded=true with an ETA range!
