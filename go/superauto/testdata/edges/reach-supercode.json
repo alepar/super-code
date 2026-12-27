@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:9df603fd8226910f",
+ "hash": "sha256:0d429901c578e0e7",
  "agents": {
   "total": 40,
   "noStub": 0,
@@ -272,10 +272,10 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 4,
@@ -283,7 +283,7 @@
     "supercode/DesignStepBack",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastJudgeExplore",
-    "supercode/super-roast/super-roast-scout/RoastScoutRun"
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -670,15 +670,15 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+    "supercode/super-roast/super-roast-scout/RoastScoutRun"
    ]
   },
   {
@@ -911,16 +911,16 @@
     },
     {
      "state": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-     "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+     "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
      "stub": true,
      "world": "needs-stub"
     },
     {
-     "state": "supercode/super-roast/super-roast-scout/RoastScoutRun",
-     "edge": "supercode/super-roast/super-roast-scout/RoastScoutRun/edge[0]",
+     "state": "supercode/super-roast/super-roast-scout/RoastScoutRunOther",
+     "edge": "supercode/super-roast/super-roast-scout/RoastScoutRunOther/edge[0]",
      "step": {
       "op": "fail",
-      "state": "supercode/super-roast/super-roast-scout/RoastScoutRun",
+      "state": "supercode/super-roast/super-roast-scout/RoastScoutRunOther",
       "class": "transient",
       "times": 1
      }

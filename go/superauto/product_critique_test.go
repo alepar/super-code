@@ -1070,3 +1070,280 @@ func TestParallelPostTaskEvalUnifiedFixTasksAndSupersedesReplay(t *testing.T) {
 			assess.Ready, facts.CritiqueScenarioTimeouts, facts.CritiqueScenarioRegressions, assess.Reasons)
 	}
 }
+
+func TestProductCritiqueDefectsToUnifiedFindings(t *testing.T) {
+	t.Parallel()
+
+	cliPath := form.MustParse[form.RepoPath]("bin/tally")
+	defects := []ProductDefect{
+		{
+			Severity:    SeverityBlocking,
+			Area:        "  JSON stdout purity  ",
+			Observed:    "  `bin/tally --json data.csv` prints `Processing data.csv...` to stdout before JSON.  ",
+			Expected:    "  stdout contains only valid JSON; progress goes to stderr.  ",
+			FixGuidance: "  Write progress output to sys.stderr instead of sys.stdout.  ",
+			Paths:       []form.Of[form.RepoPath]{cliPath},
+		},
+		{
+			Severity:    SeverityNit,
+			Area:        "Toolbar spacing",
+			Observed:    "2px vertical padding asymmetry between toolbar buttons.",
+			Expected:    "Uniform button padding.",
+			FixGuidance: "Match padding on both button selectors.",
+		},
+		{
+			Severity:    SeverityShouldFix,
+			Area:        "Help text",
+			Observed:    "`--help` lists raw flags without explaining what tally computes.",
+			Expected:    "`--help` summarizes column stats behavior and defaults.",
+			FixGuidance: "Add epilog and program description to ArgumentParser.",
+		},
+	}
+
+	got := productDefectsToUnifiedFindings(defects)
+	if len(got) != 2 {
+		t.Fatalf("len(findings) = %d, want 2 (Nit excluded): %+v", len(got), got)
+	}
+
+	if got[0].FindingID != "PC1" || got[0].Severity != SeverityBlocking {
+		t.Errorf("got[0] id/severity = (%q, %q), want (\"PC1\", %q)", got[0].FindingID, got[0].Severity, SeverityBlocking)
+	}
+	wantObs0 := "`bin/tally --json data.csv` prints `Processing data.csv...` to stdout before JSON."
+	wantFix0 := "Write progress output to sys.stderr instead of sys.stdout."
+	if got[0].Evidence != wantObs0 {
+		t.Errorf("got[0].Evidence = %q, want Observed %q", got[0].Evidence, wantObs0)
+	}
+	if got[0].FixShape != wantFix0 {
+		t.Errorf("got[0].FixShape = %q, want FixGuidance %q", got[0].FixShape, wantFix0)
+	}
+	if got[0].Evidence == got[0].FixShape {
+		t.Errorf("got[0].Evidence and FixShape must stay distinct when Observed != FixGuidance: %q", got[0].Evidence)
+	}
+	if wantClaim := "[ProductCritique] `bin/tally --json data.csv` prints `Processing data.csv...` to stdout before JSON. (expected: stdout contains only valid JSON; progress goes to stderr.)"; got[0].Claim != wantClaim {
+		t.Errorf("got[0].Claim = %q, want %q", got[0].Claim, wantClaim)
+	}
+
+	if got[1].FindingID != "PC2" || got[1].Severity != SeverityShouldFix {
+		t.Errorf("got[1] id/severity = (%q, %q), want (\"PC2\", %q)", got[1].FindingID, got[1].Severity, SeverityShouldFix)
+	}
+	if got[1].Evidence != "`--help` lists raw flags without explaining what tally computes." {
+		t.Errorf("got[1].Evidence = %q", got[1].Evidence)
+	}
+	if got[1].FixShape != "Add epilog and program description to ArgumentParser." {
+		t.Errorf("got[1].FixShape = %q", got[1].FixShape)
+	}
+
+	// Verify exported ValidateProductCritique delegates to validateProductCritiqueWithSuite.
+	if err := ValidateProductCritique(ProductCritiqueOutput{
+		Verdict: "pass",
+		Summary: "Ran CLI end-to-end across valid and invalid inputs; all checks passed.",
+		Defects: []ProductDefect{},
+		Scenarios: []CritiqueScenario{{
+			ID:           "S1",
+			Title:        "duplicate suite cmd",
+			Command:      "pytest -q",
+			ExpectedExit: 0,
+			Status:       "pass",
+			Observed:     "green",
+		}},
+	}, "pytest -q"); err == nil || !strings.Contains(err.Error(), "SUITE_COMMAND") {
+		t.Errorf("ValidateProductCritique expected SUITE_COMMAND refusal, got %v", err)
+	}
+}
+
+func TestProductCritiqueProfilesWiringAndRound1UnverifiedCarryover(t *testing.T) {
+	t.Parallel()
+
+	// 1. Verify CRITIQUE_PROFILES_DIR is wired on ProductCritique and ProductCritiqueVerify.
+	collectStates := func(def *wf.Def) map[string]wf.StateView {
+		states := map[string]wf.StateView{}
+		var walk func(wf.DefView)
+		walk = func(v wf.DefView) {
+			for _, s := range v.States {
+				states[v.Name+"/"+s.Name] = s
+			}
+			for _, c := range v.Children {
+				walk(c)
+			}
+		}
+		walk(wf.Inspect(def))
+		return states
+	}
+	autoStates := collectStates(Definition())
+	codeStates := collectStates(SuperCode())
+	for label, st := range map[string]wf.StateView{
+		"product-critique/ProductCritique": autoStates["product-critique/ProductCritique"],
+		"superauto/ProductCritiqueVerify":  autoStates["superauto/ProductCritiqueVerify"],
+		"supercode/ProductCritiqueVerify":  codeStates["supercode/ProductCritiqueVerify"],
+	} {
+		found := false
+		for _, in := range st.Inputs {
+			if strings.Contains(in, "CRITIQUE_PROFILES_DIR") && strings.Contains(in, "{assets}/super-code/critique-profiles") {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("state %q missing CRITIQUE_PROFILES_DIR bound to {assets}/super-code/critique-profiles (inputs=%v)", label, st.Inputs)
+		}
+	}
+
+	// 2. Unit-test formatCritiquePriorSummary formatting and empty omission.
+	if got := formatCritiquePriorSummary("  Round 1 summary.  ", nil); got != "Round 1 summary." {
+		t.Errorf("empty unverified altered summary: got %q", got)
+	}
+	if got := formatCritiquePriorSummary("Round 1 summary.", []string{"  ", ""}); got != "Round 1 summary." {
+		t.Errorf("blank unverified altered summary: got %q", got)
+	}
+	if got := formatCritiquePriorSummary("Round 1 summary.", []string{"R2", " r5 ", "r2"}); got != "Round 1 summary.\nUnverified in Round 1: R2, r5" {
+		t.Errorf("formatCritiquePriorSummary = %q", got)
+	}
+	if got := formatCritiquePriorSummary("", []string{"R4"}); got != "Unverified in Round 1: R4" {
+		t.Errorf("formatCritiquePriorSummary(empty summary) = %q", got)
+	}
+
+	// 3. End-to-end runtime check: Round-1 UnverifiedRequirements carries into ProductCritiqueVerify PRIOR_SUMMARY,
+	// and CRITIQUE_PROFILES_DIR resolves to the skills root directory on both rounds.
+	repo := preflightReadyRepo(t, "main")
+	def := Definition()
+	reg := wf.NewAdapters()
+	for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
+		if err := reg.Register(rt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stateDir := filepath.Join(t.TempDir(), "state")
+	assetsDir := skillsRootDir(t)
+	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+		Defs:      []*wf.Def{def},
+		Assets:    assetsDir,
+		Harness:   "claude",
+		Workspace: repo,
+		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+	})
+	slug := "pc-unverified"
+	runID, err := x.Run(def, map[string]string{
+		"goal":           "Verify critique profiles dir and Round-1 unverified carryover",
+		"slug":           slug,
+		"base":           "main",
+		"repo":           ".",
+		DesignRoastParam: string(DepthOff),
+		CodeRoastParam:   string(DepthOff),
+		SpecOracleParam:  string(DepthOff),
+		"suite-command":  "true",
+	}, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true, SkipSpecOracle: true})
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+
+	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+	wantProfilesDir := filepath.Join(assetsDir, "super-code", "critique-profiles")
+	var r1Ins, r2Ins *wf.Instruction
+
+	for range 160 {
+		ins, err := x.Next(runID, "")
+		if err != nil {
+			t.Fatalf("next: %v", err)
+		}
+		if len(ins) == 0 {
+			continue
+		}
+		if ins[0].Kind == wf.InstructionEnded {
+			break
+		}
+		for _, in := range ins {
+			if in.Kind == wf.InstructionHumanGate {
+				_ = x.Answer(runID, in.State, "coordinator")
+				continue
+			}
+			if in.Kind != wf.InstructionAgent {
+				continue
+			}
+			switch {
+			case in.State == "Design":
+				specRel := "docs/superpowers/specs/" + slug + "/design.md"
+				_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
+				_ = os.WriteFile(filepath.Join(intWT, specRel), []byte("# Spec\n"), 0o644)
+				testGitCmd(t, intWT, "add", specRel)
+				testGitCmd(t, intWT, "commit", "-q", "-m", "add spec")
+				out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","requirementChecklist":[{"id":"R1","text":"cli works"},{"id":"R2","text":"browser render"},{"id":"R3","text":"hardware sensor"}],"tasks":[{"id":"T1","title":"task 1","goal":"g1","paths":["T1.txt"]}]}`)
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
+			case in.State == "DesignTrim":
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)})
+			case strings.HasSuffix(in.State, "TaskWorker") && !strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
+				wt := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
+				_ = os.WriteFile(filepath.Join(wt, "T1.txt"), []byte("v1\n"), 0o644)
+				testGitCmd(t, wt, "add", "T1.txt")
+				testGitCmd(t, wt, "commit", "-q", "-m", "task T1")
+				sha := testGitCmd(t, wt, "rev-parse", "HEAD")
+				raw, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done T1"})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case strings.HasSuffix(in.State, "ProductCritique") && in.State != "ProductCritiqueVerify":
+				cp := in
+				r1Ins = &cp
+				raw, _ := json.Marshal(ProductCritiqueOutput{
+					Verdict:                "revise",
+					Summary:                "Read cli.md; exercised T1 CLI flow.",
+					UnverifiedRequirements: []string{"R2", "R3"},
+					Defects: []ProductDefect{{
+						Severity:    SeverityShouldFix,
+						Area:        "CLI output",
+						Observed:    "Missing newline",
+						Expected:    "Clean output",
+						FixGuidance: "Add trailing newline",
+					}},
+				})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case strings.HasSuffix(in.State, "TaskWorker") && strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
+				wt := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
+				_ = os.WriteFile(filepath.Join(wt, "T1.txt"), []byte("v2\n"), 0o644)
+				testGitCmd(t, wt, "add", "T1.txt")
+				testGitCmd(t, wt, "commit", "-q", "-m", "fix T1")
+				sha := testGitCmd(t, wt, "rev-parse", "HEAD")
+				raw, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "fixed T1"})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case in.State == "ProductCritiqueVerify":
+				cp := in
+				r2Ins = &cp
+				raw, _ := json.Marshal(ProductCritiqueOutput{
+					Verdict:                "pass",
+					Summary:                "Read cli.md; verified fix at tip; R3 still hardware-blocked.",
+					UnverifiedRequirements: []string{"R3"},
+					Defects:                []ProductDefect{},
+				})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			}
+		}
+	}
+
+	if r1Ins == nil || r2Ins == nil {
+		t.Fatalf("r1Ins=%v r2Ins=%v, expected both critique rounds to run", r1Ins != nil, r2Ins != nil)
+	}
+	if got := r1Ins.Inputs["CRITIQUE_PROFILES_DIR"]; got != wantProfilesDir {
+		t.Errorf("Round-1 CRITIQUE_PROFILES_DIR = %q, want %q", got, wantProfilesDir)
+	}
+	if got := r2Ins.Inputs["CRITIQUE_PROFILES_DIR"]; got != wantProfilesDir {
+		t.Errorf("Round-2 CRITIQUE_PROFILES_DIR = %q, want %q", got, wantProfilesDir)
+	}
+	if !strings.Contains(r1Ins.Prompt, "### Surface hazard cards") || !strings.Contains(r2Ins.Prompt, "### Surface hazard cards") {
+		t.Error("expected both Round-1 and Round-2 prompts to render Surface hazard cards index")
+	}
+	wantPriorSummary := "Read cli.md; exercised T1 CLI flow.\nUnverified in Round 1: R2, R3"
+	if got := r2Ins.Inputs["PRIOR_SUMMARY"]; got != wantPriorSummary {
+		t.Errorf("Round-2 PRIOR_SUMMARY = %q, want %q", got, wantPriorSummary)
+	}
+
+	rawAssess, err := os.ReadFile(filepath.Join(stateDir, "runs", string(runID), "records", AssessmentPath))
+	if err != nil {
+		t.Fatalf("read assessment.json: %v", err)
+	}
+	var payload struct {
+		Facts ReadinessFacts `json:"facts"`
+	}
+	if err := json.Unmarshal(rawAssess, &payload); err != nil {
+		t.Fatalf("decode assessment.json: %v", err)
+	}
+	if got := strings.Join(payload.Facts.UnverifiedRequirements, ","); got != "R3" {
+		t.Errorf("final UnverifiedRequirements = %q, want \"R3\" (Round 2 verified R2 and re-reported R3)", got)
+	}
+}

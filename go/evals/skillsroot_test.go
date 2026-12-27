@@ -283,6 +283,66 @@ func TestStubTemplatesAreTheRealOnes(t *testing.T) {
 	}
 }
 
+// TestStubCritiqueProfilesAreTheRealOnes verifies that every .md surface hazard
+// card under skills/super-code/critique-profiles/ is <= 25 lines and mirrored
+// byte-identically under testdata/skills/super-code/critique-profiles/ with no
+// stray files.
+func TestStubCritiqueProfilesAreTheRealOnes(t *testing.T) {
+	root := realRootOrSkip(t)
+	realDir := filepath.Join(root, "super-code", "critique-profiles")
+	stubDir := filepath.Join(stubRoot, "super-code", "critique-profiles")
+
+	realEntries, err := os.ReadDir(realDir)
+	if err != nil {
+		t.Fatalf("read %s: %v", realDir, err)
+	}
+	stubEntries, err := os.ReadDir(stubDir)
+	if err != nil {
+		t.Fatalf("read %s: %v", stubDir, err)
+	}
+
+	wantCards := []string{"agent-skill.md", "cli.md", "docs.md", "library-sdk.md", "tui.md", "web-pwa.md"}
+	var realNames, stubNames []string
+	for _, e := range realEntries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
+			t.Errorf("unexpected non-.md entry in %s: %s", realDir, e.Name())
+			continue
+		}
+		realNames = append(realNames, e.Name())
+		raw, err := os.ReadFile(filepath.Join(realDir, e.Name()))
+		if err != nil {
+			t.Fatalf("read real card %s: %v", e.Name(), err)
+		}
+		trimmed := strings.TrimSuffix(string(raw), "\n")
+		lineCount := 0
+		if trimmed != "" {
+			lineCount = len(strings.Split(trimmed, "\n"))
+		}
+		if lineCount == 0 || lineCount > 25 {
+			t.Errorf("card %s has %d lines, want 1..25", e.Name(), lineCount)
+		}
+		stubRaw, err := os.ReadFile(filepath.Join(stubDir, e.Name()))
+		if err != nil {
+			t.Errorf("missing stub mirror for %s: %v", e.Name(), err)
+			continue
+		}
+		if !bytes.Equal(raw, stubRaw) {
+			t.Errorf("stub card %s differs from real skills/super-code/critique-profiles/%s", e.Name(), e.Name())
+		}
+	}
+	for _, e := range stubEntries {
+		stubNames = append(stubNames, e.Name())
+	}
+	sort.Strings(realNames)
+	sort.Strings(stubNames)
+	if !slices.Equal(realNames, wantCards) {
+		t.Errorf("real critique-profiles cards = %v, want %v", realNames, wantCards)
+	}
+	if !slices.Equal(stubNames, realNames) {
+		t.Errorf("stub critique-profiles files = %v, want exact match with real %v (no stray files)", stubNames, realNames)
+	}
+}
+
 // ---- required fields & output contract helpers ----
 
 func requiredFields(t reflect.Type) []string { return fieldsOf(t, true) }

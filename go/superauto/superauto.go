@@ -1479,7 +1479,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			SuiteCommand:         pf.SuiteCommand,
 			BuildCommand:         pf.BuildCommand,
 			RequirementChecklist: formatRequirementChecklist(plan.RequirementChecklist),
-			PriorSummary:         strings.TrimSpace(r1Crit.Summary),
+			PriorSummary:         formatCritiquePriorSummary(r1Crit.Summary, r1Crit.UnverifiedRequirements),
 			PriorDefects:         formatProductDefects(r1Crit.Defects),
 			PriorFixSummary:      tap.PriorFixSummary,
 		}
@@ -2856,6 +2856,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.OptionalInput(wf.Untrusted("PRIOR_DEFECTS", wf.OutField(productCritiqueVerifyPrep, "priorDefects"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_FIX_SUMMARY", wf.OutField(productCritiqueVerifyPrep, "priorFixSummary"))),
 			wf.OptionalInput(wf.Untrusted("SCENARIO_REPLAY_RESULTS", wf.OutField(productCritiqueVerifyPrep, "scenarioReplaySummary"))),
+			wf.OptionalInput(wf.BoundPath("CRITIQUE_PROFILES_DIR", "{assets}/super-code/critique-profiles")),
 			wf.LastRefusal(),
 			wf.ModelClass(),
 		),

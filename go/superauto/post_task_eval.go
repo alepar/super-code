@@ -272,6 +272,7 @@ func postProductCritiqueChild() *wf.Def {
 			wf.OptionalInput(wf.Untrusted("PRIOR_DEFECTS", wf.OutField(prep, "priorDefects"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_FIX_SUMMARY", wf.OutField(prep, "priorFixSummary"))),
 			wf.OptionalInput(wf.Untrusted("SCENARIO_REPLAY_RESULTS", wf.OutField(prep, "scenarioReplaySummary"))),
+			wf.OptionalInput(wf.BoundPath("CRITIQUE_PROFILES_DIR", "{assets}/super-code/critique-profiles")),
 			wf.LastRefusal(),
 			wf.ModelClass(),
 		),

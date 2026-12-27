@@ -34,6 +34,11 @@ type productCritiquePrepOut struct {
 
 var brittleTestCountRE = regexp.MustCompile(`(?i)(?:^\s*\d+\s+passed\s*$|\b\d+\s+(?:tests?|specs?|assertions?|checks?|cases?)\s+passed\b|\b\d+\s+passed,\s+\d+\s+(?:failed|skipped)\b)`)
 
+// ValidateProductCritique validates a ProductCritiqueOutput against the product-critique contract.
+func ValidateProductCritique(o ProductCritiqueOutput, suiteCommand string) error {
+	return validateProductCritiqueWithSuite(o, suiteCommand)
+}
+
 func validateProductCritique(o ProductCritiqueOutput) error {
 	return validateProductCritiqueWithSuite(o, "")
 }
@@ -247,7 +252,7 @@ func productDefectsToUnifiedFindings(defects []ProductDefect) []ReportFinding {
 			Location:  area,
 			Paths:     d.Paths,
 			Claim:     fmt.Sprintf("[ProductCritique] %s (expected: %s)", obs, exp),
-			Evidence:  fix,
+			Evidence:  obs,
 			FixShape:  fix,
 		})
 	}
@@ -286,6 +291,19 @@ func productCritiqueVerifyCheck[S any](prepState *wf.Compute[S, productCritiqueP
 	}).
 		Accepts(validPass).
 		Refuses(ProductCritiqueOutput{Verdict: "revise", Summary: "Needs fixes."}, "defects must be non-empty when verdict is revise")
+}
+
+func formatCritiquePriorSummary(summary string, unverified []string) string {
+	base := strings.TrimSpace(summary)
+	uv := cleanStringList(unverified)
+	if len(uv) == 0 {
+		return base
+	}
+	line := "Unverified in Round 1: " + strings.Join(uv, ", ")
+	if base == "" {
+		return line
+	}
+	return base + "\n" + line
 }
 
 func formatProductDefects(defects []ProductDefect) string {

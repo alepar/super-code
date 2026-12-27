@@ -17,7 +17,8 @@
 #   - Interactive `agy` coordinator sessions (`invoke_subagent`):
 #     use column-2 display names (e.g. "Gemini Neon (High)", "Gemini Carbon (High)").
 #
-# Companion Chrome Remote Debugging MCP config (/abs/path/to/chrome-devtools-mcp.json):
+# Optional Chrome Remote Debugging MCP config for web/browser deliverables
+# (used by `[profiles.multi-frontier-web]` below; /abs/path/to/chrome-devtools-mcp.json):
 #   {
 #     "mcpServers": {
 #       "chrome-devtools": {
@@ -37,16 +38,17 @@
 #     --model-map '@roast-code.harness=codex,@roast-code=gpt-6.2-sol' \
 #     --model-map '@critique.harness=codex,@critique=gpt-6.3-astra' \
 #     --model-map '@code.harness=agy,@code=gemini-4-carbon-high' \
-#     --headless-role-no-mcp code --headless-role-no-mcp roast-code \
-#     --headless-role-mcp-config critique=/abs/path/to/chrome-devtools-mcp.json \
-#     --headless-role-min-mcp-tools critique=chrome-devtools=1
+#     --headless-role-no-mcp code --headless-role-no-mcp roast-code
+#   # Optional addition for web/browser deliverables (attaches Chrome MCP strictly to @critique):
+#   #   --headless-role-mcp-config critique=/abs/path/to/chrome-devtools-mcp.json \
+#   #   --headless-role-min-mcp-tools critique=chrome-devtools=1
 
 # Optional default profile applied when --profile is omitted on `run`.
 # Set default = "none" in ~/.config/super-workflow/profiles.toml to disable a repo-local default.
 default = "multi-frontier"
 
 [profiles.multi-frontier]
-description = "Neon designs, Fable deep-roasts designs (2 rounds + DesignStepBack), Carbon codes, Sol quick-roasts code, Astra critiques UX with Chrome MCP"
+description = "Neon designs, Fable deep-roasts designs (2 rounds + DesignStepBack), Carbon codes, Sol quick-roasts code, Astra critiques end-product UX (surface-agnostic)"
 
 # Ordered @label routing rules (first match wins per dimension: harness -> model -> effort).
 model_map = [
@@ -68,6 +70,34 @@ code-roast = "quick"        # 1 round, full PR scouts + dedupe only (no judge pa
 product-critique = "deep"   # blinded first-time user + visual/artifact captures
 
 [profiles.multi-frontier.headless]
+harness = "agy"
+sandbox = "off"
+subscription_only = true
+role_no_mcp = ["code", "roast-code"]
+
+
+[profiles.multi-frontier-web]
+description = "Same as multi-frontier, with Chrome Remote Debugging MCP attached to @critique for web/browser deliverables"
+
+model_map = [
+  "@design.harness=agy",
+  "@design=gemini-4-neon-high",
+  "@roast-design.harness=claude",
+  "@roast-design=claude-fable-5-2",
+  "@roast-code.harness=codex",
+  "@roast-code=gpt-6.2-sol",
+  "@critique.harness=codex",
+  "@critique=gpt-6.3-astra",
+  "@code.harness=agy",
+  "@code=gemini-4-carbon-high",
+]
+
+[profiles.multi-frontier-web.params]
+design-roast = "deep"
+code-roast = "quick"
+product-critique = "deep"
+
+[profiles.multi-frontier-web.headless]
 harness = "agy"
 sandbox = "off"
 subscription_only = true

@@ -206,6 +206,10 @@ func TestProfilesVerbParsesExampleTomlAndDiscoversRepoProfilePath(t *testing.T) 
 		if !mf.ActiveDefault || mf.HeadlessHarness != "agy" || mf.HeadlessSandbox != "off" || mf.ModelMapCount != 10 || mf.ParamCount != 3 {
 			t.Errorf("unexpected multi-frontier summary: %+v", mf)
 		}
+		mfw, ok := byName["multi-frontier-web"]
+		if !ok || mfw.ModelMapCount != 10 || mfw.ParamCount != 3 {
+			t.Errorf("unexpected multi-frontier-web summary: ok=%v %+v", ok, mfw)
+		}
 		mfs, ok := byName["multi-frontier-standard"]
 		if !ok || mfs.ParamCount != 3 {
 			t.Errorf("unexpected multi-frontier-standard summary: ok=%v %+v", ok, mfs)
@@ -214,16 +218,16 @@ func TestProfilesVerbParsesExampleTomlAndDiscoversRepoProfilePath(t *testing.T) 
 
 	// Text rendering also succeeds cleanly.
 	tCode, tOut, tErr := runSuperCLI("profiles", "--profile-file", examplePath)
-	if tCode != 0 || !strings.Contains(tOut, "multi-frontier") || !strings.Contains(tOut, "multi-frontier-standard") {
+	if tCode != 0 || !strings.Contains(tOut, "multi-frontier") || !strings.Contains(tOut, "multi-frontier-web") || !strings.Contains(tOut, "multi-frontier-standard") {
 		t.Fatalf("profiles text = (%d, %q, stderr=%q)", tCode, tOut, tErr)
 	}
 
-	// Resolve both profiles against superauto to guard label names, params, and headless schema against drift.
+	// Resolve all three profiles against superauto to guard label names, params, and headless schema against drift.
 	autoLabels := map[string]bool{}
 	for _, row := range wf.InspectModels(defByName(t, superauto.EntrySuperAuto)).Labels {
 		autoLabels[row.Label] = true
 	}
-	for _, profName := range []string{"multi-frontier", "multi-frontier-standard"} {
+	for _, profName := range []string{"multi-frontier", "multi-frontier-web", "multi-frontier-standard"} {
 		rp, err := wf.ResolveProfile(profName, superauto.EntrySuperAuto, wf.ProfileLookupOptions{
 			ProfileFile: examplePath,
 		})

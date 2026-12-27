@@ -258,6 +258,7 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		"PRIOR_DEFECTS":           {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"PRIOR_FIX_SUMMARY":       {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"SCENARIO_REPLAY_RESULTS": {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"CRITIQUE_PROFILES_DIR":   {Type: &prompttmpl.Type{Kind: prompttmpl.Path}, Optional: true},
 		"lastRefusal":             {Type: &prompttmpl.Type{Kind: prompttmpl.List, Elem: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}}, Optional: true},
 		"MODEL_CLASS":             {Type: &prompttmpl.Type{Kind: prompttmpl.Enum, Values: []string{"compact", "standard"}}},
 		"FORKED":                  {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}},
@@ -268,9 +269,9 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		t.Fatalf("check problems: %v", probs)
 	}
 	for mode, wantSubstr := range map[string]string{
-		"quick":    "Mode: quick (single-pass human UX critique)",
+		"quick":    "Mode: quick (single-pass user critique)",
 		"standard": "Mode: standard (blinded first-time user walkthrough)",
-		"deep":     `Mode: deep (blinded first-time user + "Show, Don't Tell" artifact-first critique)`,
+		"deep":     "Mode: deep (blinded first-time user + artifact-first capture)",
 	} {
 		vals := map[string]json.RawMessage{
 			"ROUND":         json.RawMessage(`"1"`),
@@ -295,6 +296,45 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		rendered := b.String()
 		if !strings.Contains(rendered, wantSubstr) {
 			t.Errorf("mode=%s rendered prompt missing %q", mode, wantSubstr)
+		}
+		if strings.Contains(rendered, "Surface hazard cards") {
+			t.Errorf("mode=%s rendered prompt should omit Surface hazard cards when CRITIQUE_PROFILES_DIR is absent", mode)
+		}
+	}
+
+	withCardsRes, err := prog.Render(map[string]json.RawMessage{
+		"ROUND":                 json.RawMessage(`"1"`),
+		"CRITIQUE_MODE":         json.RawMessage(`"standard"`),
+		"GOAL":                  json.RawMessage(`"Build a CLI"`),
+		"WORKTREE":              json.RawMessage(`".worktrees/super-auto/demo"`),
+		"BRANCH":                json.RawMessage(`"super-auto/demo"`),
+		"SPEC_PATH":             json.RawMessage(`"docs/spec.md"`),
+		"SUITE_COMMAND":         json.RawMessage(`"go test ./..."`),
+		"CRITIQUE_PROFILES_DIR": json.RawMessage(`"skills/super-code/critique-profiles"`),
+		"MODEL_CLASS":           json.RawMessage(`"standard"`),
+		"FORKED":                json.RawMessage(`false`),
+		"SCRATCH":               json.RawMessage(`"/tmp/scratch"`),
+	}, prompttmpl.Target{})
+	if err != nil {
+		t.Fatalf("render with CRITIQUE_PROFILES_DIR: %v", err)
+	}
+	var withCards strings.Builder
+	for _, p := range withCardsRes.Parts {
+		withCards.WriteString(p.Text)
+	}
+	cardsText := withCards.String()
+	for _, want := range []string{
+		"### Surface hazard cards",
+		"`skills/super-code/critique-profiles`",
+		"`cli.md`",
+		"`tui.md`",
+		"`web-pwa.md`",
+		"`library-sdk.md`",
+		"`docs.md`",
+		"`agent-skill.md`",
+	} {
+		if !strings.Contains(cardsText, want) {
+			t.Errorf("rendered prompt with CRITIQUE_PROFILES_DIR missing %q", want)
 		}
 	}
 

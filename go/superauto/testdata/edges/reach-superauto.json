@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:0a02532cfa020206",
+ "hash": "sha256:e7dab687e0a1be07",
  "agents": {
   "total": 43,
   "noStub": 0,
@@ -179,15 +179,14 @@
    ]
   },
   {
-   "edge": "superauto/DesignTrimRoute/edge[2]",
+   "edge": "superauto/DesignTrimRoute/edge[0]",
    "from": "superauto/DesignTrimRoute",
-   "to": "DesignRoastResearch",
-   "label": "design roast with research",
+   "to": "DesignRoast",
+   "label": "design roast",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 6,
+   "unblocks": 5,
    "agents": [
-    "superauto/DesignStepBack",
     "superauto/super-roast/RoastDedupe",
     "superauto/super-roast/RoastExplore",
     "superauto/super-roast/RoastJudgeExplore",
@@ -458,6 +457,18 @@
    "from": "superauto/DesignRoastGate",
    "to": "DesignStepBack",
    "label": "design roast found actionable issues: step back",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/DesignStepBack"
+   ]
+  },
+  {
+   "edge": "superauto/DesignTrimRoute/edge[2]",
+   "from": "superauto/DesignTrimRoute",
+   "to": "DesignRoastResearch",
+   "label": "design roast with research",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
