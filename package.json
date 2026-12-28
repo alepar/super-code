@@ -1,20 +1,23 @@
 {
-  "name": "superpowers",
+  "name": "super-code",
   "version": "0.17.0",
-  "description": "Superpowers skills and runtime bootstrap for coding agents",
+  "description": "Autonomous software development (/super-code) and adversarial review (/super-roast), powered by the alepar/super workflow engine",
   "type": "module",
-  "main": ".opencode/plugins/superpowers.js",
+  "main": ".opencode/plugins/super-code.js",
+  "homepage": "https://github.com/alepar/super-code",
+  "repository": "https://github.com/alepar/super-code",
+  "license": "MIT",
   "keywords": [
     "pi-package",
-    "skills",
-    "tdd",
-    "debugging",
-    "collaboration",
-    "workflow"
+    "super-code",
+    "super-roast",
+    "super",
+    "workflow",
+    "code-review"
   ],
   "pi": {
     "extensions": [
-      "./.pi/extensions/superpowers.ts"
+      "./.pi/extensions/super-code.ts"
     ],
     "skills": [
       "./skills"

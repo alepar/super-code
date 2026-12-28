@@ -1,6 +1,6 @@
 package critique
 
-import "github.com/alepar/superpowers-wf/go/superauto"
+import "github.com/alepar/super-code/go/superauto"
 
 const libGoal = `Provide Go package envcfg (module example.com/envcfg), a zero-dependency configuration helper that populates exported struct fields from environment variables declared with env:"KEY,default=VAL" tags.
 

@@ -68,13 +68,13 @@ assert_eq "cwd match" "STATE-TEXT" "$(printf '%s' "$out" | decode)"
 
 echo "== by own fallback marker"
 : >"$T/notadir"
-rm -rf "$T/W/.superpowers"
+rm -rf "$T/W/.super-code"
 register "$T/notadir"
-[ -f "$T/W/.superpowers/run-marker-S1" ] && pass "fallback marker written" || fail "fallback marker written"
+[ -f "$T/W/.super-code/run-marker-S1" ] && pass "fallback marker written" || fail "fallback marker written"
 mkdir -p "$T/W/a"
 out=$(hook state "{\"session_id\":\"S1\",\"cwd\":\"$T/W/a\"}" "$T/notadir")
 assert_eq "fallback match" "STATE-TEXT" "$(printf '%s' "$out" | decode)"
-rm -rf "$T/W/.superpowers"
+rm -rf "$T/W/.super-code"
 
 echo "== refusals"
 out=$(hook state "{\"session_id\":\"S9\",\"cwd\":\"$T/W/.worktrees/t1\"}")
@@ -183,13 +183,11 @@ assert_eq "never-closing stdin: no output" "" "$o"
 echo "== hooks.json"
 node -e '
 const cur=JSON.parse(require("fs").readFileSync(process.argv[1]+"/hooks/hooks.json","utf8")).hooks.SessionStart;
-const first=cur[0];
-const ok=first.matcher==="startup|clear|compact" && first.hooks.length===1 &&
-  first.hooks[0].command==="\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" session-start" && cur.length===3 &&
-  cur.slice(1).every(e=>e.matcher==="compact") &&
-  cur[1].hooks[0].command.endsWith("session-start-runblock card") &&
-  cur[2].hooks[0].command.endsWith("session-start-runblock state");
-process.exit(ok?0:1)' "$REPO_ROOT" && pass "hooks.json: original entry intact, two compact entries" || fail "hooks.json shape"
+const ok=cur.length===2 &&
+  cur.every(e=>e.matcher==="compact" && e.hooks.length===1 && e.hooks[0].shell==="bash") &&
+  cur[0].hooks[0].command.endsWith("session-start-runblock card") &&
+  cur[1].hooks[0].command.endsWith("session-start-runblock state");
+process.exit(ok?0:1)' "$REPO_ROOT" && pass "hooks.json: two compact run-block entries, no session-start bootstrap" || fail "hooks.json shape"
 
 echo "== session-start-codex"
 chook() { # <stdin> [env assignments...]
@@ -219,7 +217,7 @@ echo ledger >"$T/W2/ledger.md"
 printf 'x' >"$T/afile"
 env -u CLAUDE_CODE_SESSION_ID -u CODEX_THREAD_ID XDG_STATE_HOME="$T/afile" \
   bash "$P/skills/super-code/scripts/run-marker" register --session F1 --skill super-code --worktree "$T/W2" --ledger "$T/W2/ledger.md" >/dev/null
-[ -f "$T/W2/.superpowers/run-marker-F1" ] && pass "codex fallback: marker file written" || fail "codex fallback: marker file written"
+[ -f "$T/W2/.super-code/run-marker-F1" ] && pass "codex fallback: marker file written" || fail "codex fallback: marker file written"
 out=$(chook "{\"session_id\":\"F1\",\"cwd\":\"$T/W2/sub\",\"source\":\"compact\"}")
 assert_eq "codex fallback: own session-keyed fallback marker found by cwd" "$(printf 'CARD-TEXT\n\nSTATE-TEXT')" "$(printf '%s' "$out" | decode)"
 out=$(chook "{\"session_id\":\"C9\",\"cwd\":\"$T/W2/sub\"}")

@@ -10,17 +10,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
+	"github.com/alepar/super/wftest"
 )
 
 func TestDesignPlanChainDepthAndReservedLandSuffix(t *testing.T) {
 	t.Parallel()
-	spec := form.MustParse[form.RepoPath]("docs/superpowers/specs/demo/demo-design.md")
+	spec := form.MustParse[form.RepoPath]("docs/super-code/specs/demo/demo-design.md")
 	srcPath := form.MustParse[form.RepoPath]("pkg/a.go")
 
 	for _, badID := range []string{"foo-land", "T1-LAND"} {
@@ -60,7 +60,7 @@ func TestDesignPlanChainDepthAndReservedLandSuffix(t *testing.T) {
 		}
 	}
 
-	for _, entry := range []*wf.Def{Definition(), SuperCode()} {
+	for _, entry := range []*wf.Def{SuperCode()} {
 		v := wf.Inspect(entry)
 		for _, s := range v.States {
 			if s.Name == "TaskGraph" {
@@ -93,7 +93,7 @@ func TestJudgeCapBoundAndFixTasksTransitiveOverlap(t *testing.T) {
 		t.Errorf("DefaultJudgeCap=%d MaxJudgeCap=%d, want 100/100", DefaultJudgeCap, MaxJudgeCap)
 	}
 
-	v := wf.Inspect(Definition())
+	v := wf.Inspect(SuperCode())
 	for _, s := range v.States {
 		if s.Name == "FixTasks" {
 			if s.Bounds == nil || s.Bounds.MaxNodes < 2*MaxJudgeCap || s.Bounds.MaxExpandRounds < 1 {
@@ -113,7 +113,7 @@ func TestJudgeCapBoundAndFixTasksTransitiveOverlap(t *testing.T) {
 	pA := form.MustParse[form.RepoPath]("a.go")
 	pB := form.MustParse[form.RepoPath]("b.go")
 	pC := form.MustParse[form.RepoPath]("c.go")
-	spec := "docs/superpowers/specs/demo/demo-design.md"
+	spec := "docs/super-code/specs/demo/demo-design.md"
 
 	// File-overlap bundling: [a.go] + [b.go] + [a.go, b.go] form one connected component; [c.go] stays separate.
 	bundled := groupFindingsIntoFixTasks([]ReportFinding{
@@ -121,7 +121,7 @@ func TestJudgeCapBoundAndFixTasksTransitiveOverlap(t *testing.T) {
 		{Severity: SeverityBlocking, Location: "b.go:1", Paths: []form.Of[form.RepoPath]{pB}, Claim: "f2", Evidence: "e2"},
 		{Severity: SeverityShouldFix, Location: "a.go:2", Paths: []form.Of[form.RepoPath]{pA, pB}, Claim: "f3", Evidence: "e3"},
 		{Severity: SeverityShouldFix, Location: "c.go:1", Paths: []form.Of[form.RepoPath]{pC}, Claim: "f4", Evidence: "e4"},
-	}, 1, "", "demo", spec, ".worktrees/super-auto/demo", "super-auto/demo", "1111111111111111111111111111111111111111", "true", "")
+	}, 1, "", "demo", spec, ".worktrees/super-code/demo", "super-code/demo", "1111111111111111111111111111111111111111", "true", "")
 	if len(bundled.Nodes) != 2 {
 		t.Fatalf("file-overlap bundled groups = %d, want 2", len(bundled.Nodes))
 	}
@@ -151,11 +151,11 @@ func TestJudgeCapBoundAndFixTasksTransitiveOverlap(t *testing.T) {
 			Evidence: "ev",
 		})
 	}
-	gs35 := groupFindingsIntoFixTasks(disjoint[:35], 1, "", "demo", spec, ".worktrees/super-auto/demo", "super-auto/demo", "1111111111111111111111111111111111111111", "true", "")
+	gs35 := groupFindingsIntoFixTasks(disjoint[:35], 1, "", "demo", spec, ".worktrees/super-code/demo", "super-code/demo", "1111111111111111111111111111111111111111", "true", "")
 	if len(gs35.Nodes) != 35 {
 		t.Errorf("35 disjoint findings -> %d groups, want 35", len(gs35.Nodes))
 	}
-	gsOver := groupFindingsIntoFixTasks(disjoint, 1, "", "demo", spec, ".worktrees/super-auto/demo", "super-auto/demo", "1111111111111111111111111111111111111111", "true", "")
+	gsOver := groupFindingsIntoFixTasks(disjoint, 1, "", "demo", spec, ".worktrees/super-code/demo", "super-code/demo", "1111111111111111111111111111111111111111", "true", "")
 	if len(gsOver.Nodes) != MaxJudgeCap {
 		t.Errorf("%d disjoint findings -> %d groups, want capped at MaxJudgeCap=%d", len(disjoint), len(gsOver.Nodes), MaxJudgeCap)
 	}
@@ -176,8 +176,7 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 		def   *wf.Def
 		entry string
 	}{
-		{name: "superauto", def: Definition(), entry: EntrySuperAuto},
-		{name: "superdesign", def: SuperDesign(), entry: EntrySuperDesign},
+		{name: "supercode", def: SuperCode(), entry: EntrySuperCode},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			subRepo := preflightReadyRepo(t, "main")
@@ -198,10 +197,6 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 				DepthParam:      string(DepthDeep),
 				"suite-command": "true",
 				"build-command": "",
-			}
-			if tc.entry == EntrySuperDesign {
-				delete(params, "suite-command")
-				delete(params, "build-command")
 			}
 			runID, err := x.Run(tc.def, params, Options{Autonomous: true, SkipCodeRoast: true})
 			if err != nil {
@@ -228,8 +223,8 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 					}
 					switch {
 					case in.State == "Design":
-						wt := filepath.Join(subRepo, ".worktrees/super-auto/hc")
-						specRel := "docs/superpowers/specs/hc/design.md"
+						wt := filepath.Join(subRepo, ".worktrees/super-code/hc")
+						specRel := "docs/super-code/specs/hc/design.md"
 						_ = commitReviewFile(t, wt, specRel, "# Spec\n", "add spec")
 						out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["README.md"]}]}`)
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
@@ -373,7 +368,7 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 				}
 			}
 			stateDir := filepath.Join(t.TempDir(), "state")
-			def := Definition()
+			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
 				Assets:    skillsRootDir(t),
@@ -420,8 +415,8 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
-							wt := filepath.Join(repo, ".worktrees/super-auto/demo")
-							specRel := "docs/superpowers/specs/demo/design.md"
+							wt := filepath.Join(repo, ".worktrees/super-code/demo")
+							specRel := "docs/super-code/specs/demo/design.md"
 							_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 							_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
 							testGitCmd(t, wt, "add", specRel)
@@ -531,7 +526,7 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 				}
 			}
 
-			if _, err := os.Stat(filepath.Join(repo, ".worktrees/super-auto/demo")); err != nil {
+			if _, err := os.Stat(filepath.Join(repo, ".worktrees/super-code/demo")); err != nil {
 				recs, _ := wf.ReadJournal(stateDir, runID)
 				for _, r := range recs {
 					if r.Kind == wf.JournalChildSettled || r.Kind == wf.JournalRefused || r.Kind == wf.JournalRunEnded || r.Kind == wf.JournalTransition {
@@ -540,7 +535,7 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 				}
 				t.Fatalf("worktree missing: %v", err)
 			}
-			latestTip = testGitCmd(t, filepath.Join(repo, ".worktrees/super-auto/demo"), "rev-parse", "HEAD")
+			latestTip = testGitCmd(t, filepath.Join(repo, ".worktrees/super-code/demo"), "rev-parse", "HEAD")
 			rawAssess, err := os.ReadFile(filepath.Join(stateDir, "runs", string(runID), "records", AssessmentPath))
 			if err != nil {
 				t.Fatalf("read assessment.json: %v", err)
@@ -739,7 +734,7 @@ func TestTaskWorkerConflictStopsDownstreamAndPreservesAssessment(t *testing.T) {
 		}
 	}
 	stateDir := filepath.Join(t.TempDir(), "state")
-	def := Definition()
+	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
 		Assets:    skillsRootDir(t),
@@ -783,8 +778,8 @@ func TestTaskWorkerConflictStopsDownstreamAndPreservesAssessment(t *testing.T) {
 			case wf.InstructionAgent:
 				switch {
 				case in.State == "Design":
-					wt := filepath.Join(repo, ".worktrees/super-auto/conflict-dep")
-					specRel := "docs/superpowers/specs/conflict-dep/design.md"
+					wt := filepath.Join(repo, ".worktrees/super-code/conflict-dep")
+					specRel := "docs/super-code/specs/conflict-dep/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 					_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
 					testGitCmd(t, wt, "add", specRel)
@@ -854,11 +849,11 @@ func TestTaskWorkerConflictStopsDownstreamAndPreservesAssessment(t *testing.T) {
 	}
 
 	// Verify worktree created only for A, never for B, and neither A-land nor B-land landed.
-	taskWtMatches, err := filepath.Glob(filepath.Join(repo, ".worktrees/super-auto/conflict-dep-task-*"))
+	taskWtMatches, err := filepath.Glob(filepath.Join(repo, ".worktrees/super-code/conflict-dep-task-*"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantWtPrefix := filepath.Join(repo, ".worktrees/super-auto/conflict-dep-task-"+sanitizeTaskSlug("A"))
+	wantWtPrefix := filepath.Join(repo, ".worktrees/super-code/conflict-dep-task-"+sanitizeTaskSlug("A"))
 	if len(taskWtMatches) != 1 || taskWtMatches[0] != wantWtPrefix {
 		t.Fatalf("task worktrees = %v, want only [%s]", taskWtMatches, wantWtPrefix)
 	}
@@ -968,7 +963,7 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 		}
 	}
 	stateDir := filepath.Join(t.TempDir(), "state")
-	def := Definition()
+	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
 		Assets:    skillsRootDir(t),
@@ -978,7 +973,7 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 	})
 	eng := x.(*wf.Engine)
 
-	intWtRel := ".worktrees/super-auto/workdir-fix"
+	intWtRel := ".worktrees/super-code/workdir-fix"
 	intWtAbs := filepath.Join(repo, intWtRel)
 	// BuildCheck executes BuildCommand directly; assert its working directory is intWtAbs at runtime too.
 	buildCmd := fmt.Sprintf(`test "$(pwd)" = %q`, intWtAbs)
@@ -1074,7 +1069,7 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 				}
 				switch {
 				case in.State == "Design":
-					specRel := "docs/superpowers/specs/workdir-fix/design.md"
+					specRel := "docs/super-code/specs/workdir-fix/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(intWtAbs, specRel)), 0o755)
 					_ = os.WriteFile(filepath.Join(intWtAbs, specRel), []byte("# Spec\n"), 0o644)
 					testGitCmd(t, intWtAbs, "add", specRel)
@@ -1435,19 +1430,20 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
 	var designReg wf.Registration
 	for _, r := range Registrations() {
-		if r.Def.Name() == EntrySuperDesign {
+		if r.Def.Name() == EntrySuperCode {
 			designReg = r
 			break
 		}
 	}
 	def := designReg.Def
 	params := map[string]string{
-		"goal":         "Fast service",
-		"slug":         "fast-svc",
-		"base":         "main",
-		"repo":         ".",
-		"skillVersion": "0.1.0",
-		NFRParam:       "@nfr.md",
+		"goal":          "Fast service",
+		"slug":          "fast-svc",
+		"base":          "main",
+		"repo":          ".",
+		"suite-command": "true",
+		"skillVersion":  "0.1.0",
+		NFRParam:        "@nfr.md",
 	}
 	if err := designReg.ResolveRunParams(params, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("ResolveRunParams: %v", err)
@@ -1498,8 +1494,8 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 			switch {
 			case in.State == "Design":
 				checkNFR("Design")
-				wt := filepath.Join(repo, ".worktrees/super-auto/fast-svc")
-				specRel := "docs/superpowers/specs/fast-svc/design.md"
+				wt := filepath.Join(repo, ".worktrees/super-code/fast-svc")
+				specRel := "docs/super-code/specs/fast-svc/design.md"
 				_ = commitReviewFile(t, wt, specRel, "# Spec\n", "add spec")
 				out = json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["README.md"]}]}`)
 			case in.State == "DesignTrim":
@@ -1549,13 +1545,16 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 				})
 			case in.State == "DesignRefine":
 				checkNFR("DesignRefine")
-				out = json.RawMessage(`{"specPath":"docs/superpowers/specs/fast-svc/design.md","summary":"refined spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["README.md"]}]}`)
+				out = json.RawMessage(`{"specPath":"docs/super-code/specs/fast-svc/design.md","summary":"refined spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["README.md"]}]}`)
+			default:
+				goto doneNFR
 			}
 			if _, err := eng.Done(runID, in.Name, wf.Submission{Token: in.Token, Output: out}); err != nil {
 				t.Fatalf("Done %s: %v", in.State, err)
 			}
 		}
 	}
+doneNFR:
 	for _, stage := range []string{"Design", "DesignTrim", "Scout", "Dedupe", "Judge", "DesignStepBack", "DesignRefine"} {
 		if !sawNFR[stage] {
 			recs, _ := wf.ReadJournal(stateDir, runID)
@@ -1648,7 +1647,7 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 				}
 			}
 			stateDir := filepath.Join(t.TempDir(), "state")
-			def := Definition()
+			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
 				Assets:    skillsRootDir(t),
@@ -1710,8 +1709,8 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
-							wt := filepath.Join(repo, ".worktrees/super-auto/final-fix")
-							specRel := "docs/superpowers/specs/final-fix/design.md"
+							wt := filepath.Join(repo, ".worktrees/super-code/final-fix")
+							specRel := "docs/super-code/specs/final-fix/design.md"
 							_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 							_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
 							testGitCmd(t, wt, "add", specRel)
@@ -1783,7 +1782,7 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 							switch {
 							case final:
 								finalScouts++
-								finalHead = testGitCmd(t, filepath.Join(repo, ".worktrees/super-auto/final-fix"), "rev-parse", "HEAD")
+								finalHead = testGitCmd(t, filepath.Join(repo, ".worktrees/super-code/final-fix"), "rev-parse", "HEAD")
 								if in.Inputs["LANE_NAME"] != "regression" || in.Inputs["BASE_SHA"] != lastReviewedHead ||
 									in.Inputs["HEAD_SHA"] != finalHead || in.Inputs["TARGET"] != lastReviewedHead+".."+finalHead ||
 									lastReviewedHead == finalHead {
@@ -1990,7 +1989,7 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 		}
 	}
 	stateDir := filepath.Join(t.TempDir(), "state")
-	def := Definition()
+	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
 		Assets:    skillsRootDir(t),
@@ -2042,8 +2041,8 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 			case wf.InstructionAgent:
 				switch {
 				case in.State == "Design":
-					wt := filepath.Join(repo, ".worktrees/super-auto/deep-3r")
-					specRel := "docs/superpowers/specs/deep-3r/design.md"
+					wt := filepath.Join(repo, ".worktrees/super-code/deep-3r")
+					specRel := "docs/super-code/specs/deep-3r/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 					_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
 					testGitCmd(t, wt, "add", specRel)
@@ -2258,36 +2257,20 @@ func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
 
 	// Default resolution without depth.
 	pAuto := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0"}
-	if err := regs[EntrySuperAuto].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
-		t.Fatalf("superauto ResolveRunParams: %v", err)
+	if err := regs[EntrySuperCode].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("supercode ResolveRunParams: %v", err)
 	}
 	if pAuto[DesignRoastParam] != string(DepthStandard) || pAuto[CodeRoastParam] != string(DepthQuick) {
-		t.Errorf("superauto defaults: design-roast=%q code-roast=%q, want standard/quick", pAuto[DesignRoastParam], pAuto[CodeRoastParam])
+		t.Errorf("supercode defaults: design-roast=%q code-roast=%q, want standard/quick", pAuto[DesignRoastParam], pAuto[CodeRoastParam])
 	}
 
 	// Depth shorthand sets unset phase(s); explicit phase param always wins.
 	pInherit := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthDeep), CodeRoastParam: string(DepthOff)}
-	if err := regs[EntrySuperAuto].ResolveRunParams(pInherit, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
-		t.Fatalf("superauto ResolveRunParams inherit: %v", err)
+	if err := regs[EntrySuperCode].ResolveRunParams(pInherit, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("supercode ResolveRunParams inherit: %v", err)
 	}
 	if pInherit[DesignRoastParam] != string(DepthDeep) || pInherit[CodeRoastParam] != string(DepthOff) {
-		t.Errorf("superauto inherit: design-roast=%q code-roast=%q, want deep/off", pInherit[DesignRoastParam], pInherit[CodeRoastParam])
-	}
-
-	pCode := map[string]string{"epic": "e1", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthStandard)}
-	if err := regs[EntrySuperCode].ResolveRunParams(pCode, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
-		t.Fatalf("supercode ResolveRunParams: %v", err)
-	}
-	if pCode[CodeRoastParam] != string(DepthStandard) {
-		t.Errorf("supercode inherit: code-roast=%q, want standard", pCode[CodeRoastParam])
-	}
-
-	pDesign := map[string]string{"goal": "demo", "skillVersion": "0.1.0", DepthParam: string(DepthDeep)}
-	if err := regs[EntrySuperDesign].ResolveRunParams(pDesign, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
-		t.Fatalf("superdesign ResolveRunParams: %v", err)
-	}
-	if pDesign[DesignRoastParam] != string(DepthDeep) {
-		t.Errorf("superdesign inherit: design-roast=%q, want deep", pDesign[DesignRoastParam])
+		t.Errorf("supercode inherit: design-roast=%q code-roast=%q, want deep/off", pInherit[DesignRoastParam], pInherit[CodeRoastParam])
 	}
 
 	// Preflight checks refuse malformed values.
@@ -2303,12 +2286,9 @@ func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
 		}
 		t.Errorf("%s missing preflight %q", entry, checkName)
 	}
-	checkPreflight(EntrySuperAuto, DesignRoastParam, DesignRoastParam, "bogus")
-	checkPreflight(EntrySuperAuto, CodeRoastParam, CodeRoastParam, "bogus")
-	checkPreflight(EntrySuperAuto, DesignModeParam, DesignModeParam, "bogus")
+	checkPreflight(EntrySuperCode, DesignRoastParam, DesignRoastParam, "bogus")
 	checkPreflight(EntrySuperCode, CodeRoastParam, CodeRoastParam, "bogus")
-	checkPreflight(EntrySuperDesign, DesignRoastParam, DesignRoastParam, "bogus")
-	checkPreflight(EntrySuperDesign, DesignModeParam, DesignModeParam, "bogus")
+	checkPreflight(EntrySuperCode, DesignModeParam, DesignModeParam, "bogus")
 }
 
 func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
@@ -2348,7 +2328,7 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 				}
 			}
 			stateDir := filepath.Join(t.TempDir(), "state")
-			def := Definition()
+			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
 				Assets:    skillsRootDir(t),
@@ -2407,8 +2387,8 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
-							wt := filepath.Join(repo, ".worktrees/super-auto/roast-toggles")
-							specRel := "docs/superpowers/specs/roast-toggles/design.md"
+							wt := filepath.Join(repo, ".worktrees/super-code/roast-toggles")
+							specRel := "docs/super-code/specs/roast-toggles/design.md"
 							_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 							_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
 							testGitCmd(t, wt, "add", specRel)
@@ -2521,7 +2501,7 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 								t.Fatalf("submit DesignStepBack: %v", err)
 							}
 						case in.State == "DesignRefine":
-							out := json.RawMessage(`{"specPath":"docs/superpowers/specs/roast-toggles/design.md","summary":"refined","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+							out := json.RawMessage(`{"specPath":"docs/super-code/specs/roast-toggles/design.md","summary":"refined","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit DesignRefine: %v", err)
 							}
@@ -2585,8 +2565,7 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 		name string
 		def  *wf.Def
 	}{
-		{name: EntrySuperAuto, def: Definition()},
-		{name: EntrySuperDesign, def: SuperDesign()},
+		{name: EntrySuperCode, def: SuperCode()},
 	} {
 		for _, tc := range []struct {
 			name            string
@@ -2604,7 +2583,7 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 				opts:           Options{Autonomous: true},
 				gateAnswers:    []DesignGateAnswer{DesignGateApprove},
 				wantGateCount:  1,
-				wantTaskGraph:  entryTC.name == EntrySuperAuto,
+				wantTaskGraph:  true,
 				wantEndOutcome: wf.Success,
 			},
 			{
@@ -2614,7 +2593,7 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 				gateAnswers:     []DesignGateAnswer{DesignGateRevise, DesignGateApprove},
 				wantGateCount:   2,
 				wantRefineCount: 1,
-				wantTaskGraph:   entryTC.name == EntrySuperAuto,
+				wantTaskGraph:   true,
 				wantEndOutcome:  wf.Success,
 			},
 			{
@@ -2632,7 +2611,7 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 				opts:           Options{Autonomous: false},
 				gateAnswers:    []DesignGateAnswer{DesignGateApprove},
 				wantGateCount:  1,
-				wantTaskGraph:  entryTC.name == EntrySuperAuto,
+				wantTaskGraph:  true,
 				wantEndOutcome: wf.Success,
 			},
 			{
@@ -2640,7 +2619,7 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 				params:         map[string]string{DesignModeParam: string(DesignModeAutonomous), DesignRoastParam: string(DepthOff), CodeRoastParam: string(DepthOff)},
 				opts:           Options{Autonomous: true},
 				wantGateCount:  0,
-				wantTaskGraph:  entryTC.name == EntrySuperAuto,
+				wantTaskGraph:  true,
 				wantEndOutcome: wf.Success,
 			},
 			{
@@ -2649,7 +2628,7 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 				opts:           Options{Autonomous: false},
 				gateAnswers:    []DesignGateAnswer{DesignGateApprove},
 				wantGateCount:  1,
-				wantTaskGraph:  entryTC.name == EntrySuperAuto,
+				wantTaskGraph:  true,
 				wantEndOutcome: wf.Success,
 			},
 		} {
@@ -2678,14 +2657,7 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 					"build-command": "",
 				}
 				for k, v := range tc.params {
-					if entryTC.name == EntrySuperDesign && k == CodeRoastParam {
-						continue
-					}
 					params[k] = v
-				}
-				if entryTC.name == EntrySuperDesign {
-					delete(params, "suite-command")
-					delete(params, "build-command")
 				}
 				runID, err := x.Run(entryTC.def, params, tc.opts)
 				if err != nil {
@@ -2731,8 +2703,8 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 						case wf.InstructionAgent:
 							switch {
 							case in.State == "Design":
-								wt := filepath.Join(repo, ".worktrees/super-auto/dgate")
-								specRel := "docs/superpowers/specs/dgate/design.md"
+								wt := filepath.Join(repo, ".worktrees/super-code/dgate")
+								specRel := "docs/super-code/specs/dgate/design.md"
 								_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 								_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
 								testGitCmd(t, wt, "add", specRel)
@@ -2756,7 +2728,7 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 								}
 							case in.State == "DesignRefine":
 								refineCount++
-								out := json.RawMessage(`{"specPath":"docs/superpowers/specs/dgate/design.md","summary":"revised","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+								out := json.RawMessage(`{"specPath":"docs/super-code/specs/dgate/design.md","summary":"revised","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 									t.Fatalf("submit DesignRefine: %v", err)
 								}
@@ -2826,7 +2798,7 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 	const feedbackA = "Feedback A: split API and tests into T2"
 	const feedbackB = "Feedback B: rename to T3 final scope"
 
-	for _, entryName := range []string{EntrySuperAuto, EntrySuperDesign} {
+	for _, entryName := range []string{EntrySuperCode} {
 		for _, tc := range []struct {
 			name           string
 			secondFeedback string
@@ -2851,12 +2823,8 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 					"repo":           ".",
 					"skillVersion":   "0.1.0",
 					DesignRoastParam: string(DepthOff),
+					CodeRoastParam:   string(DepthOff),
 					"suite-command":  "true",
-				}
-				if entryName == EntrySuperAuto {
-					params[CodeRoastParam] = string(DepthOff)
-				} else {
-					delete(params, "suite-command")
 				}
 				if err := regEntry.ResolveRunParams(params, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
 					t.Fatalf("ResolveRunParams: %v", err)
@@ -2932,7 +2900,7 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 									break
 								}
 							}
-							if !strings.HasPrefix(briefSpecRel, ".worktrees/super-auto/two-rev/") {
+							if !strings.HasPrefix(briefSpecRel, ".worktrees/super-code/two-rev/") {
 								t.Errorf("DesignGate visit %d brief Spec path %q is not workspace-relative into integration worktree", gateVisits, briefSpecRel)
 							} else {
 								gotSpec, err := os.ReadFile(filepath.Join(repo, briefSpecRel))
@@ -2977,8 +2945,8 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 						case wf.InstructionAgent:
 							switch {
 							case in.State == "Design":
-								wt := filepath.Join(repo, ".worktrees/super-auto/two-rev")
-								specRel := "docs/superpowers/specs/two-rev/design.md"
+								wt := filepath.Join(repo, ".worktrees/super-code/two-rev")
+								specRel := "docs/super-code/specs/two-rev/design.md"
 								_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 								_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec v1\n"), 0o644)
 								testGitCmd(t, wt, "add", specRel)
@@ -3014,8 +2982,8 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 									if !strings.Contains(pf.Prompt, feedbackA) || strings.TrimSpace(pf.Inputs["DESIGN_FEEDBACK"]) != feedbackA {
 										t.Errorf("DesignRefine #1 missing feedback A: input=%q", pf.Inputs["DESIGN_FEEDBACK"])
 									}
-									wt := filepath.Join(repo, ".worktrees/super-auto/two-rev")
-									specV2 := "docs/superpowers/specs/two-rev/design-v2.md"
+									wt := filepath.Join(repo, ".worktrees/super-code/two-rev")
+									specV2 := "docs/super-code/specs/two-rev/design-v2.md"
 									_ = os.WriteFile(filepath.Join(wt, specV2), []byte("# Spec v2\n"), 0o644)
 									testGitCmd(t, wt, "add", specV2)
 									testGitCmd(t, wt, "commit", "-q", "-m", "add spec v2")
@@ -3034,8 +3002,8 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 									} else if !strings.Contains(pf.Prompt, tc.secondFeedback) || strings.TrimSpace(pf.Inputs["DESIGN_FEEDBACK"]) != tc.secondFeedback {
 										t.Errorf("DesignRefine #2 missing feedback B: input=%q", pf.Inputs["DESIGN_FEEDBACK"])
 									}
-									wt := filepath.Join(repo, ".worktrees/super-auto/two-rev")
-									specV3 := "docs/superpowers/specs/two-rev/design-v3.md"
+									wt := filepath.Join(repo, ".worktrees/super-code/two-rev")
+									specV3 := "docs/super-code/specs/two-rev/design-v3.md"
 									_ = os.WriteFile(filepath.Join(wt, specV3), []byte("# Spec v3\n"), 0o644)
 									testGitCmd(t, wt, "add", specV3)
 									testGitCmd(t, wt, "commit", "-q", "-m", "add spec v3")
@@ -3082,7 +3050,7 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 				if gateVisits != 3 || refineVisits != 2 {
 					t.Errorf("visits: gate=%d refine=%d, want 3/2", gateVisits, refineVisits)
 				}
-				if entryName == EntrySuperAuto && !slices.Equal(seenTasks, []string{"T3"}) {
+				if !slices.Equal(seenTasks, []string{"T3"}) {
 					t.Errorf("TaskGraph executed %v, want [T3] from plan-v3", seenTasks)
 				}
 			})
@@ -3098,8 +3066,7 @@ func TestDesignGateBriefWriteFailureStopsAtStopHard(t *testing.T) {
 		name string
 		def  *wf.Def
 	}{
-		{name: EntrySuperAuto, def: Definition()},
-		{name: EntrySuperDesign, def: SuperDesign()},
+		{name: EntrySuperCode, def: SuperCode()},
 	} {
 		t.Run(entryTC.name, func(t *testing.T) {
 			w := wftest.NewWorld()
@@ -3128,10 +3095,6 @@ func TestDesignGateBriefWriteFailureStopsAtStopHard(t *testing.T) {
 				DesignRoastParam: string(DepthOff),
 				CodeRoastParam:   string(DepthOff),
 				"suite-command":  "true",
-			}
-			if entryTC.name == EntrySuperDesign {
-				delete(params, CodeRoastParam)
-				delete(params, "suite-command")
 			}
 			runID, err := x.Run(entryTC.def, params, Options{Autonomous: true})
 			if err != nil {
@@ -3166,7 +3129,7 @@ func TestDesignGateBriefWriteFailureStopsAtStopHard(t *testing.T) {
 					case wf.InstructionAgent:
 						switch in.State {
 						case "Design":
-							out := json.RawMessage(`{"specPath":"docs/superpowers/specs/brief-fail/design.md","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+							out := json.RawMessage(`{"specPath":"docs/super-code/specs/brief-fail/design.md","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit Design: %v", err)
 							}
@@ -3197,14 +3160,13 @@ func TestDesignGateFeedbackReadFailureStopsAtStopHard(t *testing.T) {
 		name string
 		def  *wf.Def
 	}{
-		{name: EntrySuperAuto, def: Definition()},
-		{name: EntrySuperDesign, def: SuperDesign()},
+		{name: EntrySuperCode, def: SuperCode()},
 	} {
 		t.Run(entryTC.name, func(t *testing.T) {
 			w := wftest.NewWorld()
 			wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "1111111111111111111111111111111111111111")
 			wftest.Set(w, git.WorktreeList("."), []git.Worktree{})
-			wftest.Set(w, git.Status(".worktrees/super-auto/fb-fail"), git.StatusResult{Clean: true})
+			wftest.Set(w, git.Status(".worktrees/super-code/fb-fail"), git.StatusResult{Clean: true})
 			wftest.Exit(w, 1, "bash", "-c", `if [ -f "$1" ]; then cat "$1"; fi`)
 
 			reg := wf.NewAdapters()
@@ -3228,10 +3190,6 @@ func TestDesignGateFeedbackReadFailureStopsAtStopHard(t *testing.T) {
 				DesignRoastParam: string(DepthOff),
 				CodeRoastParam:   string(DepthOff),
 				"suite-command":  "true",
-			}
-			if entryTC.name == EntrySuperDesign {
-				delete(params, CodeRoastParam)
-				delete(params, "suite-command")
 			}
 			runID, err := x.Run(entryTC.def, params, Options{Autonomous: true})
 			if err != nil {
@@ -3268,7 +3226,7 @@ func TestDesignGateFeedbackReadFailureStopsAtStopHard(t *testing.T) {
 					case wf.InstructionAgent:
 						switch in.State {
 						case "Design":
-							out := json.RawMessage(`{"specPath":"docs/superpowers/specs/fb-fail/design.md","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+							out := json.RawMessage(`{"specPath":"docs/super-code/specs/fb-fail/design.md","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit Design: %v", err)
 							}

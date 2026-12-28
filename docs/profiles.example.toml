@@ -1,15 +1,17 @@
-# Sample Run Profiles for super-workflow (v0.39.0+ profiles.toml schema)
+# Sample Run Profiles for super-code (profiles.toml schema)
 #
-# Copy to ~/.config/super-workflow/profiles.toml (user-wide) or .superpowers/profiles.toml (per-repo).
+# Copy to ~/.config/super/profiles.toml (user-wide; legacy ~/.config/super-workflow/profiles.toml
+# is also read as a fallback) or .super-code/profiles.toml (per-repo).
 # Do NOT commit machine-specific model names or local MCP paths into shared repositories.
 #
 # Inspect all @label tags, covered states, and harness model discovery commands with:
-#   .superpowers/bin/super models superauto
+#   <plugin-root>/skills/super-code/scripts/super-code models supercode
 #
 # List discovered profiles and launch with a named profile:
-#   .superpowers/bin/super profiles
-#   .superpowers/bin/super run superauto --profile multi-frontier \
-#     --workspace . --param goal=@idea.md --param suite-command='<test cmd>'
+#   <plugin-root>/skills/super-code/scripts/super-code profiles
+#   <plugin-root>/skills/super-code/scripts/super-code run supercode --profile multi-frontier \
+#     --state-dir .super-code/state/supercode --workspace . \
+#     --param goal=@idea.md --param suite-command='<test cmd>'
 #
 # Antigravity (`agy`) model naming note:
 #   - Headless cross-harness runs (`--headless` or `@<label>.harness=agy` launched headlessly):
@@ -28,8 +30,9 @@
 #     }
 #   }
 #
-# Equivalent raw CLI flags (works immediately on super-workflow v0.39.0+ without profiles.toml):
-#   .superpowers/bin/super run superauto --state-dir .superpowers/state/superauto \
+# Equivalent raw CLI flags (works without profiles.toml):
+#   <plugin-root>/skills/super-code/scripts/super-code run supercode \
+#     --state-dir .super-code/state/supercode \
 #     --workspace . --headless agy --subscription-only \
 #     --param goal=@idea.md --param suite-command='<test cmd>' \
 #     --param design-roast=deep --param code-roast=quick --param product-critique=deep \
@@ -44,7 +47,7 @@
 #   #   --headless-role-min-mcp-tools critique=chrome-devtools=1
 
 # Optional default profile applied when --profile is omitted on `run`.
-# Set default = "none" in ~/.config/super-workflow/profiles.toml to disable a repo-local default.
+# Set default = "none" in ~/.config/super/profiles.toml to disable a repo-local default.
 default = "multi-frontier"
 
 [profiles.multi-frontier]

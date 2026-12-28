@@ -16,8 +16,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/alepar/superpowers-wf/go/evals/verify"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/verify"
+	"github.com/alepar/super-code/go/superauto"
 )
 
 // The fixture files end in .txt where a real file would be a nested Go module

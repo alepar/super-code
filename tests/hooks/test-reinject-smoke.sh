@@ -41,7 +41,7 @@ export CODEX_HOME="$T/codexhome"
 export XDG_STATE_HOME="$T/state"
 unset CLAUDE_CODE_SESSION_ID CODEX_THREAD_ID CURSOR_PLUGIN_ROOT COPILOT_CLI CLAUDE_PLUGIN_ROOT PLUGIN_ROOT
 
-bash "$REPO_ROOT/skills/super-code/scripts/run-marker" register --session S1 --skill super-auto --workspace "$W" --worktree "$W" \
+bash "$REPO_ROOT/skills/super-code/scripts/run-marker" register --session S1 --skill super-code --workspace "$W" --worktree "$W" \
   --run-md "$RUN_DIR/run.md" --epic E --run-tag E-20261015T120000 >/dev/null
 
 now_ms() { node -e 'console.log(Date.now())'; }
@@ -173,13 +173,7 @@ if card_text=$(decoded "$card_f" 2>/dev/null) && state_text=$(decoded "$state_f"
 else
   fail "both entries print valid JSON"
 fi
-bootstrap_f=""
-for i in $(entry_ids); do [ "$(cat "$T/label.$i")" = other ] && bootstrap_f="$T/out.$i"; done
-if [ -n "$bootstrap_f" ]; then
-  assert_hasp "$(cat "$bootstrap_f")" "using-superpowers" "the bootstrap entry also fires on compact and emits the bootstrap"
-else
-  fail "the bootstrap entry also fires on compact"
-fi
+assert_eq "$N_ENTRIES" 2 "only the two run-block entries fire on compact (no bootstrap entry)"
 for f in $files; do
   assert_lacks "$(cat "$f")" "using-superpowers" "run-block entry output is not the bootstrap"
 done

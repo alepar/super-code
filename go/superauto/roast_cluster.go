@@ -6,7 +6,7 @@ import (
 	"path"
 	"slices"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 const (

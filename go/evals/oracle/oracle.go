@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // Env is what an Answer may use to do real work before it answers.

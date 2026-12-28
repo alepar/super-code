@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+	"github.com/alepar/super/wf"
+	"github.com/alepar/super/wftest"
 )
 
 func TestGitAuthoritySectionNamesScope(t *testing.T) {
@@ -21,7 +21,7 @@ func TestGitAuthoritySectionNamesScope(t *testing.T) {
 		"`task-*`", "task worktrees", "integration branch", "its worktree",
 		"commit", "rebase onto the integration branch", "reset a run-owned `task-<id>` branch to its\n  accepted head", "merge (with its commit and abort) into the run's integration branch",
 		"the base branch", "push", "force-updates of any ref the run did not create", "settings",
-		"`.superpowers/bin/super run",
+		"`super-code run",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("section missing %q", want)
@@ -168,7 +168,7 @@ func TestGitWritingInstructionsCarryGitAuthority(t *testing.T) {
 		}
 		return nil, false
 	})
-	tr := wftest.New(Definition(), wftest.WithAssets(assets), wftest.WithWorld(w), wftest.WithTB(t),
+	tr := wftest.New(SuperCode(), wftest.WithAssets(assets), wftest.WithWorld(w), wftest.WithTB(t),
 		wftest.WithParams(map[string]string{
 			"slug": "auth", "goal": "demo", "base": "main", "repo": ".", "records": "/records",
 			measurementExecutableParam: "/super", "runTag": "t1", "coordinatorSource": "none: test run",

@@ -1,6 +1,6 @@
 package critique
 
-import "github.com/alepar/superpowers-wf/go/superauto"
+import "github.com/alepar/super-code/go/superauto"
 
 const webGoal = `Build ledger-mini (index.html, styles.css, app.js), a self-contained browser-based expense tracker with zero external network or CDN dependencies.
 

@@ -6,7 +6,7 @@
 # a package that moved or was deleted, or a go list failure. Prints nothing for an
 # empty diff. Exits non-zero when git cannot produce the diff.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 # The engine the build resolves is an input the fork diff does not always show. The pinned
 # module (go.mod) is stamped by its path@version. A go.work engine checkout is stamped by
 # HEAD, the uncommitted diff, and every non-ignored untracked file with its content. A green
@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 # only if the engine still has it; a differing, missing or unobtainable stamp means ALL.
 # ENGINE_DIR names a checkout directly (the selftest's throwaway engine).
 engine_stamp() {
-  local eng mod=github.com/alepar/super-workflow/docs/proposals/go-api
+  local eng mod=github.com/alepar/super
   if [ -z "${ENGINE_DIR:-}" ]; then
     eng=$(go list -m -f '{{.Dir}}' "$mod" 2>/dev/null) || { echo unknown-engine; return; }
     if ! git -C "$eng" rev-parse --show-toplevel >/dev/null 2>&1; then
@@ -64,9 +64,9 @@ printf '%s\n' "$changed" | TOP="$top" GRAPH="$graph" awk '
   }
   END {
     if (all) { print "ALL"; exit }
-    # Runtime edges the import graph does not show: superauto reads cmd/super sources and
-    # evals/... build and drive the CLI, so a cmd/super change selects both.
-    for (i = 1; i <= np; i++) if (pk[i] ~ /\/cmd\/super$/ && pk[i] in want) rt = 1
+    # Runtime edges the import graph does not show: superauto reads cmd/super-code sources and
+    # evals/... build and drive the CLI, so a cmd/super-code change selects both.
+    for (i = 1; i <= np; i++) if (pk[i] ~ /\/cmd\/super-code$/ && pk[i] in want) rt = 1
     if (rt) for (i = 1; i <= np; i++) if (pk[i] ~ /\/go\/superauto$/ || pk[i] ~ /\/go\/evals(\/|$)/) want[pk[i]] = 1
     do {
       grew = 0

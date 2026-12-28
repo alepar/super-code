@@ -1,6 +1,6 @@
 package critique
 
-import "github.com/alepar/superpowers-wf/go/superauto"
+import "github.com/alepar/super-code/go/superauto"
 
 // StressCatalog returns the 3 held-out multi-step stress fixtures (2 multi-step
 // defect repositories and 1 sibling control with realistic friction).

@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // Git authority section: the single source of the managed
-// `<!-- superpowers:git-authority -->` block that `.superpowers/bin/super install` writes into a repo's
+// `<!-- super-code:git-authority -->` block that `.super-code/bin/super-code install` writes into a repo's
 // instruction files and that the git-authority preflight checks.
 //
-// Owns: the section text (the run's git authority: what a `.superpowers/bin/super run` may write and what it may
+// Owns: the section text (the run's git authority: what a `super-code run` may write and what it may
 // never touch), its begin/end markers, which instruction files carry it (AGENTS.md, plus
 // CLAUDE.md when it holds its own bd block), the replace-in-place edit, and the "present and
 // current" test.
@@ -27,19 +27,19 @@ import (
 
 const (
 	// GitAuthorityBeginMarker opens the managed section.
-	GitAuthorityBeginMarker = "<!-- superpowers:git-authority -->"
+	GitAuthorityBeginMarker = "<!-- super-code:git-authority -->"
 	// GitAuthorityEndMarker closes the managed section.
-	GitAuthorityEndMarker = "<!-- /superpowers:git-authority -->"
+	GitAuthorityEndMarker = "<!-- /super-code:git-authority -->"
 )
 
 // GitAuthoritySectionName is the heading of the managed section, which the GitAuthority value
 // names as the section that states the same grant.
-const GitAuthoritySectionName = "Git authority for super runs"
+const GitAuthoritySectionName = "Git authority for super-code runs"
 
 const gitAuthorityBody = `## ` + GitAuthoritySectionName + `
 
 This section is the explicit request that the conservative Beads default asks for before an agent
-commits. It applies only to runs launched by ` + "`.superpowers/bin/super run <entry>`" + `; launching one authorizes git
+commits. It applies only to runs launched by ` + "`super-code run <entry>`" + `; launching one authorizes git
 writes on the run's own refs and nothing else.
 
 Allowed, on the run's own refs only:
@@ -57,7 +57,7 @@ Never allowed, even inside a run:
 - force-updates of any ref the run did not create;
 - settings (agent, tool, approval or git configuration).
 
-Outside a run launched by ` + "`.superpowers/bin/super run`" + `, the conservative default applies unchanged.`
+Outside a run launched by ` + "`super-code run`" + `, the conservative default applies unchanged.`
 
 // GitAuthorityFor is the one helper that builds the wf.GitAuthority value the git-writing
 // states (Implement, Fix, Rebase, SweepFix and ConflictAgent) declare on their dispatch. The lists restate the

@@ -12,18 +12,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/gh"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
-	"github.com/alepar/superpowers-wf/go/evals/oracle"
-	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
-	"github.com/alepar/superpowers-wf/go/evals/verify"
-	"github.com/alepar/superpowers-wf/go/internal/testroot"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/evalenv"
+	"github.com/alepar/super-code/go/evals/oracle"
+	"github.com/alepar/super-code/go/evals/tinycalc"
+	"github.com/alepar/super-code/go/evals/verify"
+	"github.com/alepar/super-code/go/internal/testroot"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/bd"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/gh"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 // The offline eval: the full super-auto definition on the engine against real
@@ -104,7 +104,7 @@ func runEval(t *testing.T, table oracle.Table) evalRun { return runEvalAt(t, tab
 func runEvalAt(t *testing.T, table oracle.Table, root string) evalRun {
 	t.Helper()
 	dir := fixtureRepo(t)
-	return driveDef(t, table, dir, filepath.Join(dir, ".workflow"), superauto.Definition(), root, map[string]string{
+	return driveDef(t, table, dir, filepath.Join(dir, ".workflow"), superauto.SuperCode(), root, map[string]string{
 		"slug": "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main", "repo": ".", "base": "main",
 		superauto.SuiteParam: "go test ./...",
@@ -153,7 +153,7 @@ func driveDef(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.Def,
 func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.Def, root string, params map[string]string, harness string, modelMap map[string]string) evalRun {
 	t.Helper()
 	if slices.Contains(wf.Inspect(d).Params, "measurementExecutable") {
-		params["measurementExecutable"] = testroot.SuperBinary(t, "../..")
+		params["measurementExecutable"] = testroot.SuperBinary(t, "../../..")
 	}
 	// ./super run derives the environment facts by probing; the offline eval
 	// states them, so no run depends on the host's network.
@@ -499,7 +499,7 @@ func TestSweepMeasuresTheRunBranch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const worktree = ".worktrees/super-auto/tinycalc"
+	const worktree = ".worktrees/super-code/tinycalc"
 	var workspaceSeq int64
 	dirs := map[string][]string{}
 	agents := 0
@@ -531,8 +531,8 @@ func TestSweepMeasuresTheRunBranch(t *testing.T) {
 			switch rec.State {
 			case "TaskWorker", "RebaseFix":
 				wtInput := d.Inputs["WORKTREE"]
-				if !strings.HasPrefix(wtInput, ".worktrees/super-auto/tinycalc-task-") {
-					t.Errorf("%s WORKTREE input = %q, want .worktrees/super-auto/tinycalc-task-<slug>", rec.State, wtInput)
+				if !strings.HasPrefix(wtInput, ".worktrees/super-code/tinycalc-task-") {
+					t.Errorf("%s WORKTREE input = %q, want .worktrees/super-code/tinycalc-task-<slug>", rec.State, wtInput)
 				}
 			default:
 				if d.Workspace != want {
@@ -567,8 +567,8 @@ func TestOfflinePrescribedTreeLandsWithoutScaffold(t *testing.T) {
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
 	}
-	const worktree = ".worktrees/super-auto/tinycalc"
-	logCmd := exec.Command("git", "log", "--format=%s", "super-auto/tinycalc")
+	const worktree = ".worktrees/super-code/tinycalc"
+	logCmd := exec.Command("git", "log", "--format=%s", "super-code/tinycalc")
 	logCmd.Dir = filepath.Join(r.dir, worktree)
 	subjects, err := logCmd.Output()
 	if err != nil {
@@ -610,8 +610,8 @@ func TestOfflineSpecSkipsKeyAbstractions(t *testing.T) {
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
 	}
-	wt := filepath.Join(r.dir, ".worktrees/super-auto/tinycalc")
-	cmd := exec.Command("git", "show", "super-auto/tinycalc:docs/superpowers/specs/tinycalc/tinycalc-design.md")
+	wt := filepath.Join(r.dir, ".worktrees/super-code/tinycalc")
+	cmd := exec.Command("git", "show", "super-code/tinycalc:docs/super-code/specs/tinycalc/tinycalc-design.md")
 	cmd.Dir = wt
 	b, err := cmd.Output()
 	if err != nil {
@@ -640,15 +640,15 @@ func TestOfflineAssessmentAndReportLiveInRecords(t *testing.T) {
 			t.Errorf("records missing %s: %v", rel, err)
 		}
 	}
-	wt := filepath.Join(r.dir, ".worktrees/super-auto/tinycalc")
-	tree := exec.Command("git", "ls-tree", "-r", "--name-only", "super-auto/tinycalc")
+	wt := filepath.Join(r.dir, ".worktrees/super-code/tinycalc")
+	tree := exec.Command("git", "ls-tree", "-r", "--name-only", "super-code/tinycalc")
 	tree.Dir = wt
 	files, err := tree.Output()
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range strings.Split(string(files), "\n") {
-		if strings.HasPrefix(f, "docs/superpowers/runs/") || strings.HasPrefix(f, ".superpowers/") {
+		if strings.HasPrefix(f, "docs/super-code/runs/") || strings.HasPrefix(f, ".super-code/") || strings.HasPrefix(f, "docs/superpowers/runs/") || strings.HasPrefix(f, ".superpowers/") {
 			t.Errorf("the integration branch holds a run record: %s", f)
 		}
 	}

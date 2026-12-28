@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 const testDiffAuditCapBytes = 48 * 1024
@@ -40,7 +40,7 @@ type recoverTestDiffAuditOut struct {
 // treat script text as workflow placeholders.
 const testDiffAuditPy = `import fnmatch, json, os, re, subprocess, sys
 
-EXCLUDES = ["docs/superpowers/runs/**", ".superpowers/**", "evidence/**", "vendor/**", "third_party/**"]
+EXCLUDES = ["docs/super-code/runs/**", ".super-code/**", "evidence/**", "vendor/**", "third_party/**"]
 
 TEST_SUFFIXES = (
     "_test.go", "_test.py", "_test.rs",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SessionStart (matcher: compact) hook entry for Claude Code: re-injects the run block of an active
-# Superpowers workflow after compaction.
+# super-code workflow after compaction.
 # Usage: session-start-runblock card|state   (hook JSON on stdin)
 # Emits hookSpecificOutput.additionalContext only when a live marker resolves; otherwise no output.
 # Always exits 0.

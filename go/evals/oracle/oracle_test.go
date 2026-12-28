@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/oracle"
+	"github.com/alepar/super-code/go/evals/oracle"
+	"github.com/alepar/super/wf"
 )
 
 // scriptExec is a fake Executor over a fixed script of instructions: one per

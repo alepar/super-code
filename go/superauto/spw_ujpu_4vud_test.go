@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/wf"
 )
 
 func TestSpwUjpu_DesignAndDesignRefineRefuseDirtyWorktree(t *testing.T) {
@@ -19,7 +19,7 @@ func TestSpwUjpu_DesignAndDesignRefineRefuseDirtyWorktree(t *testing.T) {
 	isolate(t)
 
 	repo := preflightReadyRepo(t, "main")
-	def := Definition()
+	def := SuperCode()
 	x, _ := newWave1Engine(t, def, repo)
 	slug := "ujpu-design-dirty"
 
@@ -38,8 +38,8 @@ func TestSpwUjpu_DesignAndDesignRefineRefuseDirtyWorktree(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
-	specRel := "docs/superpowers/specs/" + slug + "/design.md"
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
+	specRel := "docs/super-code/specs/" + slug + "/design.md"
 	var sawDesignRefusal, sawRefineRefusal, scoutSent bool
 
 	for range 180 {
@@ -173,7 +173,7 @@ func TestSpwUjpu_VerifyRecoverRefusesDirtyWorktree(t *testing.T) {
 	isolate(t)
 
 	repo := preflightReadyRepo(t, "main")
-	def := Definition()
+	def := SuperCode()
 	x, stateDir := newWave1Engine(t, def, repo)
 	slug := "ujpu-recover-dirty"
 
@@ -192,7 +192,7 @@ func TestSpwUjpu_VerifyRecoverRefusesDirtyWorktree(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 	var ended, sawRecoverRefusal bool
 	var endOutcome wf.Outcome
 
@@ -216,7 +216,7 @@ func TestSpwUjpu_VerifyRecoverRefusesDirtyWorktree(t *testing.T) {
 			case wf.InstructionAgent:
 				switch {
 				case in.State == "Design":
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 					raw, _ := json.Marshal(map[string]any{
 						"specPath": specRel,
@@ -319,7 +319,7 @@ func TestSpwUjpu_VerifySuiteFailsFastWhenAlreadyDirty(t *testing.T) {
 	t.Run("workflow_routes_pre_dirty_verify_suite_directly_to_assess_invalid", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "ujpu-predirty-suite"
 		marker := filepath.Join(t.TempDir(), "suite-should-not-run")
@@ -339,7 +339,7 @@ func TestSpwUjpu_VerifySuiteFailsFastWhenAlreadyDirty(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var ended bool
 		var endOutcome wf.Outcome
 		for range 160 {
@@ -362,7 +362,7 @@ func TestSpwUjpu_VerifySuiteFailsFastWhenAlreadyDirty(t *testing.T) {
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 // SuiteSlowThresholdMs is the non-blocking 10-minute full-suite duration target.

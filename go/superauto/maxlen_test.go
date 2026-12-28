@@ -5,7 +5,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // uncappedExempt are agent-schema paths no maxlen tag can cap, keyed by
@@ -140,7 +140,7 @@ func isStringType(t any) bool {
 
 func TestStepBackAndDesignStepBackSchemasHaveNoMaxLengthOnDiagnosisOrGuidance(t *testing.T) {
 	t.Parallel()
-	view := wf.Inspect(Definition())
+	view := wf.Inspect(SuperCode())
 	for _, stateName := range []string{"StepBack", "DesignStepBack"} {
 		var found bool
 		for _, s := range view.States {
@@ -164,7 +164,7 @@ func TestStepBackAndDesignStepBackSchemasHaveNoMaxLengthOnDiagnosisOrGuidance(t 
 			}
 		}
 		if !found {
-			t.Fatalf("state %s not found in Definition()", stateName)
+			t.Fatalf("state %s not found in SuperCode()", stateName)
 		}
 	}
 }

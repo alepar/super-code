@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // ReadinessFacts is the single immutable typed-facts snapshot fed into ComputeAssessment.

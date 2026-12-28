@@ -1,0 +1,4 @@
+interface:
+  display_name: "super-code"
+  short_description: "Autonomous idea-to-reviewed-code software delivery workflow"
+  default_prompt: "Use $super-code to design, build, roast, critique, and finish this feature."

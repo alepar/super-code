@@ -5,7 +5,7 @@
 // and structured recall/false-positive/calibration scoring.
 package critique
 
-import "github.com/alepar/superpowers-wf/go/superauto"
+import "github.com/alepar/super-code/go/superauto"
 
 // DefectCategory classifies a seeded ground-truth defect for recall and
 // visual-severity calibration tracking.

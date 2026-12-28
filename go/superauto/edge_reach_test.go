@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // Reachability of agent states for manufactured runs, written to
@@ -320,9 +320,9 @@ func reachAnalysis(d *wf.Def, inv *edgeInventory, seen map[string]bool, target f
 }
 
 // seedTarget picks main's first priority: the finish and final-review agent
-// states and the root agents of superauto and supercode.
+// states and the root agents of supercode.
 func seedTarget(def string) func(path string) bool {
-	if def != EntrySuperAuto && def != EntrySuperCode {
+	if def != EntrySuperCode {
 		return nil
 	}
 	return func(path string) bool {

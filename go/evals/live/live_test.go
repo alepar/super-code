@@ -18,16 +18,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest/hostile"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
-	"github.com/alepar/superpowers-wf/go/evals/live"
-	"github.com/alepar/superpowers-wf/go/evals/oracle"
-	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
-	"github.com/alepar/superpowers-wf/go/evals/verify"
-	"github.com/alepar/superpowers-wf/go/internal/testroot"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/evalenv"
+	"github.com/alepar/super-code/go/evals/live"
+	"github.com/alepar/super-code/go/evals/oracle"
+	"github.com/alepar/super-code/go/evals/tinycalc"
+	"github.com/alepar/super-code/go/evals/verify"
+	"github.com/alepar/super-code/go/internal/testroot"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/sink"
+	"github.com/alepar/super/wf"
+	"github.com/alepar/super/wftest/hostile"
 )
 
 // The live tier's harness, exercised without a model: prepare, verify and the
@@ -100,10 +100,10 @@ func build(t *testing.T, name string) string {
 			return
 		}
 		b.path = filepath.Join(dir, name)
-		cmd := exec.Command("go", "build", "-o", b.path, "./cmd/"+name)
-		cmd.Dir = filepath.Join("..", "..")
+		cmd := exec.Command("go", "build", "-o", b.path, "./go/cmd/"+name)
+		cmd.Dir = filepath.Join("..", "..", "..")
 		if out, err := cmd.CombinedOutput(); err != nil {
-			b.err = fmt.Errorf("go build ./cmd/%s: %v\n%s", name, err, out)
+			b.err = fmt.Errorf("go build ./go/cmd/%s: %v\n%s", name, err, out)
 		}
 	})
 	if b.err != nil {
@@ -114,7 +114,7 @@ func build(t *testing.T, name string) string {
 
 // superBin builds cmd/super: the binary that carries `eval tinycalc prepare|verify`
 // and the one the run is started and driven with.
-func superBin(t *testing.T) string { return build(t, "super") }
+func superBin(t *testing.T) string { return build(t, "super-code") }
 
 // setup fails without git, bd or go (SUPER_SMOKE_ALLOW_MISSING_TOOLS=1 skips) and builds
 // super; TestMain already isolated the process environment.
@@ -270,7 +270,7 @@ func TestRunWorktreeBdSeesMainTracker(t *testing.T) {
 	if err := json.Unmarshal([]byte(bdIn(t, p.dir, buildEnv, "create", "probe", "--json")), &created); err != nil || created.ID == "" {
 		t.Fatalf("bd create printed no id: %v", err)
 	}
-	wt := filepath.Join(p.dir, ".worktrees", "super-auto", "probe")
+	wt := filepath.Join(p.dir, ".worktrees", "super-code", "probe")
 	git := exec.Command("git", "worktree", "add", "-q", "-b", "probe", wt, "main")
 	git.Dir, git.Env = p.dir, buildEnv
 	if out, err := git.CombinedOutput(); err != nil {
@@ -422,7 +422,7 @@ func TestRunSuperautoAssetsDefaultToBuildCheckout(t *testing.T) {
 		}
 	}
 	args := func(withRoot bool) []string {
-		a := []string{"run", "superauto", "--state-dir", t.TempDir(), "--workspace", ws, "--harness", "claude"}
+		a := []string{"run", superauto.EntrySuperCode, "--state-dir", t.TempDir(), "--workspace", ws, "--harness", "claude"}
 		if withRoot {
 			a = append(a, "--assets", root)
 		}
@@ -449,8 +449,8 @@ func TestReadmeDocumentsTiers(t *testing.T) {
 	readme := string(b)
 	for _, want := range []string{
 		"Offline tier", "Live tier",
-		"go test ./evals/...",
-		`go build -o "$SUPER" ./cmd/super`,
+		"go test ./go/evals/...",
+		`go build -o "$SUPER_CODE" ./go/cmd/super-code`,
 		"--super-bin", live.KillAndResume.Name,
 		"eval tinycalc prepare", "eval tinycalc verify",
 		"COORDINATOR.md",
@@ -832,7 +832,7 @@ func sharedPlainRun(t *testing.T) *plainRun {
 		if err := json.Unmarshal(records[0].Data, &r.start); err != nil {
 			t.Fatal(err)
 		}
-		_, statErr := os.Stat(filepath.Join(r.p.dir, ".superpowers/bin/super"))
+		_, statErr := os.Stat(filepath.Join(r.p.dir, ".super-code/bin/super-code"))
 		r.prepped = os.IsNotExist(statErr)
 		r.x = newPaged(t, r.p, "coord-1")
 		r.st, r.err = oracle.TinyCalc(tinycalc.Expectation).Drive(r.x, wf.RunID(r.p.run), offlineEnv(r.p))
@@ -1078,12 +1078,12 @@ func TestSetupBuildsBinariesBeforeIsolation(t *testing.T) {
 	setup(t)
 	mu.Lock()
 	defer mu.Unlock()
-	b := built["super"]
+	b := built["super-code"]
 	if b == nil {
-		t.Fatal("setup did not build super")
+		t.Fatal("setup did not build super-code")
 	}
 	if b.path == "" || b.err != nil {
-		t.Errorf("built[super] = path %q, err %v; want a path and no error", b.path, b.err)
+		t.Errorf("built[super-code] = path %q, err %v; want a path and no error", b.path, b.err)
 	}
 }
 

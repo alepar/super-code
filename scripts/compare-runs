@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Compare super-auto eval runs side by side (the sw-a564 run-brief A/B).
+"""Compare super-code eval runs side by side.
 
     scripts/compare-runs RUN_DIR [RUN_DIR ...] [--json]
 
-A RUN_DIR is an eval run directory (its repo/ holds the run's .superpowers
-state). For each run it reports: outcome, wall time, tokens (summed codex
-session totals, when the run kept them), the change size (base...branch), the
-design spec size, scope grading receipts by route, roast rounds and confirmed
-findings by severity, and nits. It only reads: run dirs stay untouched.
+A RUN_DIR is an eval run directory (its repo/ holds the run's .super-code
+state, or legacy .superpowers state). For each run it reports: outcome, wall
+time, tokens (summed codex session totals, when the run kept them), the change
+size (base...branch), the design spec size, scope grading receipts by route,
+roast rounds and confirmed findings by severity, and nits. It only reads: run
+dirs stay untouched.
 """
 import collections
 import datetime
@@ -19,14 +20,21 @@ import shutil
 import subprocess
 import sys
 
-REPO_GO = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "go")
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+LAUNCHER = os.path.join(REPO_ROOT, "skills", "super-code", "scripts", "super-code")
 
 
 def journal_of(run_dir):
-    pats = [os.path.join(run_dir, "repo", ".superpowers", "state", "superauto", "runs", "*", "run.db"),
-            os.path.join(run_dir, "*", ".superpowers", "state", "superauto", "runs", "*", "run.db"),
-            os.path.join(run_dir, "repo", ".superpowers", "state", "superauto", "runs", "*", "journal.jsonl"),
-            os.path.join(run_dir, "*", ".superpowers", "state", "superauto", "runs", "*", "journal.jsonl")]
+    pats = [
+        os.path.join(run_dir, "repo", ".super-code", "state", "supercode", "runs", "*", "run.db"),
+        os.path.join(run_dir, "*", ".super-code", "state", "supercode", "runs", "*", "run.db"),
+        os.path.join(run_dir, "repo", ".super-code", "state", "supercode", "runs", "*", "journal.jsonl"),
+        os.path.join(run_dir, "*", ".super-code", "state", "supercode", "runs", "*", "journal.jsonl"),
+        os.path.join(run_dir, "repo", ".superpowers", "state", "superauto", "runs", "*", "run.db"),
+        os.path.join(run_dir, "*", ".superpowers", "state", "superauto", "runs", "*", "run.db"),
+        os.path.join(run_dir, "repo", ".superpowers", "state", "superauto", "runs", "*", "journal.jsonl"),
+        os.path.join(run_dir, "*", ".superpowers", "state", "superauto", "runs", "*", "journal.jsonl"),
+    ]
     for p in pats:
         hits = sorted(glob.glob(p), key=os.path.getmtime)
         if hits:
@@ -45,18 +53,23 @@ def _super_candidates(journal_path):
     state_dir = os.path.dirname(os.path.dirname(run_state_dir))
     sp_dir = os.path.dirname(os.path.dirname(state_dir))
     out = []
-    env_bin = os.environ.get("SUPER_BIN")
-    if env_bin and os.access(env_bin, os.X_OK):
-        out.append(([env_bin], None))
-    installed = os.path.join(sp_dir, "bin", "super")
-    if os.path.isfile(installed) and os.access(installed, os.X_OK):
-        out.append(([installed], None))
-    on_path = shutil.which("super")
-    if on_path:
-        out.append(([on_path], None))
+    for env_key in ("SUPER_CODE_BIN", "SUPER_BIN"):
+        env_bin = os.environ.get(env_key)
+        if env_bin and os.access(env_bin, os.X_OK):
+            out.append(([env_bin], None))
+    for bin_name in ("super-code", "super"):
+        installed = os.path.join(sp_dir, "bin", bin_name)
+        if os.path.isfile(installed) and os.access(installed, os.X_OK):
+            out.append(([installed], None))
+    if os.path.isfile(LAUNCHER) and os.access(LAUNCHER, os.X_OK):
+        out.append(([LAUNCHER], None))
+    for bin_name in ("super-code", "super"):
+        on_path = shutil.which(bin_name)
+        if on_path:
+            out.append(([on_path], None))
     go_bin = shutil.which("go")
-    if go_bin and os.path.isdir(REPO_GO):
-        out.append(([go_bin, "run", "./cmd/super"], REPO_GO))
+    if go_bin and os.path.isfile(os.path.join(REPO_ROOT, "go.mod")):
+        out.append(([go_bin, "run", "./go/cmd/super-code"], REPO_ROOT))
     return out
 
 
@@ -64,7 +77,7 @@ def _iter_journal_events(path):
     run_state_dir = os.path.dirname(os.path.abspath(path))
     run_id = os.path.basename(run_state_dir)
     state_dir = os.path.dirname(os.path.dirname(run_state_dir))
-    last_err = "no super binary found"
+    last_err = "no super-code binary found"
     for cmd, cwd in _super_candidates(os.path.abspath(path)):
         try:
             r = subprocess.run(
@@ -92,7 +105,7 @@ def _iter_journal_events(path):
                 except ValueError:
                     continue
         return
-    raise RuntimeError(f"super journal {run_id}: {last_err}")
+    raise RuntimeError(f"super-code journal {run_id}: {last_err}")
 
 
 def journal_facts(path):
@@ -111,12 +124,9 @@ def journal_facts(path):
     return wall, ended
 
 
-LEGACY_FACTS = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "skills", "super-auto", "scripts", "run-legacy-facts.awk")
-
-
 def run_md(records):
     """The run's named fields: from its run record (run.json) when it keeps one, else from
-    run.md through the legacy reader (run-legacy-facts.awk, first line of a field wins)."""
+    run.md key: value lines (first line of a field wins)."""
     fields = {}
     try:
         with open(os.path.join(records, "run.json"), encoding="utf-8") as f:
@@ -128,13 +138,13 @@ def run_md(records):
     except (OSError, ValueError):
         pass
     try:
-        out = subprocess.run(["awk", "-f", LEGACY_FACTS, os.path.join(records, "run.md")], capture_output=True, text=True, check=True).stdout
-    except (OSError, subprocess.CalledProcessError):
-        return fields
-    for line in out.splitlines():
-        parts = line.split("\t", 2)
-        if len(parts) == 3 and parts[0] == "field":
-            fields.setdefault(parts[1], parts[2])
+        with open(os.path.join(records, "run.md"), encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r"^([A-Za-z][A-Za-z0-9_-]*):\s*(.*?)\s*$", line)
+                if m:
+                    fields.setdefault(m.group(1), m.group(2))
+    except OSError:
+        pass
     return fields
 
 
@@ -152,8 +162,12 @@ def change_size(repo, base, branch):
 
 
 def spec_size(repo, branch):
-    names = [n for n in git(repo, "ls-tree", "-r", "--name-only", branch, "docs/superpowers/specs").split("\n")
-             if n.endswith("-design.md")]
+    names = []
+    for spec_root in ("docs/super-code/specs", "docs/superpowers/specs"):
+        names.extend(
+            n for n in git(repo, "ls-tree", "-r", "--name-only", branch, spec_root).split("\n")
+            if n.endswith("-design.md")
+        )
     lines = words = 0
     for n in names:
         body = git(repo, "show", f"{branch}:{n}")
@@ -177,7 +191,8 @@ def roast(records):
         nits = 0
         for p in reports:
             try:
-                d = json.load(open(p, encoding="utf-8"))
+                with open(p, encoding="utf-8") as rf:
+                    d = json.load(rf)
             except (OSError, ValueError):
                 continue
             for f in d.get("confirmed") or []:
@@ -192,14 +207,15 @@ def tokens(run_dir):
     sessions = 0
     for p in glob.glob(os.path.join(run_dir, "codex-home", "sessions", "**", "*.jsonl"), recursive=True):
         last = None
-        for line in open(p, encoding="utf-8", errors="replace"):
-            if '"token_count"' not in line:
-                continue
-            try:
-                info = (json.loads(line).get("payload") or {}).get("info") or {}
-            except ValueError:
-                continue
-            last = info.get("total_token_usage") or last
+        with open(p, encoding="utf-8", errors="replace") as sf:
+            for line in sf:
+                if '"token_count"' not in line:
+                    continue
+                try:
+                    info = (json.loads(line).get("payload") or {}).get("info") or {}
+                except ValueError:
+                    continue
+                last = info.get("total_token_usage") or last
         if last:
             sessions += 1
             for k in ("input_tokens", "cached_input_tokens", "output_tokens", "total_tokens"):
@@ -210,7 +226,7 @@ def tokens(run_dir):
 def facts(run_dir):
     j = journal_of(run_dir)
     if not j:
-        return {"run": run_dir, "error": "no superauto journal"}
+        return {"run": run_dir, "error": "no supercode journal"}
     records = os.path.join(os.path.dirname(j), "records")
     wall, ended = journal_facts(j)
     md = run_md(records)

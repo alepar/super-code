@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/wf"
 )
 
 // cleanWorktreeCheck rejects a submission when worktree has uncommitted or

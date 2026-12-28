@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
+	"github.com/alepar/super/wftest"
 )
 
 func newWave1Engine(t *testing.T, def *wf.Def, repo string) (*wf.Engine, string) {
@@ -128,7 +128,7 @@ func TestWave1VerifyRecoverFixesRedSuiteAndPreservesReviewedAncestor(t *testing.
 	isolate(t)
 
 	repo := preflightReadyRepo(t, "main")
-	def := Definition()
+	def := SuperCode()
 	x, stateDir := newWave1Engine(t, def, repo)
 
 	slug := "vr-fix"
@@ -146,7 +146,7 @@ func TestWave1VerifyRecoverFixesRedSuiteAndPreservesReviewedAncestor(t *testing.
 		t.Fatalf("run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 	var (
 		recoverVisits int
 		recoverPrompt string
@@ -177,7 +177,7 @@ func TestWave1VerifyRecoverFixesRedSuiteAndPreservesReviewedAncestor(t *testing.
 			case wf.InstructionAgent:
 				switch {
 				case in.State == "Design":
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
 					_ = os.WriteFile(filepath.Join(intWT, specRel), []byte("# Spec\n"), 0o644)
 					testGitCmd(t, intWT, "add", specRel)
@@ -292,7 +292,7 @@ func TestWave1VerifySuiteUnavailableAndExhaustedBounds(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			repo := preflightReadyRepo(t, "main")
-			def := Definition()
+			def := SuperCode()
 			x, stateDir := newWave1Engine(t, def, repo)
 			slug := Slug(tc.name)
 
@@ -310,7 +310,7 @@ func TestWave1VerifySuiteUnavailableAndExhaustedBounds(t *testing.T) {
 				t.Fatalf("run: %v", err)
 			}
 
-			intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+			intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 			recoverVisits := 0
 			ended := false
 			var endOutcome wf.Outcome
@@ -335,7 +335,7 @@ func TestWave1VerifySuiteUnavailableAndExhaustedBounds(t *testing.T) {
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
-							specRel := "docs/superpowers/specs/" + slug + "/design.md"
+							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
 							_ = os.WriteFile(filepath.Join(intWT, specRel), []byte("# Spec\n"), 0o644)
 							testGitCmd(t, intWT, "add", specRel)
@@ -384,7 +384,7 @@ func TestWave1BaselineSuiteOptInAndPreExistingOnlyEscape(t *testing.T) {
 
 	repo := preflightReadyRepo(t, "main")
 	baseSHA := testGitCmd(t, repo, "rev-parse", "HEAD")
-	def := Definition()
+	def := SuperCode()
 	x, stateDir := newWave1Engine(t, def, repo)
 
 	slug := "base-red"
@@ -403,7 +403,7 @@ func TestWave1BaselineSuiteOptInAndPreExistingOnlyEscape(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 	var (
 		sawRecover      bool
 		baselineSummary string
@@ -430,7 +430,7 @@ func TestWave1BaselineSuiteOptInAndPreExistingOnlyEscape(t *testing.T) {
 			case wf.InstructionAgent:
 				switch {
 				case in.State == "Design":
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
 					_ = os.WriteFile(filepath.Join(intWT, specRel), []byte("# Spec\n"), 0o644)
 					testGitCmd(t, intWT, "add", specRel)
@@ -495,7 +495,7 @@ func TestWave1SlowSuiteDurationFrictionDoesNotBlockReady(t *testing.T) {
 	facts := ReadinessFacts{
 		Slug:            "slow-suite",
 		Goal:            "goal",
-		Branch:          "super-auto/slow-suite",
+		Branch:          "super-code/slow-suite",
 		BaseBranch:      "main",
 		TipSHA:          strings.Repeat("b", 40),
 		SuiteGreen:      true,
@@ -562,7 +562,7 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 	t.Run("skips_at_zero_tokens_when_only_prod_files_changed", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, _ := newWave1Engine(t, def, repo)
 		slug := "tda-skip"
 
@@ -580,7 +580,7 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		sawAudit := false
 		ended := false
 		for range 200 {
@@ -602,7 +602,7 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
 						_ = os.WriteFile(filepath.Join(intWT, specRel), []byte("# Spec\n"), 0o644)
 						testGitCmd(t, intWT, "add", specRel)
@@ -637,7 +637,7 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 	t.Run("runs_tier_light_audit_in_parallel_and_routes_findings_to_fix_tasks", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, _ := newWave1Engine(t, def, repo)
 		slug := "tda-flag"
 
@@ -655,7 +655,7 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var (
 			auditTier  wf.Tier
 			auditFiles string
@@ -682,7 +682,7 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
 						_ = os.WriteFile(filepath.Join(intWT, specRel), []byte("# Spec\n"), 0o644)
 						testGitCmd(t, intWT, "add", specRel)
@@ -951,7 +951,7 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 			{ID: "R2", Text: "Exit 2 on bad args"},
 		},
 		Tasks: baseTask,
-	}, ".worktrees/super-auto/demo", 1)
+	}, ".worktrees/super-code/demo", 1)
 	if !strings.Contains(brief, "## Requirements\n\n- R1: Support JSON output\n- R2: Exit 2 on bad args\n") {
 		t.Errorf("renderDesignGateBrief missing ## Requirements:\n%s", brief)
 	}
@@ -1089,9 +1089,9 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 		t.Fatalf("expected reworded requirement Text with preserved ID and zero disagreements to be accepted, err=%v refusal=%v", err, subReword.Refusal)
 	}
 
-	// 4. Full offline Definition() run verifying forwarding to ProductCritique (TierStrong) and Assess report rendering.
+	// 4. Full offline SuperCode() run verifying forwarding to ProductCritique (TierStrong) and Assess report rendering.
 	repo := preflightReadyRepo(t, "main")
-	fullDef := Definition()
+	fullDef := SuperCode()
 	x, fullState := newWave1Engine(t, fullDef, repo)
 	slug := "req-e2e"
 
@@ -1109,7 +1109,7 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 		t.Fatalf("run fullDef: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 	var (
 		critChecklistInput string
 		critPrompt         string
@@ -1136,7 +1136,7 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 			case wf.InstructionAgent:
 				switch {
 				case in.State == "Design":
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
 					_ = os.WriteFile(filepath.Join(intWT, specRel), []byte("# Spec\n"), 0o644)
 					testGitCmd(t, intWT, "add", specRel)
@@ -1153,7 +1153,7 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 					}`)
 					_, _ = x.Submit(fRunID, wf.Submission{Token: in.Token, Output: out})
 				case in.State == "DesignTrim":
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					out := json.RawMessage(`{
 						"plan":{
 							"specPath":"` + specRel + `",

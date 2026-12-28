@@ -1,6 +1,6 @@
 package evals
 
-// The unwired sweep: walks wf.Inspect(superauto.Definition()) and greps the
+// The unwired sweep: walks wf.Inspect(superauto.SuperCode()) and greps the
 // superauto sources for values that are declared but never reach an
 // instruction (an option field, a param, a model hint, a prompt candidate, a
 // run budget). The offline super-auto run supplies the journal that the
@@ -19,18 +19,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/gh"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
-	"github.com/alepar/superpowers-wf/go/evals/oracle"
-	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
-	"github.com/alepar/superpowers-wf/go/evals/verify"
-	"github.com/alepar/superpowers-wf/go/internal/testroot"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/evalenv"
+	"github.com/alepar/super-code/go/evals/oracle"
+	"github.com/alepar/super-code/go/evals/tinycalc"
+	"github.com/alepar/super-code/go/evals/verify"
+	"github.com/alepar/super-code/go/internal/testroot"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/bd"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/gh"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 func TestMain(m *testing.M) {
@@ -138,7 +138,7 @@ func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
 			varOf[resolved] = m[1]
 		}
 	}
-	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
+	walk(wf.Inspect(superauto.SuperCode()), func(v wf.DefView) {
 		for _, p := range v.Params {
 			placeholder := regexp.MustCompile(`\{\{?` + regexp.QuoteMeta(p) + `\}\}?`)
 			used := placeholder.MatchString(src)
@@ -167,7 +167,7 @@ func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
 
 func TestEveryPromptLaneLensAndSeatIsAPromptForCandidate(t *testing.T) {
 	prompts := map[string]bool{}
-	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
+	walk(wf.Inspect(superauto.SuperCode()), func(v wf.DefView) {
 		for _, s := range v.States {
 			if s.Prompt != "" {
 				prompts[s.Prompt] = true
@@ -266,7 +266,7 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	n := 0
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
-		Defs:      []*wf.Def{superauto.Definition()},
+		Defs:      []*wf.Def{superauto.SuperCode()},
 		Assets:    stubRoot,
 		Harness:   "claude",
 		Workspace: dir,
@@ -276,7 +276,7 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 		Nonce:  func() string { n++; return fmt.Sprintf("n%04d", n) },
 	})
 	params := map[string]string{
-		"measurementExecutable": testroot.SuperBinary(t, ".."),
+		"measurementExecutable": testroot.SuperBinary(t, "../.."),
 		"slug":                  "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main",
 		"repo": ".", "base": "main",
@@ -289,7 +289,7 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 	for f, v := range superauto.StatedCoordinator("eval-supervisor", "cat >/dev/null") {
 		params[f] = v
 	}
-	run, err := x.Run(superauto.Definition(), params, superauto.Options{Autonomous: true})
+	run, err := x.Run(superauto.SuperCode(), params, superauto.Options{Autonomous: true})
 	if err != nil {
 		t.Fatalf("starting the run: %v", err)
 	}
@@ -354,7 +354,7 @@ func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *tes
 		}
 		return strings.Join(kept, " ")
 	}
-	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
+	walk(wf.Inspect(superauto.SuperCode()), func(v wf.DefView) {
 		for _, s := range v.States {
 			if s.Kind != "agent" {
 				continue

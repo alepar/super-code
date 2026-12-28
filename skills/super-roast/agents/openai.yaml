@@ -1,0 +1,4 @@
+interface:
+  display_name: "super-roast"
+  short_description: "Adversarial multi-lane design and code review workflow"
+  default_prompt: "Use $super-roast to adversarially review this design doc or branch."

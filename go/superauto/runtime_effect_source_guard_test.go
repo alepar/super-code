@@ -45,12 +45,10 @@ var legacyCommitOperands = map[string][]string{}
 // with explicit spans is checked without these exceptions.
 var legacyAdapterOperands = map[string][]string{
 	"code.go:taskWorkerChild:task-worktree:git.WorktreeAddOrRecut":       {"task-{id}", "{taskBase}", "{worktree}"},
-	"entries.go:SuperDesign:worktree:git.WorktreeAdd":                    {".worktrees/super-auto/{slug}", "super-auto/{slug}", "{base}"},
-	"entries.go:SuperDesign:mark-in-progress:bd.UpdateStatus":            {"{beadOrEpicId}"},
 	"finish.go:Finish:finish-rm-wt:git.WorktreeRemove":                   {"{worktree}"},
 	"finish.go:Finish:close-bead:bd.Close":                               {"{beadOrEpicId}"},
 	"superauto.go:buildDevelopmentDef:mark-in-progress:bd.UpdateStatus":  {"{beadOrEpicId}"},
-	"superauto.go:buildDevelopmentDef:worktree:git.WorktreeAdd":          {".worktrees/super-auto/{slug}", "super-auto/{slug}", "{base}"},
+	"superauto.go:buildDevelopmentDef:worktree:git.WorktreeAdd":          {".worktrees/super-code/{slug}", "super-code/{slug}", "{base}"},
 	"superauto.go:buildDevelopmentDef:status-snapshot:wf.StatusSnapshot": {"{records}/status.json"},
 }
 
@@ -85,7 +83,7 @@ func TestRuntimeEffectSourceBindings(t *testing.T) {
 		}
 		exports[pkg.ImportPath] = pkg.Export
 		// Main alone also matches an engine checkout a go.work puts in the workspace.
-		if pkg.Module != nil && pkg.Module.Main && pkg.Module.Path == "github.com/alepar/superpowers-wf/go" {
+		if pkg.Module != nil && pkg.Module.Main && pkg.Module.Path == "github.com/alepar/super-code" {
 			packages = append(packages, pkg)
 		}
 	}
@@ -309,7 +307,7 @@ func externalEffectType(info *types.Info, expr ast.Expr) bool {
 		return false
 	}
 	return types.TypeString(info.TypeOf(expr), (*types.Package).Path) ==
-		"github.com/alepar/super-workflow/docs/proposals/go-api/wf.ExternalEffect"
+		"github.com/alepar/super/wf.ExternalEffect"
 }
 
 func effectConstructor(source effectSourceIndex, call *ast.CallExpr) bool {
@@ -321,7 +319,7 @@ func effectConstructor(source effectSourceIndex, call *ast.CallExpr) bool {
 		return false
 	}
 	fn, ok := source.info.Uses[sel.Sel].(*types.Func)
-	return ok && strings.HasPrefix(fn.Pkg().Path(), "github.com/alepar/super-workflow/docs/proposals/go-api/") &&
+	return ok && strings.HasPrefix(fn.Pkg().Path(), "github.com/alepar/super/") &&
 		fn.Signature().Recv() == nil
 }
 

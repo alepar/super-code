@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 func TestJudgeSeatValidVotesSettleCompletedOnlyDeadStopped(t *testing.T) {

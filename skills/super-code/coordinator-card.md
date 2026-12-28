@@ -3,7 +3,7 @@
 This card is for the coordinator. Children follow their own dispatch.
 
 Resume the same run using the workspace, state dir, and run ID in the `## Run state`
-block. From that workspace, run `.superpowers/bin/super wf next --state-dir "<state dir>" --run-id "<run>"`.
+block. From that workspace, run `<plugin-root>/skills/super-code/scripts/super-code wf next --state-dir "<state dir>" --run-id "<run>"`.
 Reuse the last command for that run when available, including its child cap and
 assets path. Recover any missing part of the run identity from the launch or last
 `wf next` command before driving.

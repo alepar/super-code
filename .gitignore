@@ -1,6 +1,7 @@
 .worktrees/
 .private-journal/
 .claude/
+.super-code/
 .superpowers/
 .DS_Store
 node_modules/
@@ -31,12 +32,17 @@ __pycache__/
 # Local engine co-development (go/README.md) and the checker-mutation engine link
 go.work
 go.work.sum
+/go.work
+/go.work.sum
 go/.engine
 # go/evals is the Go eval module package, not the local eval-harness clone above
 !go/evals/
 
 # Run records and evidence never live in the repo (AGENTS.md §Review scope)
+docs/super-code/runs/
 docs/superpowers/runs/
 evidence/
+.super-code/bin/
+.super-code/state/
 .superpowers/bin/
 .superpowers/state/

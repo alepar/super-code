@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/wf"
+	"github.com/alepar/super/wftest"
 )
 
 func TestFinishContractGatesAndOutsideNonIdempotent(t *testing.T) {
@@ -183,7 +183,7 @@ func TestFinishHandoffStdinSHA256AndConditionalBDClose(t *testing.T) {
 		wftest.Set(w, git.RevParse(wtAbs, "refs/heads/"+facts.Branch), facts.TipSHA)
 		wftest.Set(w, git.Status(wtAbs), git.StatusResult{Clean: true})
 		wftest.Set(w, fsx.Exists(wtAbs), false)
-		wftest.Stdout(w, "handed off\n", "bash", filepath.Join(assets, "super-auto/scripts/handoff"))
+		wftest.Stdout(w, "handed off\n", "bash", filepath.Join(assets, "super-code/scripts/handoff"))
 		wftest.Stdout(w, "", "bash", filepath.Join(assets, "super-code/scripts/stop-run-processes"))
 
 		reg := wf.NewAdapters()

@@ -29,20 +29,24 @@ func SuperBinary(t testing.TB, moduleDir string) string {
 			superBinary.err = err
 			return
 		}
-		bins := filepath.Join(filepath.Dir(module), ".superpowers", "bin")
+		root := module
+		if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
+			root = filepath.Dir(module)
+		}
+		bins := filepath.Join(root, ".super-code", "bin")
 		if err := os.MkdirAll(bins, 0755); err != nil {
 			superBinary.err = err
 			return
 		}
-		superBinary.dir, superBinary.err = os.MkdirTemp(bins, "eval-super-")
+		superBinary.dir, superBinary.err = os.MkdirTemp(bins, "eval-super-code-")
 		if superBinary.err != nil {
 			return
 		}
-		superBinary.path = filepath.Join(superBinary.dir, "super")
-		cmd := exec.Command("go", "build", "-o", superBinary.path, "./cmd/super")
-		cmd.Dir, cmd.Env = module, superBuildEnv
+		superBinary.path = filepath.Join(superBinary.dir, "super-code")
+		cmd := exec.Command("go", "build", "-o", superBinary.path, "./go/cmd/super-code")
+		cmd.Dir, cmd.Env = root, superBuildEnv
 		if out, err := cmd.CombinedOutput(); err != nil {
-			superBinary.err = fmt.Errorf("build real super command: %w\n%s", err, out)
+			superBinary.err = fmt.Errorf("build real super-code command: %w\n%s", err, out)
 		}
 	})
 	if superBinary.err != nil {

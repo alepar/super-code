@@ -232,7 +232,7 @@ super-design integration direction. These confirmed findings are **knowingly not
 | §6 — floor 3 ("violation of the artifact's own stated core purpose") can't be applied: the reporter never receives the artifact or its stated purpose | **Deferred** | Fixing it means handing the full artifact to the reporter, changing what the gate stage reads and its cost profile. Needs its own design pass, not a patch in a consistency wave. |
 | §3 — design-mode `spike` recommendations survive dedupe and the schema, then have no report section | **Deferred** | The data path exists end-to-end (`FINDINGS` carries `spike` and the engine's group merge keeps it); only the report template lacks a slot. Adding a section is cheap but changes the byte-identical template shared with SKILL.md, so it is queued as its own change. |
 | §5 — an under-graded severe finding is spot-checked only by the refute seat, whose job is to kill findings | **Accepted** | The promotion rule (a spot check returning CONFIRM at Blocking/Should-fix escalates to a full panel) is the deliberate mitigation. It is one-sided by construction, and that residual is the price of the tiering. |
-| §7 — the iteration cap (`config.iterationCap`, default 3) depends on the caller handing back the prior report; nothing discovers existing `-roast-N.md` files | **Accepted** | `super-design` owns the loop and its iteration state (see `skills/super-design/SKILL.md` §Adversarial Review Loop). super-roast stays report-only; `args.iteration` is caller-supplied by contract. |
+| §7 — the iteration cap (`config.iterationCap`, default 3) depends on the caller handing back the prior report; nothing discovers existing `-roast-N.md` files | **Accepted** | `super-code` owns the design/code review loops and iteration state. `super-roast` stays report-only; `args.iteration` is caller-supplied by contract. |
 | §1 — in PR mode the report is written into the working tree, which PR-mode inputs include, so a re-roast can review its own prior report | **Deferred** | Real, but only bites from iteration 2 onward and is avoided in practice by committing the report before re-roasting. A proper fix (excluding `docs/superpowers/reviews/` from PR inputs) belongs with the pre-flight input spec. |
 | §1 + §6 — profile inference runs inline in the main session, which on the brainstorming path authored the spec | **Accepted** | Deliberate: the profile is stated in the report header (`profile (assumed):`) precisely so a wrong or biased inference is visible and correctable by re-running, rather than silently applied. |
 
@@ -258,9 +258,5 @@ before trusting the new wording to trigger correctly.
 **Wording history.** The original description appended a workflow summary — "surfaces gaps,
 unverified assumptions, and defects, **verifies them with a judge panel**, and reports severity
 calibrated to the project's blast radius". That scored 3/3 twice (once during implementation,
-once on a fresh coordinator re-run), but `skills/writing-skills/SKILL.md` is explicit that a
-description must state **triggering conditions only**, with a documented eval showing agents
-follow a description that summarizes workflow *instead of* reading the skill body. The
-description was trimmed to triggers alone on 2026-07-30 and the three probes were re-run on
-three fresh haiku subagents given only the new string plus one scenario each: **3/3 again**
-(yes / yes / no), so the trim cost no discoverability in either mode.
+once on a fresh coordinator re-run), and was later trimmed to triggers plus execution-launcher
+contract with the three probes re-verified at **3/3** (yes / yes / no).

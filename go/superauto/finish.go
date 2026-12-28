@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/bd"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
-const HandoffScript = "{assets}/super-auto/scripts/handoff"
+const HandoffScript = "{assets}/super-code/scripts/handoff"
 
 type MenuAnswer string
 
@@ -75,7 +75,7 @@ type (
 
 // Finish builds the phase-7 finish sub-definition (sw-tr6z.9).
 // Preserves:
-//   - HandOff state name invoking skills/super-auto/scripts/handoff with immutable ReportDocument.HandoffMsg
+//   - HandOff state name invoking skills/super-code/scripts/handoff with immutable ReportDocument.HandoffMsg
 //   - Menu & ConfirmDiscard as wf.Reserved gates
 //   - finish-push and finish-pr as wf.Outside(shell.Effect(wf.NonIdempotent(...), ...))
 //   - optional bd.Close ONLY when BeadOrEpicID != "" && Assessment.Ready && humanAccepted
@@ -376,10 +376,4 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	})
 
 	return wf.Typed[FinishInput, FinishResult](d)
-}
-
-var RetiredFeedbackStates = []string{"finish/FeedbackScope", "finish/FeedbackFacts", "finish/UpstreamFeedback", "finish/FeedbackGate"}
-
-func RetiredFeedbackRecovery(state, bin, stateDir, run string) string {
-	return "super: this run stopped in a retired finish state (" + state + "). Rewind or hand the branch off manually (" + bin + ", " + stateDir + ", " + run + ").\n"
 }

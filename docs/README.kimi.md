@@ -1,88 +1,37 @@
-# Superpowers for Kimi Code
+# super-code for Kimi Code
 
-Complete guide for using Superpowers with [Kimi Code](https://github.com/MoonshotAI/kimi-code).
+Guide for using `super-code` and `super-roast` with [Kimi Code](https://github.com/MoonshotAI/kimi-code).
+
+## Prerequisites
+
+- Kimi Code installed
+- Go 1.26+ on `PATH` (used on first workflow run to auto-build and cache the versioned `super-code` binary with its pinned `alepar/super` engine)
 
 ## Installation
 
-Superpowers is available in Kimi Code's plugin marketplace.
-
-Open the plugin manager:
+Install directly from GitHub inside Kimi Code:
 
 ```text
-/plugins
+/plugins install https://github.com/alepar/super-code
 ```
 
-Go to `Marketplace` > `Superpowers` and install it.
-
-You can also install from this repository:
+To test a specific branch before a release is tagged:
 
 ```text
-/plugins install https://github.com/obra/superpowers
+/plugins install https://github.com/alepar/super-code/tree/main
 ```
 
-For unreleased validation against `dev`, pin the branch explicitly:
-
-```text
-/plugins install https://github.com/obra/superpowers/tree/dev
-```
-
-Kimi Code applies plugin changes to new sessions. After installing, updating, enabling, disabling, or reloading a plugin, start a fresh session with `/new`.
+Kimi Code applies plugin changes to new sessions. Start a fresh session with `/new` after installing or updating.
 
 ## How It Works
 
-The Kimi plugin manifest lives at `.kimi-plugin/plugin.json`.
+The Kimi plugin manifest lives at `.kimi-plugin/plugin.json`:
 
-The manifest does three things:
+1. Points Kimi Code at the bundled `skills/` directory (`super-code` and `super-roast`).
+2. Provides Kimi-specific tool mapping through `skillInstructions` (`AskUserQuestion`, `TodoList`, `Agent`, `Skill`, `Read`, `Write`, `Edit`, `Bash`, `Grep`, `Glob`, `FetchURL`, `WebSearch`).
 
-1. Points Kimi Code at the existing `skills/` directory.
-2. Loads `using-superpowers` at session start through `sessionStart.skill`.
-3. Provides Kimi-specific tool mapping through `skillInstructions`.
-
-Kimi Code reads Superpowers skills from this repository. There are no copied skills, symlinks, hooks, or extra runtime dependencies.
-
-## Tool Mapping
-
-Skills describe actions instead of hard-coding one runtime's tool names. On Kimi Code these resolve to:
-
-- "Ask the user" / "ask clarifying questions" -> `AskUserQuestion`
-- "Create a todo" / "mark complete in todo list" -> `TodoList`
-- "Dispatch a subagent" -> `Agent`
-- "Invoke a skill" -> Kimi Code's native `Skill` tool
-- "Read a file" / "write a file" / "edit a file" -> `Read`, `Write`, `Edit`
-- "Run a shell command" -> `Bash`
-- "Search file contents" -> `Grep`
-- "Find files by path or pattern" -> `Glob`
-- "Fetch a URL" -> `FetchURL`
-- "Search the web" -> `WebSearch`
+There is no session-start prompt injection; routine coding proceeds without workflow overhead until you invoke `/super-code` or `/super-roast`.
 
 ## Updating
 
-Use Kimi Code's plugin manager:
-
-```text
-/plugins
-```
-
-Select Superpowers and update it from there. Start a fresh session with `/new` after updating.
-
-## Troubleshooting
-
-### Plugin not loading
-
-1. Run `/plugins info superpowers` and check diagnostics.
-2. Make sure the plugin is enabled.
-3. Start a fresh session with `/new` after install or update.
-
-### Direct GitHub install used an old release
-
-Kimi Code installs the latest GitHub release for a bare repository URL when one exists. To test unreleased changes before the next Superpowers release, install the branch explicitly:
-
-```text
-/plugins install https://github.com/obra/superpowers/tree/dev
-```
-
-### Skills not triggering
-
-1. Confirm `/plugins info superpowers` shows the plugin enabled.
-2. Start a fresh session with `/new`.
-3. Try the acceptance prompt: `Let's make a react todo list`. A working install should allow routine implementation without automatically loading `brainstorming`. Also try `Please use brainstorming to design a todo list` to check explicit skill loading.
+Open `/plugins`, select `super-code`, update it, and start a fresh session with `/new`.

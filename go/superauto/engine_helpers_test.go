@@ -15,9 +15,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
+	"github.com/alepar/super/wftest"
 )
 
 // refusedSubmissions is how many refused submissions spend one agent attempt:
@@ -190,7 +190,7 @@ func derive(t *testing.T, ws string, entry string, params ...string) (map[string
 	t.Helper()
 	isolate(t)
 	state := t.TempDir()
-	cfg := wf.MainConfig{Adapters: wf.NewAdapters(), Binary: "super", Defs: []wf.Registration{registration(t, entry)}}
+	cfg := wf.MainConfig{Adapters: wf.NewAdapters(), Binary: "super-code", Defs: []wf.Registration{registration(t, entry)}}
 	args := []string{"run", entry, "--state-dir", state, "--workspace", ws, "--harness", "claude"}
 	for _, p := range params {
 		args = append(args, "--param", p)

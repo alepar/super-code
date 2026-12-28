@@ -1,7 +1,7 @@
 package superauto
 
 import (
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 	"strings"
 	"testing"
 )

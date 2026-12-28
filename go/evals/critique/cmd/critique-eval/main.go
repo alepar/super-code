@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/alepar/superpowers-wf/go/evals/critique"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/critique"
+	"github.com/alepar/super-code/go/superauto"
 )
 
 func main() {

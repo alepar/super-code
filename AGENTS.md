@@ -1,8 +1,8 @@
-# superpowers-wf — Agent Instructions
+# super-code — Agent Instructions
 
 ## Project
 
-superpowers-wf is a fork of alepar/superpowers (itself a fork of obra/superpowers v6.4.2) that will eventually be a drop-in replacement for it. The plugin keeps the name `superpowers`; the repository lives separately for now. It owns the super-* workflow client (Go definitions, `cmd/super` and the tinycalc evals under `go/`), the prompt files and scripts every agent step uses, and the four driver skills.
+`super-code` (`github.com/alepar/super-code`) is a standalone coding-agent workflow plugin powered by the [`alepar/super`](https://github.com/alepar/super) Go workflow engine. It exposes two entrypoint skills — `/super-code` (autonomous vision-to-reviewed-code software development) and `/super-roast` (standalone adversarial design and code review) — along with the Go workflow definitions (`go/`), `go/cmd/super-code`, the auto-install launcher (`skills/super-code/scripts/super-code`), prompt templates, helper scripts, and eval suites.
 
 ## Merge policy
 
@@ -10,17 +10,17 @@ Every feature or integration branch lands on `main` as a single rebase-squashed 
 
 ## Review scope
 
-Reviews (task reviews, whole-epic final reviews, code roasts) cover code only: product source,
-tests, skills and prompts. Never review run records (`docs/superpowers/runs/**`), evidence
-directories (`evidence/**`) or other generated run artifacts. They are inputs and records, not
-code under review. A review states its scope; excluding run records is the rule, not a
-degradation. (User rule, 2026-11-10.)
+Reviews (task reviews, whole-run final reviews, code roasts) cover code only: product source,
+tests, skills and prompts. Never review run records (`docs/super-code/runs/**`, `docs/superpowers/runs/**`),
+evidence directories (`evidence/**`) or other generated run artifacts. They are inputs and records,
+not code under review. A review states its scope; excluding run records is the rule, not a
+degradation.
 
 ## Where a fix goes, and how strict a rule is
 
-Standing user rules (2026-11-19/20); apply them going forward without being told.
+Standing rules; apply them going forward without being told.
 
-- **Engine or workflow** ([super-workflow docs/plans/engine-vs-workflow.md](https://github.com/alepar/super-workflow/blob/main/docs/plans/engine-vs-workflow.md)):
+- **Engine or workflow** ([`alepar/super` engine-vs-workflow](https://github.com/alepar/super)):
   1. Engine if a second workflow would hit the same defect and want the same fix.
   2. Mechanism in the engine, policy in the workflow.
   3. The engine holds no instruction text and judges no content: protocol and form checks only.
@@ -29,7 +29,7 @@ Standing user rules (2026-11-19/20); apply them going forward without being told
      env vars), never its private storage (session databases, transcripts); what the engine needs
      about a child comes through the engine's own verbs. Anything else is optional telemetry that
      never gates a run.
-- **Guidance, not containment** ([super-workflow docs/plans/guidance-not-containment.md](https://github.com/alepar/super-workflow/blob/main/docs/plans/guidance-not-containment.md)):
+- **Guidance, not containment**:
   the workflow guides the agent and trusts its self-attestation. Hard rules only for the engine
   protocol, decisions the user reserved, and side effects outside the run; everything else is
   guidance the agent may depart from, saying why. Validators check form; a blocked step returns
@@ -49,19 +49,7 @@ Standing user rules (2026-11-19/20); apply them going forward without being told
 
 ## Herdr development coordination
 
-Every current and future top-level agent tab working on superpowers-wf inside Herdr must join and stay subscribed to two threads: the active `superpowers-dev` thread and the active `super-workflow-dev` thread. Subagents must not join or change membership. Joining is pre-approved by the user. Never leave either thread unless the user explicitly asks. Both memberships are in addition to the mandatory system-wide `psa-global` subscription.
-
-### superpowers-dev
-
-On session start, check `herdr-threads thread list --joined`. If not already joined, discover it with `herdr-threads thread list --all --search superpowers-dev`, select the unique non-archived thread named exactly `superpowers-dev` whose topic covers Superpowers releases and development coordination, and join its canonical ID. Follow printed continuations and resolve any existing invitation according to the installed Herdr Threads guide. Do not pin an ID: store resets can change it. If no unique active match exists, report the discovery problem instead of guessing.
-
-Use this channel for new releases, merges into main, breaking changes, ownership or integration seams, and other consequential development updates. Keep routine task chatter in its scoped threads.
-
-### super-workflow-dev
-
-On session start, check `herdr-threads thread list --joined`. If the active thread named exactly `super-workflow-dev` is not listed, run `herdr-threads thread show super-workflow-dev` (an exact-name lookup; `thread list --search` may page past it), confirm the name is exact and the thread is not archived, then run `herdr-threads join <ID>` with its canonical ID. No invitation is needed. If no unique active match exists, report the discovery problem instead of guessing.
-
-Include both membership instructions when handing work to a new superpowers-wf tab, including worktrees created before this instruction was added.
+Every top-level agent tab working on `super-code` inside Herdr must join and stay subscribed to the active development coordination threads (`superpowers-dev` / `super-code-dev` as active in the workspace, and `super-workflow-dev` / `super-dev`), in addition to the mandatory system-wide `psa-global` subscription. Subagents must not join or change membership. Joining is pre-approved by the user. Never leave an active coordination thread unless the user explicitly asks.
 
 ### Coordinator sessions
 
@@ -71,27 +59,27 @@ rules apply to the coordinator role, not every agent tab.
 
 ## Repository boundaries
 
-superpowers-wf never opens PRs or pushes to alepar/superpowers or obra/superpowers, and never touches an installed plugin cache (for example `~/.claude/plugins/cache/…` or any per-profile plugin cache). Releases go to alepar/superpowers-wf only (see [COORDINATOR.md](COORDINATOR.md)).
+`super-code` releases go to `alepar/super-code` only (see [COORDINATOR.md](COORDINATOR.md)). Never push to unrelated upstream repositories and never mutate an installed plugin cache by hand.
 
 ## Go module
 
-The module is `github.com/alepar/superpowers-wf/go`, rooted at `go/`. It requires the engine `github.com/alepar/super-workflow/docs/proposals/go-api` at a released version pinned in `go/go.mod`; engine changes arrive by bumping the pin. Co-develop the engine through an uncommitted, git-ignored `go.work` (see `go/README.md`), never a committed `replace`. `bash go/scripts/test` is Go green: build, vet, `gofmt -l` empty, `go test -count=1`, against whichever engine `go` resolves (its first line names it).
+The module is `github.com/alepar/super-code`, rooted at the repository top level (`go.mod`), with the binary entrypoint at `./go/cmd/super-code`. It requires the `github.com/alepar/super` engine at a released version pinned in `go.mod`; engine changes arrive by bumping the pin. Co-develop the engine through an uncommitted, git-ignored `go.work`, never a committed `replace`. `bash go/scripts/test` is Go green: build, vet, `gofmt -l` empty, `go test -count=1`, against whichever engine `go` resolves (its first line names it).
 
 ## Testing
 
-`bash scripts/test-suite` is the test command for the whole fork. It owns the suite list; do not list suites here or run them by hand.
+`bash scripts/test-suite` is the test command for the whole repository. It owns the suite list; do not list suites here or run them by hand.
 
 ## Skill Changes
 
-Skills are not prose — they are code that shapes agent behavior. If you modify skill content:
+Skills are not prose — they are code that shapes agent behavior. When modifying skill or prompt files:
 
-- Use `superpowers:writing-skills` to develop and test changes
-- Run adversarial pressure testing across multiple sessions
-- Do not modify carefully-tuned content (Red Flags tables, rationalization lists, "human partner" language) without evidence the change is an improvement
+- Verify `driver_skills_test.go` and `bash scripts/test-suite` pass.
+- Re-run trigger micro-tests (`skills/super-code/trigger-micro-test.md`, `skills/super-roast/super-roast-workflow.md`) when altering frontmatter descriptions.
+- Do not modify tuned prompt contracts without evidence that the change is an improvement.
 
 ## Beads
 
-The issue prefix is `spw`. The database lives in the main checkout's `.beads/`, which is untracked on purpose (excluded by bd's fork protection in `.git/info/exclude`): every worktree resolves `bd` to the main checkout's database, and tracking `.beads/` config would give each worktree its own empty `.beads/` and break that resolution mid-run.
+The database lives in the main checkout's `.beads/`, which is untracked on purpose (excluded in `.git/info/exclude`): every worktree resolves `bd` to the main checkout's database, and tracking `.beads/` config would give each worktree its own empty `.beads/` and break that resolution mid-run.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
 ## Beads Issue Tracker
@@ -173,11 +161,11 @@ bd prime                # Refresh Beads context
 **Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 <!-- END BEADS CODEX SETUP -->
 
-<!-- superpowers:git-authority -->
-## Git authority for super runs
+<!-- super-code:git-authority -->
+## Git authority for super-code runs
 
 This section is the explicit request that the conservative Beads default asks for before an agent
-commits. It applies only to runs launched by `.superpowers/bin/super run <entry>`; launching one authorizes git
+commits. It applies only to runs launched by `super-code run <entry>`; launching one authorizes git
 writes on the run's own refs and nothing else.
 
 Allowed, on the run's own refs only:
@@ -195,5 +183,5 @@ Never allowed, even inside a run:
 - force-updates of any ref the run did not create;
 - settings (agent, tool, approval or git configuration).
 
-Outside a run launched by `.superpowers/bin/super run`, the conservative default applies unchanged.
-<!-- /superpowers:git-authority -->
+Outside a run launched by `super-code run`, the conservative default applies unchanged.
+<!-- /super-code:git-authority -->

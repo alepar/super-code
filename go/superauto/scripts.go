@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 // Script is the contract of one helper script: its argv prefix and exit codes.

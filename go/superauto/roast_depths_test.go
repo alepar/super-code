@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 func newDepthTestEngine(t *testing.T, def *wf.Def, repo string, modelSpecs ...string) (*wf.Engine, string) {
@@ -173,7 +173,7 @@ func TestQuickModeSkipJudgingEndToEnd(t *testing.T) {
 			t.Run(string(mode), func(t *testing.T) {
 				t.Parallel()
 				repo := preflightReadyRepo(t, "main")
-				specRel := "docs/superpowers/specs/qdemo/design.md"
+				specRel := "docs/super-code/specs/qdemo/design.md"
 				if mode == ModePR {
 					testGitCmd(t, repo, "checkout", "-q", "-b", "feat/quick-pr")
 					_ = commitInWorktree(t, repo, "pkg/a.go", "package pkg\nfunc A() {}\n", "add a")
@@ -356,7 +356,7 @@ func TestQuickModeSkipJudgingEndToEnd(t *testing.T) {
 	t.Run("superauto_default_quick_code_roast_and_quick_design_roast_skip_judges_and_stepback", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newDepthTestEngine(t, def, repo)
 		slug := "sa-quick-e2e"
 
@@ -376,8 +376,8 @@ func TestQuickModeSkipJudgingEndToEnd(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
-		specRel := "docs/superpowers/specs/" + slug + "/design.md"
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
+		specRel := "docs/super-code/specs/" + slug + "/design.md"
 		visits := map[string]int{}
 		var designScoutFired, codeScoutFired bool
 		var ended bool
@@ -530,7 +530,7 @@ func TestQuickModeSkipJudgingEndToEnd(t *testing.T) {
 	t.Run("quick_mode_dedupe_failure_fallback_promotes_raw_without_panels", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		specRel := "docs/superpowers/specs/qfb/design.md"
+		specRel := "docs/super-code/specs/qfb/design.md"
 		_ = commitInWorktree(t, repo, specRel, "# Spec\n", "add spec")
 
 		def := SuperRoast()
@@ -1065,7 +1065,7 @@ func TestDesignMultiRoundStepBackAndDeltaSpecEndToEnd(t *testing.T) {
 
 		// 2. SuperAuto -> Assess (wf.Partial with Source == "DesignStepBack")
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newDepthTestEngine(t, def, repo)
 		slug := "dsb-conflict"
 		runID, err := x.Run(def, map[string]string{
@@ -1083,8 +1083,8 @@ func TestDesignMultiRoundStepBackAndDeltaSpecEndToEnd(t *testing.T) {
 		if err != nil {
 			t.Fatalf("run superauto: %v", err)
 		}
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
-		specRel := "docs/superpowers/specs/" + slug + "/design.md"
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
+		specRel := "docs/super-code/specs/" + slug + "/design.md"
 		var saScout, ended bool
 		var endOutcome wf.Outcome
 		for range 120 {
@@ -1162,7 +1162,7 @@ func TestDesignMultiRoundStepBackAndDeltaSpecEndToEnd(t *testing.T) {
 	t.Run("deep_interactive_design_gate_revise_after_two_roast_refines", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := SuperDesign()
+		def := SuperCode()
 		x, stateDir := newDepthTestEngine(t, def, repo)
 		slug := "deep-interactive"
 		runID, err := x.Run(def, map[string]string{
@@ -1170,6 +1170,7 @@ func TestDesignMultiRoundStepBackAndDeltaSpecEndToEnd(t *testing.T) {
 			"base":              "main",
 			"repo":              ".",
 			"goal":              "Add --quiet flag.",
+			"suite-command":     "true",
 			DesignModeParam:     string(DesignModeInteractive),
 			DesignRoastParam:    string(DepthDeep),
 			DesignResearchParam: string(ResearchModeOff),
@@ -1178,8 +1179,8 @@ func TestDesignMultiRoundStepBackAndDeltaSpecEndToEnd(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
-		specRel := "docs/superpowers/specs/" + slug + "/design.md"
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
+		specRel := "docs/super-code/specs/" + slug + "/design.md"
 		recDir := filepath.Join(stateDir, "runs", string(runID), "records")
 		t1 := trimTaskSpec(t, "T1", "Add quiet flag", "Implement --quiet", "cmd/flag.go")
 
@@ -1286,11 +1287,16 @@ func TestDesignMultiRoundStepBackAndDeltaSpecEndToEnd(t *testing.T) {
 					}
 					_ = commitInWorktree(t, intWT, specRel, fmt.Sprintf("# Interactive Spec v%d\n", refineVisits+1), fmt.Sprintf("v%d", refineVisits+1))
 					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: trimPlanJSON(t, specRel, fmt.Sprintf("v%d", refineVisits+1), []TaskSpec{t1})})
+				case in.State == "SpecOracle":
+					ended = true
+					endOutcome = wf.Success
+					goto doneDeepInteractive
 				default:
 					t.Fatalf("unexpected state %s", in.State)
 				}
 			}
 		}
+	doneDeepInteractive:
 
 		if !ended || endOutcome != wf.Success {
 			t.Fatalf("ended=%v outcome=%v, want true / Success", ended, endOutcome)
@@ -1319,7 +1325,7 @@ func TestCodeRoastStandardAndDeepStepBackTwoRoundCapEndToEnd(t *testing.T) {
 	runCodeRoastCase := func(t *testing.T, depth RoastDepth, failRound2StepBack bool) (visits map[string]int, fixGuidances []string, fixEfforts []string) {
 		t.Helper()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newDepthTestEngine(t, def, repo)
 		slug := "cr-" + string(depth)
 		if failRound2StepBack {
@@ -1342,8 +1348,8 @@ func TestCodeRoastStandardAndDeepStepBackTwoRoundCapEndToEnd(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
-		specRel := "docs/superpowers/specs/" + slug + "/design.md"
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
+		specRel := "docs/super-code/specs/" + slug + "/design.md"
 		visits = map[string]int{}
 		var roastCodeExploreCount int
 		var scoutFiredForRound map[int]bool = map[int]bool{}
@@ -1686,7 +1692,7 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 	t.Parallel()
 	isolate(t)
 
-	for _, entry := range []*wf.Def{Definition(), SuperCode()} {
+	for _, entry := range []*wf.Def{SuperCode()} {
 		models := wf.InspectModels(entry)
 		byLabel := map[string][]string{}
 		for _, row := range models.Labels {
@@ -1717,7 +1723,7 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 	driveCritiquePolishModels := func(t *testing.T, modelSpec string) map[string]string {
 		t.Helper()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, _ := newDepthTestEngine(t, def, repo, modelSpec)
 		slug := "lbl-route"
 
@@ -1737,8 +1743,8 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 			t.Fatalf("run(%q): %v", modelSpec, err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
-		specRel := "docs/superpowers/specs/" + slug + "/design.md"
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
+		specRel := "docs/super-code/specs/" + slug + "/design.md"
 		gotModels := map[string]string{}
 
 		for range 160 {

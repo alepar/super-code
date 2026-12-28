@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 // ---- Pure contract and dossier tests ----
@@ -36,12 +36,12 @@ func TestParseResearchModeAndCaps(t *testing.T) {
 	if off.ResearchMode != "" || off.ResearchDossierPath != "" || off.ResearchCap != 0 {
 		t.Errorf("off must leave research fields empty: %+v", off)
 	}
-	on := preflightInfo{WorktreePath: ".worktrees/super-auto/demo"}
+	on := preflightInfo{WorktreePath: ".worktrees/super-code/demo"}
 	applyResearch(&on, "hybrid", "", "", "demo")
 	if on.ResearchMode != "hybrid" || on.ResearchCap != 5 || on.SpikeCap != 2 || on.TriageItemCap != 4 || on.TriageSpikeCap != 1 {
 		t.Errorf("hybrid defaults: %+v", on)
 	}
-	if on.ResearchDossierPath != ".worktrees/super-auto/demo/docs/superpowers/specs/demo/research-dossier.md" {
+	if on.ResearchDossierPath != ".worktrees/super-code/demo/docs/super-code/specs/demo/research-dossier.md" {
 		t.Errorf("dossier path = %q", on.ResearchDossierPath)
 	}
 	if items, spikes := triageCaps(ResearchModeTriage, 5, 2); items != 5 || spikes != 2 {
@@ -191,18 +191,18 @@ func TestSpikeAllowanceTakesTopRankedSpikes(t *testing.T) {
 
 func TestAttachResearchDossierPointsWorkersNextToSpec(t *testing.T) {
 	t.Parallel()
-	sp := form.MustParse[form.RepoPath]("docs/superpowers/specs/demo/demo-design.md")
+	sp := form.MustParse[form.RepoPath]("docs/super-code/specs/demo/demo-design.md")
 	plan := DesignPlan{SpecPath: &sp, Summary: "s", Tasks: []TaskSpec{{ID: "T1", Title: "t", Goal: "g", Paths: []form.Of[form.RepoPath]{form.MustParse[form.RepoPath]("a.go")}}}}
-	spec := buildInitialTaskGraph(plan, "demo", ".worktrees/super-auto/demo", "super-auto/demo", strings.Repeat("a", 40), "go test ./...", "")
+	spec := buildInitialTaskGraph(plan, "demo", ".worktrees/super-code/demo", "super-code/demo", strings.Repeat("a", 40), "go test ./...", "")
 	attachResearchDossier(&spec, plan, false)
 	if in := spec.Nodes[0].Input.(TaskWorkerInput); in.ResearchDossier != "" {
 		t.Errorf("off run attached dossier %q", in.ResearchDossier)
 	}
 	attachResearchDossier(&spec, plan, true)
-	if in := spec.Nodes[0].Input.(TaskWorkerInput); in.ResearchDossier != "docs/superpowers/specs/demo/research-dossier.md" {
+	if in := spec.Nodes[0].Input.(TaskWorkerInput); in.ResearchDossier != "docs/super-code/specs/demo/research-dossier.md" {
 		t.Errorf("dossier = %q", in.ResearchDossier)
 	}
-	if got := researchDossierInWorktree(".worktrees/super-auto/demo-task-t1", "docs/superpowers/specs/demo/research-dossier.md"); got != ".worktrees/super-auto/demo-task-t1/docs/superpowers/specs/demo/research-dossier.md" {
+	if got := researchDossierInWorktree(".worktrees/super-code/demo-task-t1", "docs/super-code/specs/demo/research-dossier.md"); got != ".worktrees/super-code/demo-task-t1/docs/super-code/specs/demo/research-dossier.md" {
 		t.Errorf("in worktree = %q", got)
 	}
 }
@@ -221,7 +221,7 @@ type researchRun struct {
 	handlers map[string]func(in wf.Instruction) (json.RawMessage, bool)
 }
 
-const researchSpecRel = "docs/superpowers/specs/research-demo/spec.md"
+const researchSpecRel = "docs/super-code/specs/research-demo/spec.md"
 
 func newResearchRun(t *testing.T, mode string, extra map[string]string) *researchRun {
 	t.Helper()
@@ -232,7 +232,7 @@ func newResearchRun(t *testing.T, mode string, extra map[string]string) *researc
 			t.Fatal(err)
 		}
 	}
-	d := SuperDesign()
+	d := SuperCode()
 	stateDir := filepath.Join(t.TempDir(), "state")
 	runDir := func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) }
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
@@ -241,6 +241,7 @@ func newResearchRun(t *testing.T, mode string, extra map[string]string) *researc
 	params := map[string]string{
 		"slug": "research-demo", "base": "main", "repo": ".", "goal": "Add a --quiet flag.",
 		"design-mode": "autonomous", "design-roast": "standard", DesignResearchParam: mode,
+		"suite-command": "true",
 	}
 	for k, v := range extra {
 		params[k] = v
@@ -255,7 +256,7 @@ func newResearchRun(t *testing.T, mode string, extra map[string]string) *researc
 }
 
 func (r *researchRun) worktree() string {
-	return filepath.Join(r.repo, ".worktrees", "super-auto", "research-demo")
+	return filepath.Join(r.repo, ".worktrees", "super-code", "research-demo")
 }
 
 func stateKey(state string) string {
@@ -287,8 +288,17 @@ func (r *researchRun) drive() wf.Instruction {
 				}
 				continue
 			}
+			if in.Kind == wf.InstructionHumanGate {
+				if err := r.x.Answer(r.run, in.State, "coordinator"); err != nil {
+					t.Fatalf("answer %s: %v", in.State, err)
+				}
+				continue
+			}
 			if in.Kind != wf.InstructionAgent {
 				t.Fatalf("unexpected instruction kind=%v state=%s brief=%s", in.Kind, in.State, in.Brief)
+			}
+			if in.State == "SpecOracle" {
+				return wf.Instruction{Kind: wf.InstructionEnded, State: "Done", Outcome: wf.Success}
 			}
 			key := stateKey(in.State)
 			r.visits[key]++
@@ -376,7 +386,7 @@ func (r *researchRun) gitClean(dir string) bool {
 }
 
 func (r *researchRun) spikeDirs() []string {
-	m, _ := filepath.Glob(filepath.Join(r.repo, ".worktrees", "super-auto", "*-spike-*"))
+	m, _ := filepath.Glob(filepath.Join(r.repo, ".worktrees", "super-code", "*-spike-*"))
 	out, _ := exec.Command("git", "-C", r.repo, "worktree", "list", "--porcelain").Output()
 	for _, line := range strings.Split(string(out), "\n") {
 		if strings.Contains(line, "-spike-") {
@@ -693,13 +703,13 @@ func TestDesignRoastResearchInputsOnlyForResearchArms(t *testing.T) {
 // TestRoastRefutedResearchForcesDesignRefine verifies that a refuted research
 // verdict from DesignRoastResearch forces DesignRefine even when the roast
 // panel reported zero Blocking findings, passes the refuted summary into
-// DESIGN_FINDINGS, and commits research-dossier.md even when docs/superpowers
+// DESIGN_FINDINGS, and commits research-dossier.md even when docs/super-code
 // is in .gitignore.
 func TestRoastRefutedResearchForcesDesignRefine(t *testing.T) {
 	t.Parallel()
 	r := newResearchRun(t, "roast", nil)
-	// Ignore docs/superpowers in .gitignore to exercise the git add -f path.
-	if err := os.WriteFile(filepath.Join(r.repo, ".gitignore"), []byte("docs/superpowers\n"), 0o644); err != nil {
+	// Ignore docs/super-code in .gitignore to exercise the git add -f path.
+	if err := os.WriteFile(filepath.Join(r.repo, ".gitignore"), []byte("docs/super-code\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	for _, args := range [][]string{{"add", ".gitignore"}, {"commit", "-q", "-m", "ignore specs dir"}} {

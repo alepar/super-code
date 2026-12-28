@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/wf"
 )
 
 // ---- spw-ci98.7: Compiled wave-0 ContractTask skeleton ----
@@ -37,7 +37,7 @@ func TestWave2ContractTaskValidationAndSplit(t *testing.T) {
 	if err := checkDesignPlan(valid); err != nil {
 		t.Fatalf("valid ContractTaskID plan rejected: %v", err)
 	}
-	brief := renderDesignGateBrief(valid, ".worktrees/super-auto/demo", 1)
+	brief := renderDesignGateBrief(valid, ".worktrees/super-code/demo", 1)
 	if !strings.Contains(brief, "- Contract skeleton task: `T0`") {
 		t.Errorf("DesignGate brief missing contract skeleton line:\n%s", brief)
 	}
@@ -93,7 +93,7 @@ func TestWave2ContractTaskSkeletonAutoCompileRepairAndWave1FanOut(t *testing.T) 
 	testGitCmd(t, repo, "add", "go.mod")
 	testGitCmd(t, repo, "commit", "-q", "-m", "init go.mod")
 
-	def := Definition()
+	def := SuperCode()
 	x, _ := newWave1Engine(t, def, repo)
 	slug := "w2-contract"
 	// Note: BuildCommand is intentionally omitted ("") to verify ContractLand's
@@ -113,7 +113,7 @@ func TestWave2ContractTaskSkeletonAutoCompileRepairAndWave1FanOut(t *testing.T) 
 		t.Fatalf("run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 	var (
 		sawContractRebaseFix bool
 		oracleSawContract    bool
@@ -144,7 +144,7 @@ func TestWave2ContractTaskSkeletonAutoCompileRepairAndWave1FanOut(t *testing.T) 
 			case wf.InstructionAgent:
 				switch {
 				case in.State == "Design":
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitInWorktree(t, intWT, specRel, "# Contract Spec\nShared Op interface.\n", "add spec")
 					plan := map[string]any{
 						"specPath":       specRel,
@@ -322,7 +322,7 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 	t.Run("adjudicate_waive_and_fix", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "w2-oracle"
 
@@ -341,7 +341,7 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var (
 			workerVisManifest string
 			sawAdjudicate     bool
@@ -371,7 +371,7 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitInWorktree(t, intWT, specRel, "# Greeting Spec\ngreeting.txt=HELLO, farewell.txt=BYE\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,
@@ -506,7 +506,7 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 	t.Run("tamper_detected_fails_readiness", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "w2-tamper"
 
@@ -525,7 +525,7 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var ended bool
 		var endOutcome wf.Outcome
 		for range 220 {
@@ -548,7 +548,7 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitInWorktree(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,
@@ -703,7 +703,7 @@ func TestWave2FixReproVerifyAndDeclineJudgeEndToEnd(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			repo := preflightReadyRepo(t, "main")
-			def := Definition()
+			def := SuperCode()
 			x, stateDir := newWave1Engine(t, def, repo)
 			slug := "w2-" + strings.ReplaceAll(tc.name, "_", "-")
 
@@ -722,7 +722,7 @@ func TestWave2FixReproVerifyAndDeclineJudgeEndToEnd(t *testing.T) {
 				t.Fatalf("run: %v", err)
 			}
 
-			intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+			intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 			var (
 				roastVisits     int
 				sawDeclineJudge bool
@@ -749,7 +749,7 @@ func TestWave2FixReproVerifyAndDeclineJudgeEndToEnd(t *testing.T) {
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
-							specRel := "docs/superpowers/specs/" + slug + "/design.md"
+							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = commitInWorktree(t, intWT, specRel, "# Spec\nval.txt must contain 42.\n", "add spec")
 							raw, _ := json.Marshal(map[string]any{
 								"specPath": specRel,
@@ -920,7 +920,7 @@ func TestWave2NonAuthorCritiqueVerifyAndScenarioReplay(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			repo := preflightReadyRepo(t, "main")
-			def := Definition()
+			def := SuperCode()
 			x, stateDir := newWave1Engine(t, def, repo)
 			slug := "w2-crit-" + strings.ReplaceAll(name, "_", "-")
 
@@ -945,7 +945,7 @@ func TestWave2NonAuthorCritiqueVerifyAndScenarioReplay(t *testing.T) {
 				t.Fatalf("run: %v", err)
 			}
 
-			intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+			intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 			var (
 				verifyForkFrom   string
 				verifyReplayText string
@@ -973,7 +973,7 @@ func TestWave2NonAuthorCritiqueVerifyAndScenarioReplay(t *testing.T) {
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
-							specRel := "docs/superpowers/specs/" + slug + "/design.md"
+							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = commitInWorktree(t, intWT, specRel, "# App Spec\n", "add spec")
 							raw, _ := json.Marshal(map[string]any{
 								"specPath": specRel,

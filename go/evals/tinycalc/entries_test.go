@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/verify"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/verify"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/wf"
 )
 
 func entryParams(kv ...string) map[string]string {
@@ -81,22 +81,19 @@ func ended(t *testing.T, r evalRun, terminals ...string) {
 	t.Fatalf("%s ended at %s (%s), want one of %v", r.run, r.status.Terminal, r.status.Outcome, terminals)
 }
 
-// TestOfflineEntries exercises the standalone superdesign, supercode, and
-// superroast entries in the collapsed workflow on the scripted tinycalc fixture.
+// TestOfflineEntries exercises the supercode and superroast entries in the
+// collapsed workflow on the scripted tinycalc fixture.
 func TestOfflineEntries(t *testing.T) {
 	t.Parallel()
 	runs := claudeEntryRuns(t)
 
-	design := runs[superauto.EntrySuperDesign]
-	ended(t, design, "Done")
-	var dp superauto.DesignPlan
-	accepted(t, design, "Design", &dp)
-	if dp.SpecPathString() == "" || len(dp.Tasks) == 0 {
-		t.Errorf("superdesign DesignPlan missing spec or tasks: %+v", dp)
-	}
-
 	code := runs[superauto.EntrySuperCode]
 	ended(t, code, "Done")
+	var dp superauto.DesignPlan
+	accepted(t, code, "Design", &dp)
+	if dp.SpecPathString() == "" || len(dp.Tasks) == 0 {
+		t.Errorf("supercode DesignPlan missing spec or tasks: %+v", dp)
+	}
 	var doc superauto.ReportDocument
 	accepted(t, code, "Assess", &doc)
 	if !doc.Assessment.Ready || doc.Assessment.Outcome != wf.Success {

@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 type TaskWorkerMode string
@@ -234,8 +234,8 @@ func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWor
 			baseSHA = strings.TrimSpace(tip)
 		}
 		taskSlug := sanitizeTaskSlug(in.TaskID)
-		wt := path.Join(".worktrees/super-auto", in.Slug+"-task-"+taskSlug)
-		branch := "super-auto/" + in.Slug + "-task-" + taskSlug
+		wt := path.Join(".worktrees/super-code", in.Slug+"-task-"+taskSlug)
+		branch := topSkillBranchPrefix + in.Slug + "-task-" + taskSlug
 		specPath := path.Join(wt, strings.TrimPrefix(in.SpecPath, "./"))
 		return TaskPrepareOut{
 			TaskID:                in.TaskID,

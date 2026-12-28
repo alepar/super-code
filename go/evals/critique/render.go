@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/prompttmpl"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/prompttmpl"
+	"github.com/alepar/super/wf"
 )
 
 func productCritiqueSchema() prompttmpl.Schema {
@@ -143,7 +143,7 @@ func RenderPromptWithOptions(opts RenderOptions) (string, error) {
 		return "", fmt.Errorf("prompttmpl render: %w", err)
 	}
 
-	contractSchema := wf.OutputSchemaFor[superauto.ProductCritiqueOutput](superauto.Definition())
+	contractSchema := wf.OutputSchemaFor[superauto.ProductCritiqueOutput](superauto.SuperCode())
 	var out strings.Builder
 	for _, part := range res.Parts {
 		if part.Slot.Kind == 0 {

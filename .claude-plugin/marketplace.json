@@ -1,19 +1,19 @@
 {
-  "name": "superpowers-wf",
-  "description": "alepar's fork of Superpowers: adds super-design, super-roast, super-code, super-auto, and upstream-feedback on top of the core skills library",
+  "name": "super-code",
+  "description": "Autonomous software development (/super-code) and adversarial review (/super-roast), powered by the alepar/super workflow engine",
   "owner": {
-    "name": "Jesse Vincent",
-    "email": "jesse@fsck.com"
+    "name": "alepar",
+    "url": "https://github.com/alepar"
   },
   "plugins": [
     {
-      "name": "superpowers",
-      "description": "Core skills library for Claude Code: TDD, debugging, collaboration patterns, and proven techniques",
+      "name": "super-code",
+      "description": "Autonomous software development (/super-code) and adversarial review (/super-roast), powered by the alepar/super workflow engine",
       "version": "0.17.0",
       "source": "./",
       "author": {
-        "name": "Jesse Vincent",
-        "email": "jesse@fsck.com"
+        "name": "alepar",
+        "url": "https://github.com/alepar"
       }
     }
   ]

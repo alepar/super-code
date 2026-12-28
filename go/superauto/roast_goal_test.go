@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 // TestDesignRoastRendersOriginalGoalInScoutAndJudgePrompts verifies sw-wfjt on
@@ -29,8 +29,7 @@ func TestDesignRoastRendersOriginalGoalInScoutAndJudgePrompts(t *testing.T) {
 		name string
 		def  func() *wf.Def
 	}{
-		{name: "superdesign", def: SuperDesign},
-		{name: "superauto", def: Definition},
+		{name: "supercode", def: SuperCode},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -92,8 +91,8 @@ func TestDesignRoastRendersOriginalGoalInScoutAndJudgePrompts(t *testing.T) {
 							t.Errorf("Design prompt missing omit-unrequested-machinery guidance")
 						}
 						// Write and commit a spec file in the integration worktree and return a valid DesignPlan.
-						specRel := "docs/superpowers/specs/quiet-flag/spec.md"
-						intWT := filepath.Join(repo, ".worktrees", "super-auto", "quiet-flag")
+						specRel := "docs/super-code/specs/quiet-flag/spec.md"
+						intWT := filepath.Join(repo, ".worktrees", "super-code", "quiet-flag")
 						_ = commitReviewFile(t, intWT, specRel, "# Quiet Flag Spec\n\nIncludes a SHA-bound sidecar.\n", "add quiet flag spec")
 						sp, err := form.Parse[form.RepoPath](specRel)
 						if err != nil {

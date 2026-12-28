@@ -9,11 +9,11 @@ import (
 )
 
 // servedSources are the non-test Go sources of every package the client binary
-// serves definitions from: go/superauto and go/cmd/super (which registers them).
+// serves definitions from: go/superauto and go/cmd/super-code (which registers them).
 func servedSources(t *testing.T) map[string]string {
 	t.Helper()
 	out := map[string]string{}
-	for _, dir := range []string{".", filepath.Join("..", "cmd", "super")} {
+	for _, dir := range []string{".", filepath.Join("..", "cmd", "super-code")} {
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		if err != nil {
 			t.Fatal(err)
@@ -48,7 +48,7 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			counts[m[1]]++
 		}
 	}
-	want := map[string]int{"TierLight": 1, "TierStandard": 15, "TierStrong": 14}
+	want := map[string]int{"TierLight": 1, "TierStandard": 14, "TierStrong": 12}
 	total := 0
 	for k, n := range counts {
 		total += n
@@ -56,8 +56,8 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			t.Errorf("%s sites = %d, want %d", k, n, want[k])
 		}
 	}
-	if total != 30 {
-		t.Errorf("tiered sites = %d, want 30", total)
+	if total != 27 {
+		t.Errorf("tiered sites = %d, want 27", total)
 	}
 	for k := range want {
 		if counts[k] == 0 {

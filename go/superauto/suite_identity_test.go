@@ -173,7 +173,7 @@ func TestSuiteIdentityRecordsRootIsOutsideTheTree(t *testing.T) {
 	if m.Status != "pass" || !m.After.Client.Clean || m.After.ArtifactDirectory != c.records {
 		t.Fatalf("records outside the checkout: %+v", m)
 	}
-	c.write("docs/superpowers/runs/demo/run.md", "in-tree run artifact\n")
+	c.write("docs/super-code/runs/demo/run.md", "in-tree run artifact\n")
 	if code, _ := c.suite(sweepFlags, "true"); code != 0 {
 		t.Fatal(code)
 	}

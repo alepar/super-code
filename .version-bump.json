@@ -16,7 +16,10 @@
       "RELEASE-NOTES.md",
       "node_modules",
       ".git",
+      ".super-code",
       ".version-bump.json",
+      "go.mod",
+      "go.sum",
       "scripts/bump-version.sh"
     ]
   }

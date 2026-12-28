@@ -1,11 +1,11 @@
 {
-  "name": "superpowers-wf",
+  "name": "super-code",
   "interface": {
-    "displayName": "Superpowers (alepar fork)"
+    "displayName": "super-code"
   },
   "plugins": [
     {
-      "name": "superpowers",
+      "name": "super-code",
       "source": {
         "source": "url",
         "url": "./"

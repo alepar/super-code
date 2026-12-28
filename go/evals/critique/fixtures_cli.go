@@ -1,6 +1,6 @@
 package critique
 
-import "github.com/alepar/superpowers-wf/go/superauto"
+import "github.com/alepar/super-code/go/superauto"
 
 const cliGoal = `Build bin/tally, a command-line utility that computes numeric summary statistics (count, sum, min, max, mean) for a selected column in CSV or TSV files.
 

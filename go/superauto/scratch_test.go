@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 // TestEveryAgentPromptBindsScratch: every agent state of every registered
@@ -89,8 +89,8 @@ func TestWorkerScratchExcludedFromSnapshotFork(t *testing.T) {
 	testGitCmd(t, repo, "add", ".gitignore", "base.txt")
 	testGitCmd(t, repo, "commit", "-q", "-m", "base")
 
-	intTree := ".worktrees/super-auto/demo"
-	intBranch := "super-auto/demo"
+	intTree := ".worktrees/super-code/demo"
+	intBranch := "super-code/demo"
 	testGitCmd(t, repo, "worktree", "add", "-q", "-b", intBranch, filepath.Join(repo, intTree), "main")
 	baseSHA := testGitCmd(t, filepath.Join(repo, intTree), "rev-parse", "HEAD")
 
@@ -192,7 +192,7 @@ func TestWorkerScratchExcludedFromSnapshotFork(t *testing.T) {
 				t.Fatal(err)
 			}
 			// Commit a change on T1's task worktree and submit.
-			matches, err := filepath.Glob(filepath.Join(repo, ".worktrees", "super-auto", "demo-task-t1-*"))
+			matches, err := filepath.Glob(filepath.Join(repo, ".worktrees", "super-code", "demo-task-t1-*"))
 			if err != nil || len(matches) != 1 {
 				t.Fatalf("expected 1 T1 task worktree, got %v (err=%v)", matches, err)
 			}

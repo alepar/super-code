@@ -66,7 +66,7 @@ list_archive() {
   local archive_path="$1"
 
   case "$archive_path" in
-    *.tar.gz|*.tgz)
+    *.tar.gz | *.tgz)
       tar -tzf "$archive_path"
       ;;
     *.zip)
@@ -88,7 +88,7 @@ extract_archive() {
 
   mkdir -p "$destination"
   case "$archive_path" in
-    *.tar.gz|*.tgz)
+    *.tar.gz | *.tgz)
       tar -xzf "$archive_path" -C "$destination"
       ;;
     *.zip)
@@ -105,7 +105,7 @@ read_archive_file() {
   local file_path="$2"
 
   case "$archive_path" in
-    *.tar.gz|*.tgz)
+    *.tar.gz | *.tgz)
       tar -xOf "$archive_path" "$file_path"
       ;;
     *.zip)
@@ -115,6 +115,14 @@ read_archive_file() {
       unzip -p "$archive_path" "$file_path"
       ;;
   esac
+}
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    shasum -a 256 "$1" | awk '{print $1}'
+  fi
 }
 
 write_metadata_fixture() {
@@ -134,21 +142,22 @@ EOF
 echo "Codex package archive tests"
 
 metadata_source="$TEST_ROOT/metadata-source"
-archive="$TEST_ROOT/superpowers"
-tar_archive="$TEST_ROOT/superpowers.tar.gz"
+archive="$TEST_ROOT/super-code"
+default_meta_archive="$TEST_ROOT/super-code-default-meta.zip"
+tar_archive="$TEST_ROOT/super-code.tar.gz"
 extracted="$TEST_ROOT/extracted"
 tar_extracted="$TEST_ROOT/tar-extracted"
 write_metadata_fixture "$metadata_source"
-# The prior Superpowers package still contains the relocated skill.
-mkdir -p "$metadata_source/skills/super-workflow/agents"
-cat >"$metadata_source/skills/super-workflow/agents/openai.yaml" <<'EOF'
-interface:
-  display_name: "Super-workflow"
-  short_description: "Prior package metadata for the relocated skill"
-EOF
 
 source_hooks="$(python3 -c 'import json; print(json.load(open("'"$REPO_ROOT"'/.codex-plugin/plugin.json")).get("hooks"))')"
 assert_equals "$source_hooks" "./hooks/hooks-codex.json" "source Codex manifest names the Codex-only hook file"
+
+if default_meta_output="$("$SCRIPT_UNDER_TEST" --allow-dirty --output "$default_meta_archive" 2>&1)"; then
+  pass "package script works without --metadata-source using in-repo openai.yaml"
+else
+  fail "package script works without --metadata-source using in-repo openai.yaml"
+  printf '%s\n' "$default_meta_output" | sed 's/^/      /'
+fi
 
 if output="$("$SCRIPT_UNDER_TEST" --allow-dirty --metadata-source "$metadata_source" --output "$archive" 2>&1)"; then
   pass "package script exits successfully"
@@ -165,14 +174,14 @@ fi
 
 assert_contains "$output" "Archive:" "reports archive path"
 assert_contains "$output" "Format:  zip" "reports default zip format"
-zip_checksum="$(shasum -a 256 "$archive" | awk '{print $1}')"
+zip_checksum="$(sha256_of "$archive")"
 assert_contains "$output" "SHA-256: $zip_checksum" "reports the ZIP archive checksum"
 
 extract_archive "$archive" "$extracted"
 
 archive_paths="$(list_archive "$archive" | normalize_archive_paths)"
-unexpected_pattern='(^superpowers/|^\.agents/|^hooks/(hooks\.json|session-start|session-start-runblock|hooks-cursor\.json)$|package\.json$|^\.git|^\.pytest_cache|^\.ruff_cache|^scripts/|^tests/|^docs/|^evals/|^lib/|^\.claude|^\.cursor|^\.kimi|^\.opencode|^\.pi|^AGENTS\.md$|^CLAUDE\.md$|^GEMINI\.md$|^RELEASE-NOTES\.md$|^CHANGELOG\.md$)'
-assert_not_matches "$archive_paths" "$unexpected_pattern" "archive excludes source-only paths"
+unexpected_pattern='(^super-code/|^superpowers/|^\.agents/|^go/|^go\.mod$|^go\.sum$|^hooks/(hooks\.json|session-start|session-start-runblock|hooks-cursor\.json)$|package\.json$|^\.git|^\.pytest_cache|^\.ruff_cache|^scripts/|^tests/|^docs/|^evals/|^lib/|^\.claude|^\.cursor|^\.devin|^\.hermes|^\.kimi|^\.opencode|^\.pi|^AGENTS\.md$|^COORDINATOR\.md$|^CLAUDE\.md$|^GEMINI\.md$|^RELEASE-NOTES\.md$|^CHANGELOG\.md$)'
+assert_not_matches "$archive_paths" "$unexpected_pattern" "archive excludes source-only and Go module paths"
 assert_contains "$archive_paths" ".codex-plugin/plugin.json" "archive includes Codex manifest"
 codex_hook_paths="$(printf '%s\n' "$archive_paths" | grep -E '^hooks(/|$)' | tr '\n' ' ')"
 assert_equals "$codex_hook_paths" "hooks hooks/hooks-codex.json hooks/run-block.sh hooks/run-hook.cmd hooks/session-start-codex " "archive carries exactly the Codex hook files"
@@ -180,29 +189,28 @@ for hook in hooks/session-start-codex hooks/run-hook.cmd; do
   if [[ -x "$extracted/$hook" ]]; then pass "archive keeps $hook executable"; else fail "archive keeps $hook executable"; fi
 done
 assert_not_matches "$archive_paths" '^hooks/(hooks\.json|session-start|session-start-runblock|hooks-cursor\.json)$' "archive excludes the Claude Code hook files"
-assert_contains "$archive_paths" "skills/brainstorming/SKILL.md" "archive includes skills"
-assert_contains "$archive_paths" "skills/brainstorming/agents/openai.yaml" "archive includes OpenAI skill metadata"
-assert_not_matches "$archive_paths" '^skills/super-workflow(/|$)' "archive excludes the relocated authoring skill"
-assert_contains "$archive_paths" "skills/super-workflow.md" "archive includes the authoring skill pointer"
-assert_equals "$(read_archive_file "$archive" skills/super-workflow.md)" \
-  "$(git -C "$REPO_ROOT" show HEAD:skills/super-workflow.md)" "archive preserves the authoring skill pointer"
-assert_contains "$(read_archive_file "$archive" skills/brainstorming/agents/openai.yaml)" \
-  "Fixture metadata for brainstorming" "existing skill metadata comes from the prior package"
+assert_contains "$archive_paths" "skills/super-code/SKILL.md" "archive includes super-code skill"
+assert_contains "$archive_paths" "skills/super-roast/SKILL.md" "archive includes super-roast skill"
+assert_contains "$archive_paths" "skills/super-code/agents/openai.yaml" "archive includes OpenAI skill metadata for super-code"
+assert_contains "$archive_paths" "skills/super-roast/agents/openai.yaml" "archive includes OpenAI skill metadata for super-roast"
+assert_contains "$(read_archive_file "$archive" skills/super-code/agents/openai.yaml)" \
+  "Fixture metadata for super-code" "metadata-source overrides skill metadata"
 assert_contains "$archive_paths" "assets/app-icon.png" "archive includes app icon"
 assert_contains "$archive_paths" "assets/superpowers-small.svg" "archive includes composer icon"
 
 manifest_summary="$(read_archive_file "$archive" .codex-plugin/plugin.json | python3 -c 'import json,sys; data=json.load(sys.stdin); print("\t".join([data["name"], data["version"], data["skills"], str(data.get("hooks"))]))')"
 expected_version="$(python3 -c 'import json; print(json.load(open("'"$REPO_ROOT"'/.codex-plugin/plugin.json"))["version"])')"
-assert_equals "$manifest_summary" "superpowers	$expected_version	./skills/	$source_hooks" "archive manifest preserves source hooks"
+assert_equals "$manifest_summary" "super-code	$expected_version	./skills/	$source_hooks" "archive manifest preserves source hooks"
 
 skill_count="$(find "$extracted/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
 metadata_count="$(find "$extracted/skills" -path '*/agents/openai.yaml' -type f | wc -l | tr -d ' ')"
+assert_equals "$skill_count" "2" "archive ships exactly the 2 exposed skills"
 assert_equals "$metadata_count" "$skill_count" "every packaged skill has OpenAI metadata"
 
-if [[ -x "$extracted/skills/subagent-driven-development/scripts/task-brief" ]]; then
-  pass "archive preserves executable script mode"
+if [[ -x "$extracted/skills/super-code/scripts/super-code" ]]; then
+  pass "archive preserves executable launcher mode"
 else
-  fail "archive preserves executable script mode"
+  fail "archive preserves executable launcher mode"
 fi
 
 zip_times="$(python3 - "$archive" <<'PY'
@@ -222,15 +230,15 @@ else
   printf '%s\n' "$tar_output" | sed 's/^/      /'
 fi
 assert_contains "$tar_output" "Format:  tar.gz" "reports explicit tar.gz format"
-tar_checksum="$(shasum -a 256 "$tar_archive" | awk '{print $1}')"
+tar_checksum="$(sha256_of "$tar_archive")"
 assert_contains "$tar_output" "SHA-256: $tar_checksum" "reports the tar.gz archive checksum"
 
 extract_archive "$tar_archive" "$tar_extracted"
 tar_archive_paths="$(list_archive "$tar_archive" | normalize_archive_paths)"
 assert_equals "$tar_archive_paths" "$archive_paths" "zip and tar.gz archives contain the same paths"
 
-tar_task_brief_mode="$(tar -tzvf "$tar_archive" skills/subagent-driven-development/scripts/task-brief | awk '{print $1}')"
-assert_equals "$tar_task_brief_mode" "-rwxr-xr-x" "tar.gz archive preserves executable script mode"
+tar_launcher_mode="$(tar -tzvf "$tar_archive" skills/super-code/scripts/super-code | awk '{print $1}')"
+assert_equals "$tar_launcher_mode" "-rwxr-xr-x" "tar.gz archive preserves executable launcher mode"
 
 tar_metadata_times="$(python3 - "$tar_archive" <<'PY'
 import sys, tarfile
@@ -242,8 +250,8 @@ assert_equals "$tar_metadata_times" "[0]" "tar.gz archive normalizes entry times
 
 metadata_archive="$TEST_ROOT/metadata-source.tar.gz"
 metadata_zip="$TEST_ROOT/metadata-source.zip"
-archive_from_tar_source="$TEST_ROOT/superpowers-from-tar-source.zip"
-archive_from_zip_source="$TEST_ROOT/superpowers-from-zip-source.zip"
+archive_from_tar_source="$TEST_ROOT/super-code-from-tar-source.zip"
+archive_from_zip_source="$TEST_ROOT/super-code-from-zip-source.zip"
 (
   cd "$metadata_source"
   tar -czf "$metadata_archive" .
@@ -276,32 +284,18 @@ else
   fail "zip metadata source produces identical archive"
 fi
 
-incomplete_metadata="$TEST_ROOT/incomplete-metadata"
-mkdir -p "$incomplete_metadata/skills/brainstorming/agents"
-cp "$metadata_source/skills/brainstorming/agents/openai.yaml" \
-  "$incomplete_metadata/skills/brainstorming/agents/openai.yaml"
-
-set +e
-missing_output="$("$SCRIPT_UNDER_TEST" --allow-dirty --metadata-source "$incomplete_metadata" --output "$TEST_ROOT/missing.tar.gz" 2>&1)"
-missing_status=$?
-set -e
-if [[ "$missing_status" -ne 0 ]]; then
-  pass "package script rejects incomplete metadata source"
-else
-  fail "package script rejects incomplete metadata source"
-fi
-assert_contains "$missing_output" "ERROR: metadata source is incomplete" "incomplete metadata reports clear error"
-
 present_metadata="$TEST_ROOT/present-without-metadata"
 cp -R "$metadata_source" "$present_metadata"
-rm -f "$present_metadata/skills/brainstorming/agents/openai.yaml"
+rm -f "$present_metadata/skills/super-code/agents/openai.yaml"
 if present_output="$("$SCRIPT_UNDER_TEST" --allow-dirty --metadata-source "$present_metadata" --output "$TEST_ROOT/present.tar.gz" 2>&1)"; then
-  fail "packager refuses bootstrap for an existing skill missing prior metadata"
+  fail "packager refuses an existing skill directory missing prior metadata"
 else
-  pass "packager refuses bootstrap for an existing skill missing prior metadata"
+  pass "packager refuses an existing skill directory missing prior metadata"
 fi
-assert_contains "$present_output" "Missing OpenAI agent metadata for skill: brainstorming" \
+assert_contains "$present_output" "Missing OpenAI agent metadata for skill: super-code" \
   "incomplete prior metadata names the skill"
+assert_contains "$present_output" "ERROR: metadata source is incomplete" \
+  "incomplete metadata reports clear error"
 
 dirty_repo="$TEST_ROOT/dirty-repo"
 git clone -q --no-local "$REPO_ROOT" "$dirty_repo"

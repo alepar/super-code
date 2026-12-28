@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/wf"
 )
 
 // Options are the typed run options of superauto.
@@ -65,7 +65,7 @@ var Phases = []Phase{PhaseDesign, PhaseRoastDesign, PhaseCode, PhaseRoastCode, P
 // Run-record and worktree path templates.
 const (
 	RunMDPath                     = "run.md"
-	SpecDirPath                   = "docs/superpowers/specs/{slug}"
+	SpecDirPath                   = "docs/super-code/specs/{slug}"
 	SpecPath                      = SpecDirPath + "/{slug}-design.md"
 	RoastReportPath               = "roast-{mode}-{round}.md"
 	RoastReportJSONPath           = "roast-{mode}-{round}.report.json"
@@ -589,7 +589,7 @@ func Surface() RunSurface {
 }
 
 // ReviewExcludes lists globs of run artifacts and vendored trees excluded from PR review.
-var ReviewExcludes = []string{"docs/superpowers/runs/**", ".superpowers/**", "evidence/**", "vendor/**", "third_party/**"}
+var ReviewExcludes = []string{"docs/super-code/runs/**", ".super-code/**", "evidence/**", "vendor/**", "third_party/**"}
 
 func reviewPathspec() []git.Pathspec {
 	out := make([]git.Pathspec, len(ReviewExcludes))

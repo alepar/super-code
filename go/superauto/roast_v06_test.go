@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/prompttmpl"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/prompttmpl"
+	"github.com/alepar/super/wf"
 )
 
 func TestRoastTemplatesLintCleanAndHaveNoSharedBlocks(t *testing.T) {
@@ -208,20 +208,20 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		regs[reg.Def.Name()] = &reg
 	}
 	pAuto := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0"}
-	if err := regs[EntrySuperAuto].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
-		t.Fatalf("superauto ResolveRunParams: %v", err)
+	if err := regs[EntrySuperCode].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("supercode ResolveRunParams: %v", err)
 	}
 	if pAuto[ProductCritiqueParam] != string(DepthStandard) {
-		t.Errorf("superauto default product-critique = %q, want standard", pAuto[ProductCritiqueParam])
+		t.Errorf("supercode default product-critique = %q, want standard", pAuto[ProductCritiqueParam])
 	}
 	pInherit := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthDeep)}
-	if err := regs[EntrySuperAuto].ResolveRunParams(pInherit, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
-		t.Fatalf("superauto ResolveRunParams inherit: %v", err)
+	if err := regs[EntrySuperCode].ResolveRunParams(pInherit, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("supercode ResolveRunParams inherit: %v", err)
 	}
 	if pInherit[ProductCritiqueParam] != string(DepthDeep) {
-		t.Errorf("superauto inherited product-critique = %q, want deep", pInherit[ProductCritiqueParam])
+		t.Errorf("supercode inherited product-critique = %q, want deep", pInherit[ProductCritiqueParam])
 	}
-	pOverride := map[string]string{"epic": "e1", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthDeep), ProductCritiqueParam: string(DepthOff)}
+	pOverride := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthDeep), ProductCritiqueParam: string(DepthOff)}
 	if err := regs[EntrySuperCode].ResolveRunParams(pOverride, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("supercode ResolveRunParams override: %v", err)
 	}
@@ -277,8 +277,8 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 			"ROUND":         json.RawMessage(`"1"`),
 			"CRITIQUE_MODE": json.RawMessage(`"` + mode + `"`),
 			"GOAL":          json.RawMessage(`"Build a CLI"`),
-			"WORKTREE":      json.RawMessage(`".worktrees/super-auto/demo"`),
-			"BRANCH":        json.RawMessage(`"super-auto/demo"`),
+			"WORKTREE":      json.RawMessage(`".worktrees/super-code/demo"`),
+			"BRANCH":        json.RawMessage(`"super-code/demo"`),
 			"SPEC_PATH":     json.RawMessage(`"docs/spec.md"`),
 			"SUITE_COMMAND": json.RawMessage(`"go test ./..."`),
 			"MODEL_CLASS":   json.RawMessage(`"standard"`),
@@ -306,8 +306,8 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		"ROUND":                 json.RawMessage(`"1"`),
 		"CRITIQUE_MODE":         json.RawMessage(`"standard"`),
 		"GOAL":                  json.RawMessage(`"Build a CLI"`),
-		"WORKTREE":              json.RawMessage(`".worktrees/super-auto/demo"`),
-		"BRANCH":                json.RawMessage(`"super-auto/demo"`),
+		"WORKTREE":              json.RawMessage(`".worktrees/super-code/demo"`),
+		"BRANCH":                json.RawMessage(`"super-code/demo"`),
 		"SPEC_PATH":             json.RawMessage(`"docs/spec.md"`),
 		"SUITE_COMMAND":         json.RawMessage(`"go test ./..."`),
 		"CRITIQUE_PROFILES_DIR": json.RawMessage(`"skills/super-code/critique-profiles"`),
@@ -344,8 +344,8 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		"ROUND":         json.RawMessage(`"1"`),
 		"CRITIQUE_MODE": json.RawMessage(`"standard"`),
 		"GOAL":          json.RawMessage(`"Build a CLI"`),
-		"WORKTREE":      json.RawMessage(`".worktrees/super-auto/demo"`),
-		"BRANCH":        json.RawMessage(`"super-auto/demo"`),
+		"WORKTREE":      json.RawMessage(`".worktrees/super-code/demo"`),
+		"BRANCH":        json.RawMessage(`"super-code/demo"`),
 		"SPEC_PATH":     json.RawMessage(`"docs/spec.md"`),
 		"SUITE_COMMAND": json.RawMessage(`"go test ./..."`),
 		"MODEL_CLASS":   json.RawMessage(`"standard"`),
@@ -375,8 +375,8 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		"ROUND":                   json.RawMessage(`"2"`),
 		"CRITIQUE_MODE":           json.RawMessage(`"standard"`),
 		"GOAL":                    json.RawMessage(`"Build a CLI"`),
-		"WORKTREE":                json.RawMessage(`".worktrees/super-auto/demo"`),
-		"BRANCH":                  json.RawMessage(`"super-auto/demo"`),
+		"WORKTREE":                json.RawMessage(`".worktrees/super-code/demo"`),
+		"BRANCH":                  json.RawMessage(`"super-code/demo"`),
 		"SPEC_PATH":               json.RawMessage(`"docs/spec.md"`),
 		"SUITE_COMMAND":           json.RawMessage(`"go test ./..."`),
 		"PRIOR_SUMMARY":           json.RawMessage(`"Round 1 found bad exit code"`),
@@ -434,7 +434,7 @@ func TestFixTasksBundlesCohesiveComponentsAndKeepsDisjointParallel(t *testing.T)
 	})
 
 	const baseSHA = "1111111111111111111111111111111111111111"
-	spec := groupFindingsIntoFixTasks(findings, 1, "", "demo", "docs/spec.md", ".worktrees/super-auto/demo", "super-auto/demo", baseSHA, "true", "")
+	spec := groupFindingsIntoFixTasks(findings, 1, "", "demo", "docs/spec.md", ".worktrees/super-code/demo", "super-code/demo", baseSHA, "true", "")
 
 	if len(spec.Nodes) != 3 {
 		t.Fatalf("nodes = %d, want 3 (2 capped hub batches + 1 disjoint parallel component)", len(spec.Nodes))
@@ -449,10 +449,10 @@ func TestFixTasksBundlesCohesiveComponentsAndKeepsDisjointParallel(t *testing.T)
 		TaskID:            "fix-r1-1",
 		Status:            TaskWorkerCompletedStatus,
 		Head:              "2222222222222222222222222222222222222222",
-		Worktree:          ".worktrees/super-auto/demo-task-fix-r1-1",
-		Branch:            "super-auto/demo-task-fix-r1-1",
-		IntegrationTree:   ".worktrees/super-auto/demo",
-		IntegrationBranch: "super-auto/demo",
+		Worktree:          ".worktrees/super-code/demo-task-fix-r1-1",
+		Branch:            "super-code/demo-task-fix-r1-1",
+		IntegrationTree:   ".worktrees/super-code/demo",
+		IntegrationBranch: "super-code/demo",
 		SuiteCommand:      "true",
 	})
 	if err != nil {
@@ -484,7 +484,7 @@ func TestFixTasksBundlesCohesiveComponentsAndKeepsDisjointParallel(t *testing.T)
 	}
 
 	// Verify FixTasks GraphBounds.MaxDepth accommodates chained chunks up to MaxJudgeCap.
-	for _, s := range wf.Inspect(Definition()).States {
+	for _, s := range wf.Inspect(SuperCode()).States {
 		if s.Name == "FixTasks" {
 			if s.Bounds == nil || s.Bounds.MaxDepth < 2*MaxJudgeCap {
 				t.Errorf("FixTasks Bounds = %+v, want MaxDepth >= %d", s.Bounds, 2*MaxJudgeCap)

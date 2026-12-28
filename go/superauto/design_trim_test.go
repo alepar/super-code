@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 func trimPlanJSON(t *testing.T, specRel, summary string, tasks []TaskSpec) json.RawMessage {
@@ -123,7 +123,7 @@ func TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream(t *testing.T) {
 	const (
 		userGoal = "Add a --quiet flag to suppress status banners."
 		userNFR  = "Zero new runtime dependencies."
-		specRel  = "docs/superpowers/specs/trim-demo/spec.md"
+		specRel  = "docs/super-code/specs/trim-demo/spec.md"
 	)
 
 	repo := preflightReadyRepo(t, "main")
@@ -133,7 +133,7 @@ func TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	d := Definition()
+	d := SuperCode()
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
@@ -155,7 +155,7 @@ func TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream(t *testing.T) {
 		t.Fatalf("start run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees", "super-auto", "trim-demo")
+	intWT := filepath.Join(repo, ".worktrees", "super-code", "trim-demo")
 	specAbs := filepath.Join(intWT, specRel)
 	t1 := trimTaskSpec(t, "T1", "Add quiet flag", "Implement --quiet flag", "cmd/flag.go")
 	t2 := trimTaskSpec(t, "T2", "Add telemetry cache", "Build unused telemetry cache", "cmd/cache.go", "T1")
@@ -284,7 +284,7 @@ done:
 	if !strings.Contains(string(origData), "Telemetry Cache") {
 		t.Fatalf("original spec should remain untouched:\n%s", string(origData))
 	}
-	versionedAbs := filepath.Join(intWT, "docs/superpowers/specs/trim-demo/spec-trim-1.md")
+	versionedAbs := filepath.Join(intWT, "docs/super-code/specs/trim-demo/spec-trim-1.md")
 	specData, err := os.ReadFile(versionedAbs)
 	if err != nil {
 		t.Fatalf("read versioned trimmed spec: %v", err)
@@ -292,7 +292,7 @@ done:
 	if strings.Contains(string(specData), "Telemetry Cache") {
 		t.Fatalf("trimmed spec still contains removed mechanism:\n%s", string(specData))
 	}
-	if committed := testGitCmd(t, intWT, "show", "HEAD:docs/superpowers/specs/trim-demo/spec-trim-1.md"); committed != strings.TrimSpace(string(specData)) {
+	if committed := testGitCmd(t, intWT, "show", "HEAD:docs/super-code/specs/trim-demo/spec-trim-1.md"); committed != strings.TrimSpace(string(specData)) {
 		t.Fatalf("versioned trimmed spec not committed on HEAD:\ngot:\n%s\nwant:\n%s", committed, string(specData))
 	}
 }
@@ -305,7 +305,7 @@ func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 	t.Parallel()
 	isolate(t)
 
-	const specRel = "docs/superpowers/specs/unavail-demo/spec.md"
+	const specRel = "docs/super-code/specs/unavail-demo/spec.md"
 	repo := preflightReadyRepo(t, "main")
 	reg := wf.NewAdapters()
 	for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
@@ -313,7 +313,7 @@ func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	d := SuperDesign()
+	d := SuperCode()
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
@@ -323,12 +323,13 @@ func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
 	})
 	runID, err := x.Run(d, map[string]string{
-		"slug":         "unavail-demo",
-		"base":         "main",
-		"repo":         ".",
-		"goal":         "Add --quiet flag.",
-		"design-mode":  "interactive",
-		"design-roast": "off",
+		"slug":          "unavail-demo",
+		"base":          "main",
+		"repo":          ".",
+		"goal":          "Add --quiet flag.",
+		"design-mode":   "interactive",
+		"design-roast":  "off",
+		"suite-command": "true",
 	}, Options{Autonomous: false})
 	if err != nil {
 		t.Fatalf("start run: %v", err)
@@ -399,6 +400,8 @@ func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 				if _, err := x.(*wf.Engine).FailedAs(runID, in.Name, "reviewer unavailable", wf.FailBlocked); err != nil {
 					t.Fatalf("fail DesignTrim %d: %v", trimVisits, err)
 				}
+			case "SpecOracle":
+				goto done
 			default:
 				t.Fatalf("unexpected agent state %s", in.State)
 			}
@@ -424,7 +427,7 @@ done:
 // roast=standard clean, and roast=standard blocking->refine.
 func TestDesignTrimCountsAcrossRoastAndRefineConfigs(t *testing.T) {
 	t.Parallel()
-	const specRel = "docs/superpowers/specs/counts-demo/spec.md"
+	const specRel = "docs/super-code/specs/counts-demo/spec.md"
 
 	for _, tc := range []struct {
 		name        string
@@ -449,7 +452,7 @@ func TestDesignTrimCountsAcrossRoastAndRefineConfigs(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			d := SuperDesign()
+			d := SuperCode()
 			stateDir := filepath.Join(t.TempDir(), "state")
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{d},
@@ -459,12 +462,13 @@ func TestDesignTrimCountsAcrossRoastAndRefineConfigs(t *testing.T) {
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
 			})
 			runID, err := x.Run(d, map[string]string{
-				"slug":         "counts-demo",
-				"base":         "main",
-				"repo":         ".",
-				"goal":         "Add --quiet flag.",
-				"design-mode":  "autonomous",
-				"design-roast": tc.roast,
+				"slug":          "counts-demo",
+				"base":          "main",
+				"repo":          ".",
+				"goal":          "Add --quiet flag.",
+				"design-mode":   "autonomous",
+				"design-roast":  tc.roast,
+				"suite-command": "true",
 			}, Options{Autonomous: true})
 			if err != nil {
 				t.Fatalf("start: %v", err)
@@ -591,6 +595,8 @@ func TestDesignTrimCountsAcrossRoastAndRefineConfigs(t *testing.T) {
 						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
 							t.Fatalf("submit report: err=%v refusal=%v", err, sub.Refusal)
 						}
+					case in.State == "SpecOracle":
+						goto done
 					default:
 						t.Fatalf("unexpected agent state %s", in.State)
 					}
@@ -633,7 +639,7 @@ func TestDesignTrimPartialSpecEditNotPromotedOnFailure(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			def := Definition()
+			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
 				Assets:    skillsRootDir(t),
@@ -656,8 +662,8 @@ func TestDesignTrimPartialSpecEditNotPromotedOnFailure(t *testing.T) {
 				t.Fatalf("run: %v", err)
 			}
 
-			intWT := filepath.Join(repo, ".worktrees/super-auto/trim-fail-"+tc.name)
-			specRel := "docs/superpowers/specs/trim-fail-" + tc.name + "/design.md"
+			intWT := filepath.Join(repo, ".worktrees/super-code/trim-fail-"+tc.name)
+			specRel := "docs/super-code/specs/trim-fail-" + tc.name + "/design.md"
 			specAbs := filepath.Join(intWT, specRel)
 			origSpec := "# Spec\n\n## Flag\nAdd --quiet.\n\n## Extra\nStill in original DAG.\n"
 			t1 := trimTaskSpec(t, "T1", "Add quiet flag", "Implement --quiet flag", "cmd/flag.go")
@@ -801,7 +807,7 @@ func TestDesignTrimRejectsRemovalWithoutStagedSpec(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			def := Definition()
+			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
 				Assets:    skillsRootDir(t),
@@ -825,8 +831,8 @@ func TestDesignTrimRejectsRemovalWithoutStagedSpec(t *testing.T) {
 				t.Fatalf("run: %v", err)
 			}
 
-			intWT := filepath.Join(repo, ".worktrees/super-auto/"+slug)
-			specRel := "docs/superpowers/specs/" + slug + "/design.md"
+			intWT := filepath.Join(repo, ".worktrees/super-code/"+slug)
+			specRel := "docs/super-code/specs/" + slug + "/design.md"
 			specAbs := filepath.Join(intWT, specRel)
 			origSpec := "# Spec\n\n## Flag\nAdd --quiet.\n\n## Extra\nOriginal.\n"
 			t1 := trimTaskSpec(t, "T1", "Add quiet flag", "Implement --quiet flag", "cmd/flag.go")
@@ -936,7 +942,7 @@ func TestDesignTrimRejectsMismatchedSpecPath(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	def := Definition()
+	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
 		Assets:    skillsRootDir(t),
@@ -960,9 +966,9 @@ func TestDesignTrimRejectsMismatchedSpecPath(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto/"+slug)
-	specRel := "docs/superpowers/specs/" + slug + "/design.md"
-	otherRel := "docs/superpowers/specs/" + slug + "/other.md"
+	intWT := filepath.Join(repo, ".worktrees/super-code/"+slug)
+	specRel := "docs/super-code/specs/" + slug + "/design.md"
+	otherRel := "docs/super-code/specs/" + slug + "/other.md"
 	specAbs := filepath.Join(intWT, specRel)
 	origSpec := "# Spec\n\n## Flag\nAdd --quiet.\n"
 	t1 := trimTaskSpec(t, "T1", "Add quiet flag", "Implement --quiet flag", "cmd/flag.go")
@@ -1074,7 +1080,7 @@ func TestDesignTrimPromoteCommitFailureKeepsOriginalPair(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	def := Definition()
+	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
 		Assets:    skillsRootDir(t),
@@ -1098,9 +1104,9 @@ func TestDesignTrimPromoteCommitFailureKeepsOriginalPair(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto/"+slug)
-	specRel := "docs/superpowers/specs/" + slug + "/design.md"
-	versionedRel := "docs/superpowers/specs/" + slug + "/design-trim-1.md"
+	intWT := filepath.Join(repo, ".worktrees/super-code/"+slug)
+	specRel := "docs/super-code/specs/" + slug + "/design.md"
+	versionedRel := "docs/super-code/specs/" + slug + "/design-trim-1.md"
 	specAbs := filepath.Join(intWT, specRel)
 	versionedAbs := filepath.Join(intWT, versionedRel)
 	origSpec := "# Spec\n\n## Flag\nAdd --quiet.\n\n## Extra\nStill in original DAG.\n"
@@ -1249,8 +1255,8 @@ func TestDesignTrimPromoteCollisionAndIdempotentRetry(t *testing.T) {
 	isolate(t)
 
 	const (
-		specRel      = "docs/superpowers/specs/collision/design.md"
-		versionedRel = "docs/superpowers/specs/collision/design-trim-1.md"
+		specRel      = "docs/super-code/specs/collision/design.md"
+		versionedRel = "docs/super-code/specs/collision/design-trim-1.md"
 		origSpec     = "# Spec\n\n## Flag\nAdd --quiet.\n\n## Extra\nOriginal.\n"
 		trimSpec     = "# Spec\n\n## Flag\nAdd --quiet.\n"
 	)

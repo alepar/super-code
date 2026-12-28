@@ -18,10 +18,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
-	"github.com/alepar/superpowers-wf/go/internal/testroot"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/evalenv"
+	"github.com/alepar/super-code/go/internal/testroot"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/wf"
 )
 
 func buildSkillsDir() string {
@@ -175,7 +175,7 @@ func probeExits(t *testing.T, root string) (problems []string, probes int) {
 func checkRoot(t *testing.T, root string, execProbes bool) []string {
 	t.Helper()
 	var out []string
-	v := wf.Inspect(superauto.Definition())
+	v := wf.Inspect(superauto.SuperCode())
 	assets := referencedAssetFiles(v)
 	if len(assets) == 0 {
 		out = append(out, "referencedAssetFiles returned empty")
@@ -426,7 +426,7 @@ type runFile struct {
 	artifact string
 }
 
-var pathRE = regexp.MustCompile(`(?:\{records\}|docs/superpowers/specs/\{slug\})/[A-Za-z0-9_./{}%#:*-]*[A-Za-z0-9_}*]`)
+var pathRE = regexp.MustCompile(`(?:\{records\}|docs/super-code/specs/\{slug\})/[A-Za-z0-9_./{}%#:*-]*[A-Za-z0-9_}*]`)
 
 func neededPaths(v wf.DefView) map[string][]string {
 	out := map[string][]string{}
@@ -521,7 +521,7 @@ func writes(s wf.StateView, r runFile) bool {
 
 const (
 	runDir = "{records}/"
-	top    = "superauto/"
+	top    = "supercode/"
 )
 
 var runFiles = []runFile{
@@ -550,18 +550,18 @@ var runFiles = []runFile{
 	{path: runDir + "{mdPath}", producer: top + "super-roast/RoastFinalize", via: "effect", evidence: "{mdPath}"},
 	{path: runDir + superauto.ResearchDossierJSONPath, producer: top + "DossierCompile", via: "effect", evidence: superauto.ResearchDossierJSONPath},
 	{path: runDir + superauto.ResearchDossierMDPath, producer: top + "DossierCompile", via: "effect", evidence: superauto.ResearchDossierMDPath},
-	{path: "docs/superpowers/specs/{slug}/research-dossier.md", producer: top + "DossierCompile", via: "effect", evidence: "research-dossier.md"},
+	{path: "docs/super-code/specs/{slug}/research-dossier.md", producer: top + "DossierCompile", via: "effect", evidence: "research-dossier.md"},
 	{path: runDir + "research/spikes/{itemId}.log", producer: top + "research-spike/SpikeWorker", via: "agent", evidence: "SPIKE_LOG_PATH"},
 }
 
 func TestRunFilesHaveProducers(t *testing.T) {
-	if p := fileProducerProblems(wf.Inspect(superauto.Definition()), runFiles); len(p) > 0 {
+	if p := fileProducerProblems(wf.Inspect(superauto.SuperCode()), runFiles); len(p) > 0 {
 		t.Error(report(p))
 	}
 }
 
 func TestContractFailsOnUnproducedFile(t *testing.T) {
-	view := wf.Inspect(superauto.Definition())
+	view := wf.Inspect(superauto.SuperCode())
 	if n := len(neededPaths(view)); n == 0 {
 		t.Fatal("neededPaths returned 0 paths")
 	}

@@ -1,6 +1,6 @@
 package critique
 
-import "github.com/alepar/superpowers-wf/go/superauto"
+import "github.com/alepar/super-code/go/superauto"
 
 const tuiGoal = `Build bin/taskbox, a terminal task list utility written with the Python 3 standard library and backed by a JSON task store.
 

@@ -82,14 +82,14 @@ echo "  Running opencode with project-test request..."
 run_opencode output "$TEST_HOME/test-project" "Call the skill tool with name \"project-test\". Then print the PROJECT_SKILL_MARKER_67890 marker."
 assert_contains "$output" "PROJECT_SKILL_MARKER_67890" "native skill tool loaded project-test skill content"
 
-# Test 3: Test bundled superpowers skill loading
+# Test 3: Test bundled super-code skill loading
 echo ""
-echo "Test 3: Testing native skill tool with a superpowers skill..."
-echo "  Running opencode with brainstorming skill..."
+echo "Test 3: Testing native skill tool with a bundled super-roast skill..."
+echo "  Running opencode with super-roast skill..."
 
-run_opencode output "$TEST_HOME/test-project" "Call the skill tool with name \"brainstorming\". Then tell me the loaded skill title."
-assert_contains "$output" '"name":"brainstorming"' "native skill tool loaded bundled brainstorming skill"
-assert_contains "$output" "Brainstorming Ideas Into Designs" "brainstorming skill content was returned"
+run_opencode output "$TEST_HOME/test-project" "Call the skill tool with name \"super-roast\". Then tell me the loaded skill title."
+assert_contains "$output" '"name":"super-roast"' "native skill tool loaded bundled super-roast skill"
+assert_contains "$output" "super-roast" "super-roast skill content was returned"
 
 echo ""
 echo "=== All native skill tool tests passed ==="

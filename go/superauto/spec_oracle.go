@@ -11,9 +11,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 const (

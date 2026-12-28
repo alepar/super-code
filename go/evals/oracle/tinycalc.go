@@ -9,12 +9,12 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/verify"
+	"github.com/alepar/super-code/go/evals/verify"
+	"github.com/alepar/super/wf"
 )
 
 // runWorktree is the run's integration worktree, relative to Env.Dir.
-const runWorktree = ".worktrees/super-auto/tinycalc"
+const runWorktree = ".worktrees/super-code/tinycalc"
 
 // TinyCalc returns the scripted answers of the tinycalc eval for the collapsed
 // 13-stage workflow: Design builds 3 coarse tasks (T1=Add, T2=Sub, T3=Mul after T1),
@@ -394,7 +394,7 @@ func (a tinycalc) design(in wf.Instruction, env Env) (json.RawMessage, error) {
 	} else {
 		ws = under(env.Dir, ws)
 	}
-	specRel := "docs/superpowers/specs/tinycalc/tinycalc-design.md"
+	specRel := "docs/super-code/specs/tinycalc/tinycalc-design.md"
 	goal := in.Inputs["GOAL"]
 	if goal == "" {
 		goal = "Add Add, Sub, and Mul to tinycalc."

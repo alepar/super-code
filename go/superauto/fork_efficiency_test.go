@@ -7,16 +7,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/prompttmpl"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/prompttmpl"
+	"github.com/alepar/super/wf"
 )
 
 func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 	t.Parallel()
 
-	def := Definition()
+	def := SuperCode()
 	if errs := def.Lint(); len(errs) > 0 {
-		t.Fatalf("Definition().Lint() errors: %v", errs)
+		t.Fatalf("SuperCode().Lint() errors: %v", errs)
 	}
 
 	forkFromByPath := map[string]string{}
@@ -155,7 +155,7 @@ func TestForkedTemplatesOmitRedundantContextWhenForkedAndKeepFullFallback(t *tes
 		"super-roast/scout-prompt.tmpl.md",
 		"super-roast/judge-seat-common.tmpl.md",
 		"super-roast/judge-seat-prompts.tmpl.md",
-		"super-design/research-prompt.tmpl.md",
+		"super-code/research-prompt.tmpl.md",
 	} {
 		raw, err := os.ReadFile(filepath.Join(root, rel))
 		if err != nil {

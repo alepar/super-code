@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 func baseGreenFacts() ReadinessFacts {
@@ -13,9 +13,9 @@ func baseGreenFacts() ReadinessFacts {
 		Slug:             "demo",
 		Goal:             "ship demo",
 		Summary:          "added demo feature",
-		Branch:           "super-auto/demo",
+		Branch:           "super-code/demo",
 		BaseBranch:       "main",
-		Worktree:         ".worktrees/super-auto/demo",
+		Worktree:         ".worktrees/super-code/demo",
 		TipSHA:           "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		RecordsDir:       "/tmp/run/records",
 		SuiteGreen:       true,

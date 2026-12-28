@@ -17,7 +17,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // maxInlineOutput bounds an output written into the inventory; larger outputs
@@ -419,7 +419,7 @@ func TestEdgeInventoryRegenerateRequiresJournalSources(t *testing.T) {
 	}
 	enc := json.NewEncoder(f)
 	for _, r := range []wf.JournalRecord{
-		{Seq: 1, Kind: wf.JournalRunStarted, Data: json.RawMessage(`{"Def":"superauto"}`)},
+		{Seq: 1, Kind: wf.JournalRunStarted, Data: json.RawMessage(`{"Def":"supercode"}`)},
 		{Seq: 2, Kind: wf.JournalAccepted, Data: json.RawMessage(`{"Plan":{"Steps":[{"From":"Preflight","To":"Workspace","Label":"no bead-id provided"}]}}`)},
 		{Seq: 3, Kind: wf.JournalTransition, State: "Preflight", Data: json.RawMessage(`{"To":"Workspace"}`)},
 	} {
@@ -499,7 +499,7 @@ func TestEdgeInventoryRegenerateRequiresJournalSources(t *testing.T) {
 				t.Fatal(err)
 			}
 			const original = "original inventory\n"
-			inventory := filepath.Join(inventoryDir, EntrySuperAuto+".json")
+			inventory := filepath.Join(inventoryDir, EntrySuperCode+".json")
 			if err := os.WriteFile(inventory, []byte(original), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -589,7 +589,7 @@ func TestEdgeInventoryRegenerate(t *testing.T) {
 		name := filepath.Base(path)
 		// A fixture of selected records has no run_started; every such
 		// fixture today is cut from a superauto run.
-		inv := byDef[EntrySuperAuto]
+		inv := byDef[EntrySuperCode]
 		if recs[0].Kind == wf.JournalRunStarted {
 			var d struct{ Def string }
 			_ = json.Unmarshal(recs[0].Data, &d)
@@ -856,10 +856,8 @@ func checkerBudget(name string) (runs, steps int) {
 	switch name {
 	case EntrySuperRoast:
 		return 16, 32
-	case EntrySuperAuto:
+	case EntrySuperCode:
 		return 8, 16
-	case EntrySuperDesign:
-		return 16, 16
 	}
 	return 64, 128
 }
@@ -870,7 +868,7 @@ func checkerBudget(name string) (runs, steps int) {
 // guards keeps its default options.
 func checkerVariants(name string) map[string]any {
 	switch name {
-	case EntrySuperAuto, EntrySuperDesign:
+	case EntrySuperCode:
 		return map[string]any{
 			"autonomous":        DefaultOptions(),
 			"attended-one-shot": Options{PlanOneShot: true},

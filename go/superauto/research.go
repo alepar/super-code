@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 // Auto-research prototypes (design-research param). The shared foundation:
@@ -133,7 +133,7 @@ func applyResearch(pf *preflightInfo, modeRaw, capRaw, spikeRaw, slug string) {
 }
 
 func researchDossierRel(slug string) string {
-	return path.Join("docs/superpowers/specs", slug, researchDossierFile)
+	return path.Join("docs/super-code/specs", slug, researchDossierFile)
 }
 
 // triageCaps are the item and spike caps of the pre-design gate.
@@ -611,7 +611,7 @@ func prepResearchWorker(in ResearchWorkerInput) researchWorkerPrep {
 // spikeWorktreePath is the detached spike worktree inside the repository's
 // writable .worktrees/ root. It never creates a branch.
 func spikeWorktreePath(slug, itemID string) string {
-	return path.Join(".worktrees/super-auto", slug+"-spike-"+strings.ToLower(itemID))
+	return path.Join(".worktrees/super-code", slug+"-spike-"+strings.ToLower(itemID))
 }
 
 // failedFinding is the inconclusive finding a dead or blocked worker yields.
@@ -685,7 +685,7 @@ func researchWorkerPrompt(state, section string, prep wf.State, extra ...wf.Inpu
 		wf.OptionalInput(wf.Untrusted("SCOPE_PATHS", wf.OutField(prep, "scopePaths"))),
 		wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(prep, "goal"))),
 	}
-	return tieredPromptTemplate(state, SkillPrompt("super-design/research-prompt.tmpl.md"), append(inputs, extra...)...).Section(section)
+	return tieredPromptTemplate(state, SkillPrompt("super-code/research-prompt.tmpl.md"), append(inputs, extra...)...).Section(section)
 }
 
 func researchFindingIDCheck(prep func(wf.Ctx) (researchWorkerPrep, bool), logObs *wf.Observation[shell.Result]) wf.Check[ResearchFinding] {
@@ -839,14 +839,14 @@ func commitDossierEffects(stage string) []wf.Effect {
 	return []wf.Effect{
 		shell.Effect(
 			wf.KeyWith("research-dossier-spec-"+stage, wf.Template("{slug}"), wf.Template("{run}"), wf.Template("{count}")),
-			shell.RunWith("bash", "-c", atomicWriteRecordScript, "research-dossier-spec", wf.PathText("{integrationWorktree}/docs/superpowers/specs/{slug}/"+researchDossierFile)).WithStdinTemplate(wf.Template("{dossierMd}")),
+			shell.RunWith("bash", "-c", atomicWriteRecordScript, "research-dossier-spec", wf.PathText("{integrationWorktree}/docs/super-code/specs/{slug}/"+researchDossierFile)).WithStdinTemplate(wf.Template("{dossierMd}")),
 		),
 		shell.Effect(
 			wf.KeyWith("research-dossier-commit-"+stage, wf.Template("{slug}"), wf.Template("{run}"), wf.Template("{count}")),
 			shell.RunWith(
 				"bash", "-c", commitDossierScript, "research-dossier-commit",
 				wf.PathText("{integrationWorktree}"),
-				wf.Template("docs/superpowers/specs/{slug}/"+researchDossierFile),
+				wf.Template("docs/super-code/specs/{slug}/"+researchDossierFile),
 			),
 		),
 	}
@@ -992,7 +992,7 @@ func addResearchTriage[PF any](d *wf.Def, preflight *wf.Compute[PF, preflightInf
 	triage.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "ResearchTriage"),
-			SkillPrompt("super-design/research-prompt.tmpl.md"),
+			SkillPrompt("super-code/research-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),

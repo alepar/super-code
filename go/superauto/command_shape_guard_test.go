@@ -17,15 +17,10 @@ import (
 )
 
 // commandShapeDirs are the skill directories whose files the binary's runs
-// hand to agents or that a unit reaches from them: the driver skills,
-// brainstorming (RootBrainstorm invokes it, even
-// autonomously) and the skills brainstorming calls on, using-git-worktrees and
-// finishing-a-development-branch. No run prompt points a unit at the other
-// plugin skills, which serve interactive sessions.
+// hand to agents or that a unit reaches from them.
 var commandShapeDirs = []string{
-	"skills/super-auto", "skills/super-code", "skills/super-design",
+	"skills/super-code",
 	"skills/super-roast",
-	"skills/brainstorming", "skills/using-git-worktrees", "skills/finishing-a-development-branch",
 }
 
 // commandShapeExempt are files in those directories that no run hands to an
@@ -132,7 +127,7 @@ func TestCommandShapeGuardPlanted(t *testing.T) {
 			"```\nbash -c 'make test'\n```\n\n" +
 			"Text.\n\n    sleep 30\n",
 		// Allowed: single-quoted jq variables, placeholders, prose and an exempt file.
-		"skills/super-design/ok-prompt.md": "Run `jq -r --arg id '<id>' 'select(.id == $id)' \"[FILE]\"`; do not loop.\n" +
+		"skills/super-roast/ok-prompt.md": "Run `jq -r --arg id '<id>' 'select(.id == $id)' \"[FILE]\"`; do not loop.\n" +
 			"Check with `kill -0 <pid>`, then wait for the notification. Costs $5 while it runs.\n\n" +
 			"- a list item\n    continued; do not sleep 5 minutes here\n",
 		"skills/super-code/MAINTENANCE.md": "`for i in $(seq 3); do sleep 1; done`\n",

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // knownUnsound is the soundness findings (wf LintSound, converge plan A) the
@@ -41,7 +41,7 @@ func soundFindings(defs ...*wf.Def) map[string]string {
 // measure.
 func TestSoundnessLint(t *testing.T) {
 	t.Parallel()
-	found := soundFindings(Definition(), SuperDesign(), SuperCode(), SuperRoast())
+	found := soundFindings(SuperCode(), SuperRoast())
 	var sites []string
 	for s := range found {
 		sites = append(sites, s)
@@ -69,7 +69,7 @@ func TestNoUnrepairedTrackerWrites(t *testing.T) {
 			walkDefs(c, fn)
 		}
 	}
-	for _, d := range []*wf.Def{Definition(), SuperDesign(), SuperCode(), SuperRoast()} {
+	for _, d := range []*wf.Def{SuperCode(), SuperRoast()} {
 		walkDefs(wf.Inspect(d), func(v wf.DefView) {
 			for _, s := range v.States {
 				for _, e := range s.Edges {

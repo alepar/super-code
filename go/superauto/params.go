@@ -7,12 +7,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/wf"
 )
 
 const (
-	DefaultPluginRepo = "alepar/superpowers-wf"
+	DefaultPluginRepo = "alepar/super-code"
 	DefaultTools      = "subagents"
 	BeadIDParam       = "bead-id"
 	EpicParam         = "epic"
@@ -128,11 +128,11 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	if !ok {
 		bc = BuildCheckout{}
 	}
-	auto := append(commonParams("goal", []wf.ParamSpec{
+	code := append(commonParams("goal", []wf.ParamSpec{
 		goalParam, suiteParam, buildParam, beadIDParam, epicOptSpec, nfrParam, measurementExecutableSpec(),
 	}, deriveBase),
 		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
-		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the Superpowers fork the skill version is checked against"},
+		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the super-code repository the skill version is checked against"},
 		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
 		judgeCapParamSpec,
 		parallelParamSpec,
@@ -145,32 +145,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		baselineSuiteParamSpec,
 		minSeverityParamSpec,
 	)
-	auto = append(auto, researchParamSpecs()...)
-	code := commonParams("epic", []wf.ParamSpec{
-		{Name: EpicParam, Required: true, Value: "<id>", Source: "the external epic or task ID to execute"},
-		beadIDParam, suiteParam, buildParam, nfrParam, measurementExecutableSpec(),
-		{Name: "goal", Value: "<text>", Source: `"Execute epic <epic>"`,
-			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params[EpicParam], nil }},
-		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
-		judgeCapParamSpec,
-		parallelParamSpec,
-		depthShorthandParamSpec,
-		codeRoastParamSpec,
-		productCritiqueParamSpec,
-		specOracleParamSpec,
-		baselineSuiteParamSpec,
-		minSeverityParamSpec,
-	}, deriveBase)
-	design := commonParams("goal", []wf.ParamSpec{
-		goalParam, beadIDParam, epicOptSpec, nfrParam, measurementExecutableSpec(),
-		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
-		judgeCapParamSpec,
-		depthShorthandParamSpec,
-		designRoastParamSpec,
-		designModeParamSpec,
-		minSeverityParamSpec,
-	}, deriveBase)
-	design = append(design, researchParamSpecs()...)
+	code = append(code, researchParamSpecs()...)
 	roast := commonParams("target", []wf.ParamSpec{
 		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr)"},
@@ -183,9 +158,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), designModePreflight(), baselineSuitePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), baselineSuitePreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), designRoastPreflight(), designModePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), designModePreflight(), baselineSuitePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
 	}
 	for i := range registrations {

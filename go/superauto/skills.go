@@ -7,9 +7,10 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // SkillPrompt names a definition-owned prompt, resolved by the engine.
@@ -26,8 +27,8 @@ func inRecords(p string) string { return wf.PathTemplate("{records}/" + p) }
 
 func effectRecordPath(p string) wf.Text { return wf.PathText("{records}/" + p) }
 
-// BuildCheckout is the asset root (installed `.superpowers/assets` beside the
-// binary, or the fork checkout this binary was compiled from).
+// BuildCheckout is the asset root (`SUPER_CODE_ASSETS`, installed `.super-code/assets`
+// beside the binary, or the checkout this binary was compiled from).
 type BuildCheckout struct {
 	Dir       string
 	SkillsDir string
@@ -42,6 +43,11 @@ var buildCheckout = sync.OnceValues(func() (BuildCheckout, bool) {
 func Build() (BuildCheckout, bool) { return buildCheckout() }
 
 func resolveCheckout(exePath, callerFile string) (BuildCheckout, bool) {
+	if env := strings.TrimSpace(os.Getenv("SUPER_CODE_ASSETS")); env != "" {
+		if bc, ok := locateEnvAssets(env); ok {
+			return bc, true
+		}
+	}
 	if exePath != "" {
 		if bc, ok := locateExecutableAssets(exePath); ok {
 			return bc, true
@@ -53,6 +59,21 @@ func resolveCheckout(exePath, callerFile string) (BuildCheckout, bool) {
 		}
 	}
 	return locateCheckout(callerFile)
+}
+
+func locateEnvAssets(raw string) (BuildCheckout, bool) {
+	abs, err := filepath.Abs(raw)
+	if err != nil {
+		return BuildCheckout{}, false
+	}
+	dir := filepath.Clean(abs)
+	if bc, ok := validateCheckoutDir(dir); ok {
+		return bc, true
+	}
+	if filepath.Base(dir) == "skills" {
+		return validateCheckoutDir(filepath.Dir(dir))
+	}
+	return BuildCheckout{}, false
 }
 
 func locateExecutableAssets(exePath string) (BuildCheckout, bool) {
@@ -73,7 +94,7 @@ func locateCheckout(file string) (BuildCheckout, bool) {
 
 func validateCheckoutDir(dir string) (BuildCheckout, bool) {
 	skills := filepath.Join(dir, "skills")
-	for _, rel := range []string{filepath.Join("super-code", "scripts"), "super-design"} {
+	for _, rel := range []string{filepath.Join("super-code", "scripts"), "super-roast"} {
 		if fi, err := os.Stat(filepath.Join(skills, rel)); err != nil || !fi.IsDir() {
 			return BuildCheckout{}, false
 		}

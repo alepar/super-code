@@ -23,7 +23,7 @@ import (
 const Env = "WORKFLOW_REAL_SKILLS_ROOT"
 
 // AllowMissingEnv is the one opt-out of the eval tiers' missing-tool failure, the
-// variable tinycalc's offline_test.go and cmd/super/main_test.go honour.
+// variable tinycalc's offline_test.go and cmd/super-code/main_test.go honour.
 const AllowMissingEnv = "SUPER_SMOKE_ALLOW_MISSING_TOOLS"
 
 // RequireTools fails t when any tool is not on PATH (a runner missing it would

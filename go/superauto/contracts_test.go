@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 type stubCase struct {
@@ -213,16 +213,7 @@ func fill(v reflect.Value, n *int) {
 	}
 	// A form value is made only by its parser: fill it from a sample the
 	// grammar accepts.
-	if u, ok := v.Addr().Interface().(encoding.TextUnmarshaler); ok && strings.HasPrefix(v.Type().PkgPath(), "github.com/alepar/super-workflow/docs/proposals/go-api/form") {
-		for _, sample := range []string{"r1.1", "F1", "0123456789ab"} {
-			if u.UnmarshalText([]byte(sample)) == nil {
-				return
-			}
-		}
-	}
-	// A form value is made only by its parser: fill it from a sample the
-	// grammar accepts.
-	if u, ok := v.Addr().Interface().(encoding.TextUnmarshaler); ok && strings.HasPrefix(v.Type().PkgPath(), "github.com/alepar/super-workflow/docs/proposals/go-api/form") {
+	if u, ok := v.Addr().Interface().(encoding.TextUnmarshaler); ok && strings.HasPrefix(v.Type().PkgPath(), "github.com/alepar/super/form") {
 		for _, sample := range []string{"r1.1", "F1", "0123456789ab"} {
 			if u.UnmarshalText([]byte(sample)) == nil {
 				return
@@ -282,7 +273,7 @@ func TestEveryWireTypeRoundTripsWithTags(t *testing.T) {
 			walk(c)
 		}
 	}
-	walk(wf.Inspect(Definition()))
+	walk(wf.Inspect(SuperCode()))
 	for _, ty := range []reflect.Type{
 		reflect.TypeFor[RoastInput](), reflect.TypeFor[FinishInput](),
 		reflect.TypeFor[TaskWorkerInput](), reflect.TypeFor[LandTaskInput](),
@@ -349,8 +340,8 @@ func TestWireNamesOfDataFlowFields(t *testing.T) {
 
 func TestScriptsUseEngineAssets(t *testing.T) {
 	t.Parallel()
-	if slices.Contains(wf.Inspect(Definition()).Params, "skillsRoot") {
-		t.Errorf("asset root leaked into params %v", wf.Inspect(Definition()).Params)
+	if slices.Contains(wf.Inspect(SuperCode()).Params, "skillsRoot") {
+		t.Errorf("asset root leaked into params %v", wf.Inspect(SuperCode()).Params)
 	}
 	for _, s := range ScriptContracts() {
 		if len(s.Argv) < 2 || !strings.HasPrefix(s.Argv[1], "{assets}/") {
@@ -371,7 +362,7 @@ func TestRunSurfaceDeclared(t *testing.T) {
 	if !slices.Contains(s.Terminals, s.Success) {
 		t.Errorf("Success %q is not a terminal", s.Success)
 	}
-	v := wf.Inspect(Definition())
+	v := wf.Inspect(SuperCode())
 	var designState *wf.StateView
 	for i := range v.States {
 		if v.States[i].Name == s.EpicState {
@@ -387,14 +378,14 @@ func TestRunSurfaceDeclared(t *testing.T) {
 	if f, ok := reflect.TypeFor[FinishResult]().FieldByName("Outcome"); !ok || f.Tag.Get("json") != s.KeptField {
 		t.Errorf("KeptField %q is not FinishResult.Outcome's tag", s.KeptField)
 	}
-	if !slices.Contains(v.Params, s.BranchParam) || s.BranchPrefix != "super-auto/" {
+	if !slices.Contains(v.Params, s.BranchParam) || s.BranchPrefix != "super-code/" {
 		t.Errorf("branch = %q + param %q; params %v", s.BranchPrefix, s.BranchParam, v.Params)
 	}
 }
 
 func TestReviewExcludesRenderings(t *testing.T) {
 	t.Parallel()
-	want := []string{"docs/superpowers/runs/**", ".superpowers/**", "evidence/**", "vendor/**", "third_party/**"}
+	want := []string{"docs/super-code/runs/**", ".super-code/**", "evidence/**", "vendor/**", "third_party/**"}
 	if !slices.Equal(ReviewExcludes, want) {
 		t.Fatalf("ReviewExcludes = %v, want %v", ReviewExcludes, want)
 	}
@@ -413,14 +404,14 @@ func TestReviewExcludesRenderings(t *testing.T) {
 func TestReviewExcluded(t *testing.T) {
 	t.Parallel()
 	for p, want := range map[string]bool{
-		"docs/superpowers/runs/x/run.md": true,
-		".superpowers/state/a.json":      true,
-		"evidence/spw-1/log.txt":         true,
-		"./evidence/a":                   true,
-		"go/superauto/contracts.go":      false,
-		"docs/superpowers/plans/p.md":    false,
-		"evidence-tools/main.go":         false,
-		"src/evidence/a.go":              false,
+		"docs/super-code/runs/x/run.md": true,
+		".super-code/state/a.json":      true,
+		"evidence/spw-1/log.txt":        true,
+		"./evidence/a":                  true,
+		"go/superauto/contracts.go":     false,
+		"docs/super-code/plans/p.md":    false,
+		"evidence-tools/main.go":        false,
+		"src/evidence/a.go":             false,
 	} {
 		if got := ReviewExcluded(p); got != want {
 			t.Errorf("ReviewExcluded(%q) = %v, want %v", p, got, want)
@@ -443,7 +434,7 @@ func TestReviewPathspecDropsRunArtifactsInGitDiff(t *testing.T) {
 		}
 		return string(out)
 	}
-	files := []string{"docs/superpowers/runs/s/run.md", "evidence/e/log.txt", ".superpowers/state/x.json", "go/code.go"}
+	files := []string{"docs/super-code/runs/s/run.md", "evidence/e/log.txt", ".super-code/state/x.json", "go/code.go"}
 	git("init", "-q")
 	git("commit", "-q", "--allow-empty", "-m", "base")
 	for _, f := range files {
@@ -469,17 +460,17 @@ func TestReviewPathspecDropsRunArtifactsInGitDiff(t *testing.T) {
 
 func TestSpecPathIsOutsideTheRunRecords(t *testing.T) {
 	t.Parallel()
-	if SpecPath != "docs/superpowers/specs/{slug}/{slug}-design.md" {
+	if SpecPath != "docs/super-code/specs/{slug}/{slug}-design.md" {
 		t.Fatalf("SpecPath = %q", SpecPath)
 	}
-	const ws, wt, records = "/ws", ".worktrees/super-auto/demo", "/state/superauto/runs/demo-1/records"
+	const ws, wt, records = "/ws", ".worktrees/super-code/demo", "/state/supercode/runs/demo-1/records"
 	// The static contract is a typed integration-worktree path. Its relative
 	// worktree root resolves beneath the workspace at runtime.
 	if got, want := inWorktree(SpecPath), wf.PathTemplate("{integrationWorktree}/"+SpecPath); got != want {
 		t.Fatalf("spec template = %q, want %q", got, want)
 	}
 	spec := filepath.Join(ws, wt, strings.ReplaceAll(SpecPath, "{slug}", "demo"))
-	if want := "/ws/.worktrees/super-auto/demo/docs/superpowers/specs/demo/demo-design.md"; spec != want {
+	if want := "/ws/.worktrees/super-code/demo/docs/super-code/specs/demo/demo-design.md"; spec != want {
 		t.Errorf("the spec resolves to %q, want %q", spec, want)
 	}
 	if rel, err := filepath.Rel(records, spec); err != nil || !strings.HasPrefix(rel, "..") {

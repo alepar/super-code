@@ -1,42 +1,53 @@
 #!/usr/bin/env bash
-# Measure the four fork entries with the linked engine's mutation driver.
+# Measure the workflow entries with the linked engine's mutation driver.
 # Results are evidence, not a kill-rate threshold: survivors need triage and
 # inconclusive cases remain inconclusive. Driver failures still fail the suite.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-# The driver mutates an engine checkout, so this needs one ($SUPER_WORKFLOW_ENGINE, the
-# engine module directory), not the go.mod pin. The driver overlays engine files at
-# go/.engine/..., so the fork builds against the engine through that link: a throwaway
-# go/go.work uses ./.engine. It is a file, not an exported GOWORK, which would reach the
-# fixture-module builds the fork's tests run. A developer's own go/go.work is never replaced.
-[ -n "${SUPER_WORKFLOW_ENGINE:-}" ] && [ -f "$SUPER_WORKFLOW_ENGINE/go.mod" ] || {
-  echo "checker-mutation: set SUPER_WORKFLOW_ENGINE to an engine checkout's docs/proposals/go-api" >&2
+# The driver mutates an engine checkout, so this needs one ($SUPER_ENGINE, or legacy
+# $SUPER_WORKFLOW_ENGINE, pointing at the engine module directory), not the go.mod pin.
+# The driver overlays engine files at .engine/..., so super-code builds against the
+# engine through that link: a throwaway root go.work uses ./.engine. It is a file, not
+# an exported GOWORK, which would reach fixture-module builds in tests. A developer's
+# own go.work is never replaced.
+engine_src="${SUPER_ENGINE:-${SUPER_WORKFLOW_ENGINE:-}}"
+[ -n "$engine_src" ] && [ -f "$engine_src/go.mod" ] || {
+  echo "checker-mutation: set SUPER_ENGINE (or SUPER_WORKFLOW_ENGINE) to an engine checkout's Go module directory" >&2
   exit 2
 }
-ln -sfn "$SUPER_WORKFLOW_ENGINE" "$repo/go/.engine"
-engine=$(cd "$repo/go/.engine" && pwd -P)
-root=$(cd "$engine/../../.." && pwd)
-driver=
-for d in "$root/scripts/checker-mutation" "$root/private/scripts/checker-mutation"; do
-  if [ -f "$d/campaign.py" ] && [ -f "$d/summarize.py" ]; then driver=$d; break; fi
-done
-if [ -z "$driver" ]; then
-  echo "checker-mutation: engine checkout $root has no mutation driver" >&2
-  exit 2
-fi
-work="$repo/go/go.work"
+work="$repo/go.work"
 if [ -e "$work" ]; then
   echo "checker-mutation: $work exists; move it aside (the campaign writes its own)" >&2
   exit 2
 fi
+ln -sfn "$engine_src" "$repo/.engine"
+engine=$(cd "$repo/.engine" && pwd -P)
+driver=
+roots=("$engine")
+if [ -d "$engine/../../.." ]; then
+  roots+=("$(cd "$engine/../../.." && pwd)")
+fi
+for r in "${roots[@]}"; do
+  for d in "$r/scripts/checker-mutation" "$r/private/scripts/checker-mutation"; do
+    if [ -f "$d/campaign.py" ] && [ -f "$d/summarize.py" ]; then
+      driver=$d
+      break 2
+    fi
+  done
+done
+if [ -z "$driver" ]; then
+  rm -f "$repo/.engine"
+  echo "checker-mutation: engine checkout $engine has no mutation driver" >&2
+  exit 2
+fi
 unset GOWORK
 printf 'go 1.26\n\nuse (\n\t.\n\t./.engine\n)\n' >"$work"
-trap 'rm -f "$work" "$work.sum"' EXIT
+trap 'rm -f "$work" "$work.sum" "$repo/.engine"' EXIT
 
 mkdir -p "$repo/evidence"
 out=$(mktemp -d "$repo/evidence/checker-mutation.XXXXXX")
 echo "checker-mutation: evidence $out"
-python3 "$driver/campaign.py" --engine "$engine" --fork "$repo/go" --out "$out" --only '^super'
+python3 "$driver/campaign.py" --engine "$engine" --fork "$repo" --out "$out" --only '^super'
 python3 "$driver/summarize.py" --input "$out" --out "$out/report"
 echo "checker-mutation: report $out/report/report.md"

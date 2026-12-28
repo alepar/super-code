@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 const (
@@ -721,7 +721,7 @@ emit(dict(
 
 const specExploreBundlePy = `import fnmatch, json, os, subprocess, sys
 
-EXCLUDES = ["docs/superpowers/runs/**", ".superpowers/**", "evidence/**", "vendor/**", "third_party/**"]
+EXCLUDES = ["docs/super-code/runs/**", ".super-code/**", "evidence/**", "vendor/**", "third_party/**"]
 
 def emit(d):
     sys.stdout.write(json.dumps(d))

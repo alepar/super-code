@@ -3,7 +3,7 @@ package superauto
 import (
 	"slices"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
+	"github.com/alepar/super/form"
 )
 
 // A finding's paths are the repository files it is about, typed where its

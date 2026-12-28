@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
-	"github.com/alepar/superpowers-wf/go/evals/verify"
-	"github.com/alepar/superpowers-wf/go/internal/testroot"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/evalenv"
+	"github.com/alepar/super-code/go/evals/verify"
+	"github.com/alepar/super-code/go/internal/testroot"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/bd"
+	"github.com/alepar/super/wf"
 )
 
 var surface = superauto.RunSurface{

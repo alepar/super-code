@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest/hostile"
+	"github.com/alepar/super/sink"
+	"github.com/alepar/super/wftest/hostile"
 )
 
 // hostileSpans is the content of each inline code span (CommonMark backtick

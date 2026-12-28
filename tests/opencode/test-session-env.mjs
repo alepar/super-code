@@ -24,7 +24,7 @@ const client = {
 };
 
 const mod = await import(pathToFileURL(pluginPath).href);
-const plugin = await mod.SuperpowersPlugin({ client, directory: '.' });
+const plugin = await mod.SuperCodePlugin({ client, directory: '.' });
 const hook = plugin['shell.env'];
 if (typeof hook !== 'function') throw new Error('plugin has no shell.env hook');
 

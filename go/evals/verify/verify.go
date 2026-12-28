@@ -27,8 +27,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/wf"
 )
 
 // Check names: stable identifiers of the failures Verify reports.

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // preflightReadyRepo is the one place a scripted entry test gets a repo that

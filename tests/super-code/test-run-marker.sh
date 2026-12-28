@@ -41,7 +41,7 @@ rm_run() {
   code=$?
   set -e
 }
-store() { echo "$XDG/superpowers/active-runs"; }
+store() { echo "$XDG/super-code/active-runs"; }
 reg() { # reg <env> <extra args...> : register super-auto in $W
   local e="$1"; shift
   rm_run "$e" -- register --skill super-auto --worktree "$W" --run-md "$R" --ledger "$W/ledger.md" --epic ep --run-tag rt-1 "$@"
@@ -95,7 +95,7 @@ mk home
 XDG=""
 mkdir -p "$T/home"
 reg "CLAUDE_CODE_SESSION_ID=h1"
-[ -f "$T/home/.local/state/superpowers/active-runs/h1" ] && pass "store under HOME/.local/state" || fail "store under HOME/.local/state"
+[ -f "$T/home/.local/state/super-code/active-runs/h1" ] && pass "store under HOME/.local/state" || fail "store under HOME/.local/state"
 
 echo "run-marker: liveness"
 mk live
@@ -184,9 +184,9 @@ reg "CLAUDE_CODE_SESSION_ID=s1"
 assert_eq "$code" 0 "exits 0"
 assert_has "$out" "run-marker: info: wrote fallback for s1 — primary store unavailable" "reports fallback without an owned absolute path"
 assert_lacks "$(printf '%s' "$out" | tr 'A-Z' 'a-z')" "warn" "fallback line is not a warning"
-assert_has "$(cat "$W/.superpowers/.gitignore")" "run-marker-*" ".gitignore lists run-marker-*"
+assert_has "$(cat "$W/.super-code/.gitignore")" "run-marker-*" ".gitignore lists run-marker-*"
 rm_run -- get s1 --cwd "$W/a/b"
-assert_eq "$(printf '%s\n' "$out" | head -1)" "key: $W/.superpowers/run-marker-s1" "walk-up finds the fallback"
+assert_eq "$(printf '%s\n' "$out" | head -1)" "key: $W/.super-code/run-marker-s1" "walk-up finds the fallback"
 assert_has "$out" "session: s1" "fallback fields printed"
 mkdir -p "$W/.worktrees/t"
 rm_run -- get s1 --cwd "$W/.worktrees/t"
@@ -199,13 +199,13 @@ rm_run -- get other --cwd "$W/a/b"
 assert_eq "$code" 1 "another session's fallback is not returned"
 # two sessions, one worktree
 reg "CLAUDE_CODE_SESSION_ID=s2"
-[ -f "$W/.superpowers/run-marker-s1" ] && [ -f "$W/.superpowers/run-marker-s2" ] && pass "two distinct fallback files" || fail "two distinct fallback files"
+[ -f "$W/.super-code/run-marker-s1" ] && [ -f "$W/.super-code/run-marker-s2" ] && pass "two distinct fallback files" || fail "two distinct fallback files"
 rm_run -- get s1 --cwd "$W/a"
-assert_eq "$(printf '%s\n' "$out" | head -1)" "key: $W/.superpowers/run-marker-s1" "s1 gets its own"
+assert_eq "$(printf '%s\n' "$out" | head -1)" "key: $W/.super-code/run-marker-s1" "s1 gets its own"
 rm_run -- get s2 --cwd "$W/a"
-assert_eq "$(printf '%s\n' "$out" | head -1)" "key: $W/.superpowers/run-marker-s2" "s2 gets its own"
-[ "$(grep -c 'run-marker-\*' "$W/.superpowers/.gitignore")" = 1 ] && pass ".gitignore entry not duplicated" || fail ".gitignore entry not duplicated"
-grep -qxF '.gitignore' "$W/.superpowers/.gitignore" && pass ".gitignore lists itself" || fail ".gitignore lists itself"
+assert_eq "$(printf '%s\n' "$out" | head -1)" "key: $W/.super-code/run-marker-s2" "s2 gets its own"
+[ "$(grep -c 'run-marker-\*' "$W/.super-code/.gitignore")" = 1 ] && pass ".gitignore entry not duplicated" || fail ".gitignore entry not duplicated"
+grep -qxF '.gitignore' "$W/.super-code/.gitignore" && pass ".gitignore lists itself" || fail ".gitignore lists itself"
 
 echo "run-marker: fallback leaves the worktree clean"
 mk gi
@@ -220,14 +220,14 @@ assert_has "$out" "run-marker: info: wrote fallback for g1" "fallback path ran"
 assert_eq "$(git -C "$W" status --porcelain --untracked-files=all)" "" "fallback register leaves no untracked file"
 reg "CLAUDE_CODE_SESSION_ID=g2"
 assert_eq "$(git -C "$W" status --porcelain --untracked-files=all)" "" "second session leaves no untracked file"
-assert_eq "$(grep -cxF '.gitignore' "$W/.superpowers/.gitignore")" 1 ".gitignore line appears once"
-assert_eq "$(grep -cxF 'run-marker-*' "$W/.superpowers/.gitignore")" 1 "run-marker-* line appears once"
-rm -rf "$W/.superpowers"; mkdir -p "$W/.superpowers"
-printf 'run-marker-*\n' > "$W/.superpowers/.gitignore"
+assert_eq "$(grep -cxF '.gitignore' "$W/.super-code/.gitignore")" 1 ".gitignore line appears once"
+assert_eq "$(grep -cxF 'run-marker-*' "$W/.super-code/.gitignore")" 1 "run-marker-* line appears once"
+rm -rf "$W/.super-code"; mkdir -p "$W/.super-code"
+printf 'run-marker-*\n' > "$W/.super-code/.gitignore"
 reg "CLAUDE_CODE_SESSION_ID=g1"
 assert_eq "$(git -C "$W" status --porcelain --untracked-files=all)" "" "upgraded old .gitignore leaves no untracked file"
-assert_eq "$(grep -cxF '.gitignore' "$W/.superpowers/.gitignore")" 1 "upgrade adds the .gitignore line once"
-assert_eq "$(grep -cxF 'run-marker-*' "$W/.superpowers/.gitignore")" 1 "upgrade keeps run-marker-* once"
+assert_eq "$(grep -cxF '.gitignore' "$W/.super-code/.gitignore")" 1 "upgrade adds the .gitignore line once"
+assert_eq "$(grep -cxF 'run-marker-*' "$W/.super-code/.gitignore")" 1 "upgrade keeps run-marker-* once"
 
 echo "run-marker: get --own-only"
 mk own
@@ -243,7 +243,7 @@ printf 'x' > "$T/afile2"
 XDG="$T/afile2"
 reg "CLAUDE_CODE_SESSION_ID=s1"
 rm_run -- get s1 --cwd "$W/a/b" --own-only
-assert_eq "$(printf '%s\n' "$out" | head -1)" "key: $W/.superpowers/run-marker-s1" "--own-only keeps the own fallback marker"
+assert_eq "$(printf '%s\n' "$out" | head -1)" "key: $W/.super-code/run-marker-s1" "--own-only keeps the own fallback marker"
 rm_run -- get other --cwd "$W/a/b" --own-only
 assert_eq "$code" 1 "--own-only: another session's fallback is not returned"
 
@@ -283,8 +283,8 @@ printf 'x' > "$T/afile2"
 XDG="$T/afile2"
 reg "CLAUDE_CODE_SESSION_ID=k2"
 rm_run "CLAUDE_CODE_SESSION_ID=k2" -- register --skill super-auto --worktree "$W"
-assert_eq "$(grep '^epic:' "$W/.superpowers/run-marker-k2")" "epic: ep" "fallback refresh keeps epic"
-assert_has "$(cat "$W/.superpowers/run-marker-k2")" "ledger: $W/ledger.md" "fallback refresh keeps ledger"
+assert_eq "$(grep '^epic:' "$W/.super-code/run-marker-k2")" "epic: ep" "fallback refresh keeps epic"
+assert_has "$(cat "$W/.super-code/run-marker-k2")" "ledger: $W/ledger.md" "fallback refresh keeps ledger"
 
 echo "run-marker: usage"
 mk usage
@@ -300,14 +300,14 @@ echo "run-marker: clear"
 mk clr
 reg "CLAUDE_CODE_SESSION_ID=s1"
 rm_run "CLAUDE_CODE_SESSION_ID=s2" -- register --skill super-code --worktree "$W" --ledger "$W/ledger.md" --epic ep
-mkdir -p "$W/.superpowers"
-printf 'session: s1\n' > "$W/.superpowers/run-marker-s1"
-printf 'session: s2\n' > "$W/.superpowers/run-marker-s2"
+mkdir -p "$W/.super-code"
+printf 'session: s1\n' > "$W/.super-code/run-marker-s1"
+printf 'session: s2\n' > "$W/.super-code/run-marker-s2"
 rm_run "CLAUDE_CODE_SESSION_ID=s1" -- clear
 assert_eq "$code" 0 "clear exits 0"
 assert_eq "$out" "run-marker: cleared s1" "prints cleared"
-[ ! -e "$(store)/s1" ] && [ ! -e "$W/.superpowers/run-marker-s1" ] && pass "caller's store and fallback markers removed" || fail "caller's store and fallback markers removed"
-[ -e "$(store)/s2" ] && [ -e "$W/.superpowers/run-marker-s2" ] && pass "other session's markers survive" || fail "other session's markers survive"
+[ ! -e "$(store)/s1" ] && [ ! -e "$W/.super-code/run-marker-s1" ] && pass "caller's store and fallback markers removed" || fail "caller's store and fallback markers removed"
+[ -e "$(store)/s2" ] && [ -e "$W/.super-code/run-marker-s2" ] && pass "other session's markers survive" || fail "other session's markers survive"
 rm_run -- clear
 assert_eq "$out" "run-marker: no session id — skipped" "clear without id skips"
 

@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // GitWritableCheck is the git-writable preflight check: the run's repo must
@@ -70,11 +70,11 @@ func probeGitWritable(workspace string) (err error) {
 		common = filepath.Join(workspace, common)
 	}
 
-	obj, err := probeGit(workspace, "superpowers git-writable probe\n", "hash-object", "-w", "--stdin")
+	obj, err := probeGit(workspace, "super-code git-writable probe\n", "hash-object", "-w", "--stdin")
 	if err != nil {
 		return err
 	}
-	ref := fmt.Sprintf("refs/superpowers/probe-%d-%d-%d", os.Getpid(), time.Now().UnixNano(), probeSeq.Add(1))
+	ref := fmt.Sprintf("refs/super-code/probe-%d-%d-%d", os.Getpid(), time.Now().UnixNano(), probeSeq.Add(1))
 	if _, err := probeGit(workspace, "", "update-ref", ref, obj); err != nil {
 		return err
 	}
@@ -136,8 +136,8 @@ func probeWorktreesDir(dir string) error {
 // Extend by: a new carrying file is a rule in GitAuthorityFiles, nothing here.
 func GitAuthorityCheck() wf.PreflightCheck {
 	return wf.PreflightCheck{Name: "git-authority", Run: func(c wf.PreflightContext) *wf.Refusal {
-		install := ".superpowers/bin/super install --into " + c.Workspace
-		commit := "commit the .superpowers/bin/super install output"
+		install := ".super-code/bin/super-code install --into " + c.Workspace
+		commit := "commit the .super-code/bin/super-code install output"
 		base := c.Params["base"]
 		if base == "" {
 			base = "HEAD"

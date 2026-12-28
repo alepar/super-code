@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The fork's one test runner. Owns the ordered suite list: new suites are added
+# The repository's one test runner. Owns the ordered suite list: new suites are added
 # to SUITES here, and docs (AGENTS.md, COORDINATOR.md) never list suites.
 #
 # Runs every suite and reports them in order: the go suite (the long pole) starts at
@@ -43,8 +43,8 @@ SUITES=(
   'go|bash go/scripts/test'
   'test-gate.sh|bash tests/test-suite/test-gate.sh'
   'test-inventory.sh|bash tests/test-suite/test-inventory.sh'
+  'test-super-code-launcher.sh|bash tests/super-code/test-super-code-launcher.sh'
   'grep-q-pipes.mjs|node tests/super-code/grep-q-pipes.mjs'
-  'test-codex-policy-refusal.sh|bash tests/super-code/test-codex-policy-refusal.sh'
   'test-setup-cleanup.sh|bash tests/super-code/test-setup-cleanup.sh'
   'test-stop-run-processes-inventory.sh|bash tests/super-code/test-stop-run-processes-inventory.sh'
   'test-bash-invocation.sh|bash tests/skill-scripts/test-bash-invocation.sh'
@@ -52,20 +52,15 @@ SUITES=(
   'test-run-marker.sh|bash tests/super-code/test-run-marker.sh'
   'test-context-preflight.sh|bash tests/super-code/test-context-preflight.sh'
   'test-assembled-size.sh|bash tests/super-code/test-assembled-size.sh'
-  'test-session-start.sh|bash tests/hooks/test-session-start.sh'
   'test-run-block.sh|bash tests/hooks/test-run-block.sh'
   'test-reinject-smoke.sh|bash tests/hooks/test-reinject-smoke.sh'
   'test-package-codex-plugin.sh|bash tests/codex/test-package-codex-plugin.sh'
   'test-sync-to-codex-plugin.sh|bash tests/codex-plugin-sync/test-sync-to-codex-plugin.sh'
-  'test-prompt-text-hermes-brief.sh|bash tests/skill-scripts/test-prompt-text-hermes-brief.sh'
   'kimi/run-tests.sh|bash tests/kimi/run-tests.sh'
   'test-devin-plugin.sh|bash tests/devin/test-devin-plugin.sh'
   'test-lint-shell.sh|bash tests/shell-lint/test-lint-shell.sh'
-  'test-find-polluter.sh|bash tests/systematic-debugging/test-find-polluter.sh'
   'test-pi-extension.mjs|node --test tests/pi/test-pi-extension.mjs'
   'antigravity/run-tests.sh|bash tests/antigravity/run-tests.sh'
-  'test-sdd-workspace.sh|bash tests/claude-code/test-sdd-workspace.sh'
-  'test-worktree-path-policy.sh|bash tests/claude-code/test-worktree-path-policy.sh'
 )
 
 # pattern|reason: test files no SUITES command names. A pattern is a bash glob over the path
@@ -75,16 +70,9 @@ EXCLUDED=(
   'tests/kimi/test-plugin-manifest.sh|run by tests/kimi/run-tests.sh'
   'tests/antigravity/test-*.sh|run by tests/antigravity/run-tests.sh (its test-*.sh glob)'
   'tests/antigravity/install-eval-home.sh|helper of test-install-eval-home.sh'
-  'tests/claude-code/analyze-token-usage.py|helper of test-subagent-driven-development-integration.sh, which drives the claude CLI'
-  'tests/claude-code/run-skill-tests.sh|drives the claude CLI (a live harness), not offline'
-  'tests/claude-code/test-helpers.sh|helper of the claude CLI tests'
-  'tests/claude-code/test-subagent-driven-development*.sh|drives the claude CLI (a live harness), not offline'
-  'tests/claude-code/test-worktree-native-preference.sh|drives the claude CLI (a live harness), not offline'
-  'tests/explicit-skill-requests/*|drives the claude CLI and a model, not offline'
   'tests/opencode/*|drives the opencode CLI, not offline'
   'tests/hermes/*|needs pytest, which the reference host does not have'
   'tests/version-bump/*|needs yq, which the reference host does not have'
-  'tests/writing-skills/*|needs graphviz (dot), which the reference host does not have'
   'tests/super-design/*-eval/*/repo/*|eval fixture repository: data an eval reads, not a test'
   'tests/super-design/*-eval/*/landed/*|eval fixture repository: data an eval reads, not a test'
   'tests/super-design/key-abstractions-eval/fixture/*|eval fixture repository: data an eval reads, not a test'
@@ -96,13 +84,14 @@ if [ "${TEST_SUITE_CHECKER_MUTATION:-0}" = 1 ]; then
 fi
 
 # Probes: exit 0 when the host precondition holds.
-have_shasum() { command -v shasum >/dev/null 2>&1; }
+have_sha256() { command -v sha256sum >/dev/null 2>&1 || command -v shasum >/dev/null 2>&1; }
+have_zip() { command -v zip >/dev/null 2>&1; }
 have_unzip() { command -v unzip >/dev/null 2>&1; }
-have_codex_pkg_tools() { have_unzip && have_shasum; }
+have_codex_pkg_tools() { have_zip && have_unzip && have_sha256; }
 
 # name|probe|reason: the suite cannot run on a host where the probe fails.
 NEEDS=(
-  'test-package-codex-plugin.sh|have_codex_pkg_tools|needs unzip and shasum, which are not installed'
+  'test-package-codex-plugin.sh|have_codex_pkg_tools|needs zip, unzip and sha256sum/shasum, which are not installed'
 )
 
 # name|probe|check: a check the suite fails by exact `[FAIL]` name while the probe fails.

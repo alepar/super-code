@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
+	"github.com/alepar/super-code/go/evals/tinycalc"
 )
 
 func TestIdeaNamesThreeBeads(t *testing.T) {

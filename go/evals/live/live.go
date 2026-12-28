@@ -1,11 +1,11 @@
 // Package live is the live tier of the tinycalc eval: prepare a fresh repo and
-// start a super-auto run for a coordinator session to drive, then verify the
+// start a supercode run for a coordinator session to drive, then verify the
 // finished run.
 //
 // Owns: the environment of the run (evalenv, also handed to the scripts through
 // the state dir's env sidecar, which also pins bd to the eval repo's tracker), building the throwaway repo (fixture, git, bd tracker, local origin),
-// starting the run through the ./super binary (cmd/super, the default
-// superauto entry, its params derived) with the downgraded model map, filling the coordinator
+// starting the run through the ./super-code binary (go/cmd/super-code, the default
+// supercode entry, its params derived) with the downgraded model map, filling the coordinator
 // prompt, the kill-and-resume scenario and the finish-menu check on top of
 // verify.Verify.
 // Does not: drive the run (the coordinator does, per COORDINATOR.md, through
@@ -28,12 +28,12 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
-	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
-	"github.com/alepar/superpowers-wf/go/evals/verify"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/evalenv"
+	"github.com/alepar/super-code/go/evals/tinycalc"
+	"github.com/alepar/super-code/go/evals/verify"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/sink"
+	"github.com/alepar/super/wf"
 )
 
 // ModelMap downgrades the whole run one step: opus to sonnet, fable to sonnet
@@ -64,7 +64,7 @@ type PrepareOptions struct {
 	Dir        string // the repo directory; "" makes a fresh temp one
 	StateDir   string // the journal directory; "" means DefaultStateDir(Dir)
 	SkillsRoot string // absolute path of the skills root the run reads
-	Bin        string // the ./super binary (cmd/super) the run is started and driven with; required
+	Bin        string // the ./super-code binary (go/cmd/super-code) the run is started and driven with; required
 }
 
 // Prepared is a started run waiting for a coordinator.
@@ -92,7 +92,7 @@ func Options() superauto.Options { return superauto.DefaultOptions() }
 
 // Params are the run params the eval passes; ./super run derives the rest
 // (runTag, repo, base main, tools, the plugin and upstream params). The slug
-// is pinned so the run worktree is .worktrees/super-auto/tinycalc, which the
+// is pinned so the run worktree is .worktrees/super-code/tinycalc, which the
 // oracle and the verifier read.
 func Params() map[string]string {
 	return map[string]string{
@@ -163,7 +163,7 @@ func Prepare(o PrepareOptions) (Prepared, error) {
 		return p, err
 	}
 	if o.Bin == "" {
-		return p, errors.New("the ./super binary is required: build cmd/super and pass its path")
+		return p, errors.New("the ./super-code binary is required: build go/cmd/super-code and pass its path")
 	}
 	bin, err := filepath.Abs(o.Bin)
 	if err != nil {

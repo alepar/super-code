@@ -1,6 +1,6 @@
 # Evals
 
-One contrived project, `tinycalc`, checks that the runnable `superauto` definition
+One contrived project, `tinycalc`, checks that the runnable `supercode` definition
 carries an idea through to code, end to end. Its pieces:
 
 - `tinycalc/`: the fixture repository template, the prescriptive idea text and the
@@ -12,7 +12,7 @@ carries an idea through to code, end to end. Its pieces:
   check by name.
 - `testdata/skills/`: a stub skills root whose scripts honour the exit-code contract of
   `superauto/scripts.go`.
-- `live/`: `prepare` and `verify` of the live tier, behind `super eval tinycalc`.
+- `live/`: `prepare` and `verify` of the live tier, behind `super-code eval tinycalc`.
 
 ## Offline tier
 
@@ -22,8 +22,7 @@ naming the missing tool, so a runner without one cannot report green over a skip
 test instead. Every eval tier, live and real-root included, follows this rule.
 
 ```
-cd go
-go test ./evals/...
+go test ./go/evals/...
 ```
 
 - `evals/tinycalc`: the engine in process, real `git` and `bd` in a temp directory, the
@@ -31,7 +30,7 @@ go test ./evals/...
   both roasts on, and ends in `Done` with the branch handed off to the supervisor, which the
   run records as its coordinator (no menu, no merge).
 - `evals/live` (`TestCLITierOfflineRun`): the same oracle table drives the run through the
-  built `cmd/super` binary instead. Each paged `wf` verb
+  built `go/cmd/super-code` binary instead. Each paged `wf` verb
   is a separate process that re-folds the `FileJournal`; the oracle submits through each
   instruction's own `submit` line. Every agent instruction must carry a downgraded model.
 - `evals/skillsroot_test.go`: the contract test of a skills root. It checks the stub by
@@ -50,8 +49,7 @@ and a missing build checkout still skips, logging the reason. The root is only r
 mtime snapshot before and after and fails if either differs.
 
 ```
-cd go
-go test ./evals/... -count=1 -v -run 'TestSkillsRootContract|TestStubParity|TestProseParams|TestStubPromptsCarry|TestOfflineSuperAutoRealRoot'
+go test ./go/evals/... -count=1 -v -run 'TestSkillsRootContract|TestStubParity|TestProseParams|TestStubPromptsCarry|TestOfflineSuperAutoRealRoot'
 ```
 
 - `TestOfflineSuperAutoRealRoot` (`evals/tinycalc`): the same engine, git and bd and oracle
@@ -69,24 +67,23 @@ tokens and wall time, so it is a check run by hand (or by the orchestrator in a 
 phase), never by `go test`.
 
 1. Build the binary outside the repository, so the build leaves no untracked file in the
-   module. The run is started and driven with `./super` (`cmd/super`: the coordinator
+   module. The run is started and driven with `./super-code` (`go/cmd/super-code`: the coordinator
    loop `wf next`, the children's `wf prompt --claim` and `wf done`, and
    `heartbeat` for a stall), which also carries `eval tinycalc prepare` and `verify`. The
-   printed commands name `super` by absolute path:
+   printed commands name `super-code` by absolute path:
 
    ```
-   cd go
-   SUPER="${TMPDIR:-/tmp}/workflow-eval/super"
-   go build -o "$SUPER" ./cmd/super
+   SUPER_CODE="${TMPDIR:-/tmp}/workflow-eval/super-code"
+   go build -o "$SUPER_CODE" ./go/cmd/super-code
    ```
 
 2. Prepare. This writes the fixture into a fresh repository (`git init`, one commit,
    `bd init --prefix tc`, a local bare origin so the roast pre-flight has a merge base),
-   starts a `superauto` run in it and prints the run id, the paths and the coordinator
+   starts a `supercode` run in it and prints the run id, the paths and the coordinator
    prompt filled in:
 
    ```
-   "$SUPER" eval tinycalc prepare --skills-root <absolute path of the real skills root> --super-bin "$SUPER"
+   "$SUPER_CODE" eval tinycalc prepare --skills-root <absolute path of the real skills root> --super-bin "$SUPER_CODE"
    ```
 
    Flags: `--super-bin` (required), `--dir` (default: a fresh temp directory), `--state-dir`
@@ -94,7 +91,7 @@ phase), never by `go test`.
    `--model-map opus=sonnet,fable=sonnet,sonnet=haiku`.
 
 3. Drive. Hand the printed prompt to a coordinator session and let it loop; the protocol
-   is `COORDINATOR.md` in the super-workflow engine repository (the printed prompt is
+   is `COORDINATOR.md` in the super engine repository (the printed prompt is
    `coordinator-prompt.md`). Use this launch instruction:
 
    > Follow `wf next` and start the children it offers. Ask for help only when `wf next` explicitly requires a person, and wait for their reply. Leave finding tradeoffs and open report questions to the workflow and keep driving.
@@ -110,7 +107,7 @@ phase), never by `go test`.
    Scenario `kill-and-resume` (`live.KillAndResume`, driver spec section 12): the
    orchestrator selects it for a second live run. A coordinator drives until roast scout units
    are claimed; the orchestrator kills that session without letting it submit; a fresh
-   session is told only the state dir (`live.ResumePrompt`: run `"$SUPER" next --state-dir
+   session is told only the state dir (`live.ResumePrompt`: run `"$SUPER_CODE" next --state-dir
    <dir>`) and runs the bootstrap's loop to the end: its `next` offers the dead session's units
    again once their children show no life (degraded `orphan` records). Its offline twin is
    `TestKillAndResumeScenarioOffline`, the same steps with the oracle, which clears the dead
@@ -119,7 +116,7 @@ phase), never by `go test`.
 4. Verify:
 
    ```
-   "$SUPER" eval tinycalc verify --dir <dir> --run <run id>
+   "$SUPER_CODE" eval tinycalc verify --dir <dir> --run <run id>
    ```
 
    Prints each failure as `<check>: <detail>` and exits 1 when there is any; `verify: ok`
@@ -130,7 +127,7 @@ phase), never by `go test`.
 
 - `--model-map from=to[,from=to]`, applied once when the run starts and journaled. The
   eval uses `opus=sonnet,fable=sonnet,sonnet=haiku`, one step down for every hint. It is
-  fixed in `evals/live`; to change it, start the run with `super run
+  fixed in `evals/live`; to change it, start the run with `super-code run
   --model-map ...` by hand (the `run` line is `live.RunArgs`).
 - The options file: `skipPlanRoast` and `skipCodeRoast` (both false in the eval) drop the
   two roasts, the most expensive phases.

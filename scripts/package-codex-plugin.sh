@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 #
-# Package the Superpowers Codex plugin as a rootless archive for portal upload.
+# Package the super-code Codex plugin as a rootless archive for portal upload.
 #
-# The Codex portal artifact differs from the old openai/plugins sync flow:
-# it is a standalone archive, but it still needs the OpenAI-owned
-# skills/*/agents/openai.yaml metadata that used to be preserved from the
-# destination plugin repo. Seed existing metadata from a prior official package.
-# Skills absent from that package can bootstrap metadata from the ref being packaged.
+# Bundled skills carry skills/*/agents/openai.yaml in-tree; an optional
+# --metadata-source may override existing skills' openai.yaml from a prior
+# official package.
 
 set -euo pipefail
 
@@ -27,15 +25,13 @@ Usage:
 
 Options:
   --output PATH            Write archive to PATH.
-                           Default: ../_tmp/sup-codex-packaging/superpowers-VERSION.zip
+                           Default: ../_tmp/sup-codex-packaging/super-code-VERSION.zip
   --format FORMAT          Archive format: zip or tar.gz. Default: zip.
                            If --output ends in .zip, .tar.gz, or .tgz, that
                            extension is used when --format is omitted.
-  --metadata-source PATH   Prior official package directory, .zip, or .tar.gz used to
-                           seed skills/*/agents/openai.yaml. New skills may
-                           supply that file in the packaged ref.
-                           Default: ../_tmp/sup-codex-packaging/superpowers,
-                           falling back to superpowers.zip, then superpowers.tar.gz
+  --metadata-source PATH   Optional prior official package directory, .zip, or .tar.gz
+                           used to override skills/*/agents/openai.yaml. When omitted,
+                           in-repo skills/*/agents/openai.yaml files are used directly.
   --ref REF                Git ref to package. Default: HEAD.
   --allow-dirty            Permit a dirty working tree. The archive still uses --ref.
   --keep-stage             Print and keep the temporary staging directory.
@@ -44,8 +40,10 @@ Options:
 The archive is rootless: .codex-plugin/, assets/, skills/, README.md, LICENSE,
 and CODE_OF_CONDUCT.md sit at the archive root, plus the Codex-only hook files
 (hooks/hooks-codex.json, hooks/session-start-codex, hooks/run-block.sh,
-hooks/run-hook.cmd). Source-only repo files, the Claude Code and Cursor hooks, tests,
-docs, and other harness manifests are intentionally not shipped.
+hooks/run-hook.cmd). Go sources (go/, go.mod, go.sum), Claude Code hooks, tests,
+docs, and other harness manifests are intentionally not shipped; the packaged
+skills/super-code/scripts/super-code launcher installs the matching release tag
+via `go install` on first use.
 EOF
 }
 
@@ -67,7 +65,7 @@ while [[ $# -gt 0 ]]; do
         zip)
           FORMAT="zip"
           ;;
-        tar.gz|tgz)
+        tar.gz | tgz)
           FORMAT="tar.gz"
           ;;
         *)
@@ -94,7 +92,7 @@ while [[ $# -gt 0 ]]; do
       KEEP_STAGE=1
       shift
       ;;
-    -h|--help)
+    -h | --help)
       usage
       exit 0
       ;;
@@ -110,7 +108,7 @@ infer_format_from_output() {
   local output_path="$1"
 
   case "$output_path" in
-    *.tar.gz|*.tgz)
+    *.tar.gz | *.tgz)
       printf '%s\n' "tar.gz"
       ;;
     *.zip)
@@ -134,19 +132,29 @@ else
   fi
 fi
 
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    return 1
+  fi
+}
+
 command -v git >/dev/null || die "git not found in PATH"
 command -v jq >/dev/null || die "jq not found in PATH"
 command -v tar >/dev/null || die "tar not found in PATH"
 command -v gzip >/dev/null || die "gzip not found in PATH"
-command -v shasum >/dev/null || die "shasum not found in PATH"
+command -v sha256sum >/dev/null 2>&1 || command -v shasum >/dev/null 2>&1 || die "neither sha256sum nor shasum found in PATH"
 if [[ "$FORMAT" == "zip" ]]; then
   command -v zip >/dev/null || die "zip not found in PATH"
   command -v unzip >/dev/null || die "unzip not found in PATH"
 fi
 
-[[ -d "$REPO_ROOT/.git" ]] || die "repo root is not a git checkout: $REPO_ROOT"
-git -C "$REPO_ROOT" rev-parse --verify "$REF^{commit}" >/dev/null ||
-  die "git ref does not resolve to a commit: $REF"
+[[ -e "$REPO_ROOT/.git" ]] || die "repo root is not a git checkout: $REPO_ROOT"
+git -C "$REPO_ROOT" rev-parse --verify "$REF^{commit}" >/dev/null \
+  || die "git ref does not resolve to a commit: $REF"
 
 if [[ "$ALLOW_DIRTY" -ne 1 ]]; then
   dirty_status="$(git -C "$REPO_ROOT" status --porcelain --untracked-files=all)"
@@ -158,18 +166,16 @@ if [[ "$ALLOW_DIRTY" -ne 1 ]]; then
 fi
 
 if [[ -z "$METADATA_SOURCE" ]]; then
-  if [[ -d "$REPO_ROOT/../_tmp/sup-codex-packaging/superpowers" ]]; then
-    METADATA_SOURCE="$REPO_ROOT/../_tmp/sup-codex-packaging/superpowers"
-  elif [[ -f "$REPO_ROOT/../_tmp/sup-codex-packaging/superpowers.zip" ]]; then
-    METADATA_SOURCE="$REPO_ROOT/../_tmp/sup-codex-packaging/superpowers.zip"
-  elif [[ -f "$REPO_ROOT/../_tmp/sup-codex-packaging/superpowers.tar.gz" ]]; then
-    METADATA_SOURCE="$REPO_ROOT/../_tmp/sup-codex-packaging/superpowers.tar.gz"
-  else
-    die "no metadata source found; pass --metadata-source <prior package dir, zip, or tar.gz>"
+  if [[ -d "$REPO_ROOT/../_tmp/sup-codex-packaging/super-code" ]]; then
+    METADATA_SOURCE="$REPO_ROOT/../_tmp/sup-codex-packaging/super-code"
+  elif [[ -f "$REPO_ROOT/../_tmp/sup-codex-packaging/super-code.zip" ]]; then
+    METADATA_SOURCE="$REPO_ROOT/../_tmp/sup-codex-packaging/super-code.zip"
+  elif [[ -f "$REPO_ROOT/../_tmp/sup-codex-packaging/super-code.tar.gz" ]]; then
+    METADATA_SOURCE="$REPO_ROOT/../_tmp/sup-codex-packaging/super-code.tar.gz"
   fi
 fi
 
-WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/superpowers-codex-package.XXXXXX")"
+WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/super-code-codex-package.XXXXXX")"
 STAGE="$WORK_DIR/payload"
 METADATA_WORK="$WORK_DIR/metadata"
 ARCHIVE_LIST="$WORK_DIR/archive-list"
@@ -211,7 +217,7 @@ prepare_metadata_root() {
     root="$(cd "$source" && pwd)"
   elif [[ -f "$source" ]]; then
     case "$source" in
-      *.tar.gz|*.tgz)
+      *.tar.gz | *.tgz)
         tar -xzf "$source" -C "$METADATA_WORK"
         root="$METADATA_WORK"
         ;;
@@ -228,11 +234,14 @@ prepare_metadata_root() {
     die "metadata source does not exist: $source"
   fi
 
-  metadata_root_from_dir "$root" ||
-    die "metadata source does not contain a skills/ directory: $source"
+  metadata_root_from_dir "$root" \
+    || die "metadata source does not contain a skills/ directory: $source"
 }
 
-METADATA_ROOT="$(prepare_metadata_root "$METADATA_SOURCE")"
+METADATA_ROOT=""
+if [[ -n "$METADATA_SOURCE" ]]; then
+  METADATA_ROOT="$(prepare_metadata_root "$METADATA_SOURCE")"
+fi
 
 # Pin tar.umask and extract with -p so staged modes are canonical 755/644
 # regardless of the builder's git config or process umask.
@@ -255,10 +264,10 @@ VERSION="$(jq -r '.version // empty' "$STAGE/.codex-plugin/plugin.json")"
 if [[ -z "$OUTPUT" ]]; then
   case "$FORMAT" in
     zip)
-      OUTPUT="$REPO_ROOT/../_tmp/sup-codex-packaging/superpowers-$VERSION.zip"
+      OUTPUT="$REPO_ROOT/../_tmp/sup-codex-packaging/super-code-$VERSION.zip"
       ;;
     tar.gz)
-      OUTPUT="$REPO_ROOT/../_tmp/sup-codex-packaging/superpowers-$VERSION.tar.gz"
+      OUTPUT="$REPO_ROOT/../_tmp/sup-codex-packaging/super-code-$VERSION.tar.gz"
       ;;
   esac
 fi
@@ -268,13 +277,17 @@ OUTPUT="$(cd "$(dirname "$OUTPUT")" && pwd)/$(basename "$OUTPUT")"
 missing_metadata=0
 while IFS= read -r skill_dir; do
   skill_name="${skill_dir##*/}"
-  prior_skill="$METADATA_ROOT/skills/$skill_name"
-  metadata_file="$prior_skill/agents/openai.yaml"
-
-  if [[ -f "$metadata_file" ]]; then
-    mkdir -p "$skill_dir/agents"
-    cp "$metadata_file" "$skill_dir/agents/openai.yaml"
-  elif [[ -e "$prior_skill" || -L "$prior_skill" || ! -f "$skill_dir/agents/openai.yaml" ]]; then
+  if [[ -n "$METADATA_ROOT" ]]; then
+    prior_skill="$METADATA_ROOT/skills/$skill_name"
+    metadata_file="$prior_skill/agents/openai.yaml"
+    if [[ -f "$metadata_file" ]]; then
+      mkdir -p "$skill_dir/agents"
+      cp "$metadata_file" "$skill_dir/agents/openai.yaml"
+    elif [[ -e "$prior_skill" || -L "$prior_skill" || ! -f "$skill_dir/agents/openai.yaml" ]]; then
+      echo "Missing OpenAI agent metadata for skill: $skill_name" >&2
+      missing_metadata=1
+    fi
+  elif [[ ! -f "$skill_dir/agents/openai.yaml" ]]; then
     echo "Missing OpenAI agent metadata for skill: $skill_name" >&2
     missing_metadata=1
   fi
@@ -286,8 +299,8 @@ fi
 
 skill_count="$(find "$STAGE/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
 metadata_count="$(find "$STAGE/skills" -path '*/agents/openai.yaml' -type f | wc -l | tr -d ' ')"
-[[ "$skill_count" == "$metadata_count" ]] ||
-  die "metadata count mismatch: $metadata_count metadata files for $skill_count skills"
+[[ "$skill_count" == "$metadata_count" ]] \
+  || die "metadata count mismatch: $metadata_count metadata files for $skill_count skills"
 
 (
   cd "$STAGE"
@@ -308,9 +321,6 @@ case "$FORMAT" in
     )
     ;;
   tar.gz)
-    # Match the prior official archive's deterministic tar entry metadata:
-    # ustar entries with uid/gid 0 and empty uname/gname. GNU tar and bsdtar
-    # (macOS) spell those flags differently.
     if tar --version 2>/dev/null | grep -q 'GNU tar'; then
       TAR_METADATA_FLAGS=(--owner=:0 --group=:0 --numeric-owner)
     else
@@ -320,8 +330,8 @@ case "$FORMAT" in
     (
       cd "$STAGE"
       rm -f "$OUTPUT"
-      COPYFILE_DISABLE=1 tar -cf - --no-recursion --format ustar "${TAR_METADATA_FLAGS[@]}" -T "$ARCHIVE_LIST" |
-        gzip -9n >"$OUTPUT"
+      COPYFILE_DISABLE=1 tar -cf - --no-recursion --format ustar "${TAR_METADATA_FLAGS[@]}" -T "$ARCHIVE_LIST" \
+        | gzip -9n >"$OUTPUT"
     )
     ;;
 esac
@@ -340,8 +350,8 @@ case "$FORMAT" in
 esac
 
 unexpected_paths="$(
-  printf '%s\n' "$archive_paths" |
-    grep -E '(^superpowers/|^\.agents/|^hooks/(hooks\.json|session-start|session-start-runblock|hooks-cursor\.json)$|package\.json$|^\.git|^\.pytest_cache|^\.ruff_cache|^scripts/|^tests/|^docs/|^evals/|^lib/|^\.claude|^\.cursor|^\.kimi|^\.opencode|^\.pi|^AGENTS\.md$|^CLAUDE\.md$|^GEMINI\.md$|^RELEASE-NOTES\.md$|^CHANGELOG\.md$)' || true
+  printf '%s\n' "$archive_paths" \
+    | grep -E '(^super-code/|^superpowers/|^\.agents/|^go/|^go\.mod$|^go\.sum$|^hooks/(hooks\.json|session-start|session-start-runblock|hooks-cursor\.json)$|package\.json$|^\.git|^\.pytest_cache|^\.ruff_cache|^scripts/|^tests/|^docs/|^evals/|^lib/|^\.claude|^\.cursor|^\.devin|^\.hermes|^\.kimi|^\.opencode|^\.pi|^AGENTS\.md$|^COORDINATOR\.md$|^CLAUDE\.md$|^GEMINI\.md$|^RELEASE-NOTES\.md$|^CHANGELOG\.md$)' || true
 )"
 if [[ -n "$unexpected_paths" ]]; then
   printf '%s\n' "$unexpected_paths" | sed 's/^/  /' >&2
@@ -349,7 +359,7 @@ if [[ -n "$unexpected_paths" ]]; then
 fi
 
 entry_count="$(printf '%s\n' "$archive_paths" | wc -l | tr -d ' ')"
-checksum="$(shasum -a 256 "$OUTPUT" | awk '{print $1}')"
+checksum="$(sha256_of "$OUTPUT")"
 
 echo "Archive: $OUTPUT"
 echo "Format:  $FORMAT"

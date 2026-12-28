@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
-	"github.com/alepar/superpowers-wf/go/internal/contain"
+	"github.com/alepar/super-code/go/evals/evalenv"
+	"github.com/alepar/super-code/go/internal/contain"
 )
 
 // harnessMarkers are the variables the engine detects a harness from.

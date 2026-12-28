@@ -6,10 +6,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 const (
@@ -102,7 +102,7 @@ func diffRequirementChecklist(prior, next []RequirementItem) []RequirementItem {
 //     1 <= len(Tasks) <= 20, unique task IDs, non-empty Title/Goal/Paths,
 //     acyclic After edges referencing declared task IDs.
 func designPlanCheck() wf.Check[DesignPlan] {
-	spec := form.MustParse[form.RepoPath]("docs/superpowers/specs/demo/demo-design.md")
+	spec := form.MustParse[form.RepoPath]("docs/super-code/specs/demo/demo-design.md")
 	validExample := DesignPlan{
 		SpecPath: &spec,
 		Summary:  "Implement demo module and tests.",
@@ -123,7 +123,7 @@ func designPlanCheck() wf.Check[DesignPlan] {
 // designCleanWorktreeCheck requires worktree to be clean on Design and
 // DesignRefine submission unless requirementConflict is reported.
 func designCleanWorktreeCheck(worktree string) wf.Check[DesignPlan] {
-	spec := form.MustParse[form.RepoPath]("docs/superpowers/specs/demo/demo-design.md")
+	spec := form.MustParse[form.RepoPath]("docs/super-code/specs/demo/demo-design.md")
 	validExample := DesignPlan{
 		SpecPath: &spec,
 		Summary:  "Implement demo module and tests.",
@@ -205,7 +205,7 @@ func versionedTrimSpecPath(priorSpec string, trimVisit int) string {
 // at least one per-item decision, and a non-empty staged spec at TRIM_SPEC_PATH
 // whenever the versioned path is selected or any item is removed.
 func designTrimCheck[S any](prepState *wf.Compute[S, designTrimPrepOut]) wf.Check[DesignTrimResult] {
-	spec := form.MustParse[form.RepoPath]("docs/superpowers/specs/demo/demo-design.md")
+	spec := form.MustParse[form.RepoPath]("docs/super-code/specs/demo/demo-design.md")
 	validPlan := DesignPlan{
 		SpecPath: &spec,
 		Summary:  "Implement demo module and tests.",

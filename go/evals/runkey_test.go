@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/wf"
 )
 
 // superautoParams is the full parameter set a superauto run starts with.
@@ -45,11 +45,11 @@ func runCLI(cfg wf.MainConfig, args ...string) (code int, stdout, stderr string)
 
 func TestSuperautoStartsUnderRunKey(t *testing.T) {
 	cfg := wf.MainConfig{
-		Defs:     []wf.Registration{{Def: superauto.Definition()}},
+		Defs:     []wf.Registration{{Def: superauto.SuperCode()}},
 		Adapters: wf.NewAdapters(),
 	}
 	dir := t.TempDir()
-	base := []string{"run", "superauto", "--state-dir", dir, "--workspace", dir, "--harness", "claude"}
+	base := []string{"run", superauto.EntrySuperCode, "--state-dir", dir, "--workspace", dir, "--harness", "claude"}
 	params := superautoParams("rk")
 
 	// The key param (slug) is missing: exit 2 naming it.
@@ -76,9 +76,9 @@ func TestSuperautoStartsUnderRunKey(t *testing.T) {
 
 func TestSuperNextFindsRunByKey(t *testing.T) {
 	cfg := wf.MainConfig{
-		Defs:     []wf.Registration{{Def: superauto.Definition()}},
+		Defs:     []wf.Registration{{Def: superauto.SuperCode()}},
 		Adapters: wf.NewAdapters(),
-		Binary:   "super",
+		Binary:   "super-code",
 	}
 	// An empty state dir has no run.
 	empty := t.TempDir()

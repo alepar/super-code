@@ -7,15 +7,15 @@
 # -v only so skips can be listed: a passing run prints the package lines and the
 # skipped tests with their reasons and a count; a failing run prints the whole output.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 # The engine line: the pinned module version, or the go.work checkout it resolves to.
-echo "engine: $(go list -m -f '{{.Path}} {{if .Version}}{{.Version}}{{else}}(workspace){{end}} {{.Dir}}' github.com/alepar/super-workflow/docs/proposals/go-api)"
+echo "engine: $(go list -m -f '{{.Path}} {{if .Version}}{{.Version}}{{else}}(workspace){{end}} {{.Dir}}' github.com/alepar/super)"
 # The engine fingerprint is captured before anything builds or tests; a green run publishes it only if unchanged.
-engine_before=$(bash scripts/affected-packages --stamp)
+engine_before=$(bash go/scripts/affected-packages --stamp)
 go build ./...
 go vet ./...
-unformatted=$(gofmt -l .)
+unformatted=$(gofmt -l go)
 if [ -n "$unformatted" ]; then
   echo "gofmt -l is not empty:" >&2
   echo "$unformatted" >&2
@@ -26,9 +26,9 @@ trap 'rm -f "$out"' EXIT
 # Default (the working gate): only the packages the diff against main affects, and
 # -short, which skips the long scenarios. FULL=1 (the pin candidate / landing gate)
 # runs every package, long scenarios included. Packages that read skills/ or run the
-# built binary (cmd/super, evals/..., superauto) always get -count=1: the Go test
-# cache tracks neither a child process's reads nor files outside the module. The
-# rest of the module comes from the test cache when unchanged.
+# built binary (go/cmd/super-code, go/evals/..., go/superauto) always get -count=1:
+# the Go test cache tracks neither a child process's reads nor files outside the
+# module. The rest of the module comes from the test cache when unchanged.
 export GOMAXPROCS="${GOMAXPROCS:-4}"
 mod=$(go list -m)
 timeout_flag=(-timeout "${GO_TEST_TIMEOUT:-25m}")
@@ -37,7 +37,7 @@ if [ "${FULL:-}" = 1 ]; then
   pkgs=("./...")
 else
   short=(-short)
-  affected=$(bash scripts/affected-packages)
+  affected=$(bash go/scripts/affected-packages)
   if [ -z "$affected" ]; then
     echo "go test: no changes against main; nothing to run (FULL=1 runs everything)"
     exit 0
@@ -51,18 +51,18 @@ else
   fi
 fi
 # The timeout stays above go test's 10m default: a loaded host stretches the whole-run
-# packages. FULL mode names the two longest packages (superauto, cmd/super) first, so
-# go test, which starts packages in the order given, runs them at once under -p 2 and
-# the short ones fill in after.
+# packages. FULL mode names the two longest packages (go/superauto, go/cmd/super-code)
+# first, so go test, which starts packages in the order given, runs them at once under
+# -p 2 and the short ones fill in after.
 fail=0
 if [ "${FULL:-}" = 1 ]; then
-  go test -count=1 "${timeout_flag[@]}" -v ./superauto ./cmd/super ./... >"$out" 2>&1 || fail=1
+  go test -count=1 "${timeout_flag[@]}" -v ./go/superauto ./go/cmd/super-code ./... >"$out" 2>&1 || fail=1
 else
   # Volatile packages uncached, the rest cacheable; each only when selected.
   vol=() cached=()
   for p in "${pkgs[@]}"; do
     case "$p" in ./...) vol=(./...); cached=(); break ;; esac
-    case "$p" in "$mod/cmd/super"|"$mod/superauto"|"$mod/evals"|"$mod/evals/"*) vol+=("$p") ;; *) cached+=("$p") ;; esac
+    case "$p" in "$mod/go/cmd/super-code"|"$mod/go/superauto"|"$mod/go/evals"|"$mod/go/evals/"*) vol+=("$p") ;; *) cached+=("$p") ;; esac
   done
   if [ "${#vol[@]}" -gt 0 ]; then go test -count=1 -short "${timeout_flag[@]}" -v "${vol[@]}" >"$out" 2>&1 || fail=1; fi
   if [ "${#cached[@]}" -gt 0 ] && [ "$fail" = 0 ]; then go test -short "${timeout_flag[@]}" -v "${cached[@]}" >>"$out" 2>&1 || fail=1; fi
@@ -71,7 +71,7 @@ if [ "$fail" = 1 ]; then
   cat "$out"
   exit 1
 fi
-bash scripts/affected-packages --publish "$engine_before" || true
+bash go/scripts/affected-packages --publish "$engine_before" || true
 grep -E '^(ok|\?|FAIL)[[:space:]]' "$out"
 awk '/^[[:space:]]*--- SKIP/ { print "SKIP " $3; getline; sub(/^[[:space:]]+/, ""); print "     " $0 }' "$out"
 echo "go test: $(grep -cE '^[[:space:]]*--- SKIP' "$out") skipped"

@@ -132,7 +132,7 @@ The engine has already assembled `git diff --stat`, `SPEC_PATH` (when present), 
 ## Boundaries
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands.
-- Never run unfiltered `rg --files --hidden` (it dumps `.worktrees/`, `.superpowers/`, and
+- Never run unfiltered `rg --files --hidden` (it dumps `.worktrees/`, `.super-code/`, and
   `.git/` paths into context); use `git diff --stat` or `git ls-files`.
 - Finish with the printed engine submission command under Submission.
 
@@ -475,7 +475,7 @@ contradictions or regressions.
 ## Boundaries
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands.
-- Never run unfiltered `rg --files --hidden` (it dumps `.worktrees/`, `.superpowers/`, and
+- Never run unfiltered `rg --files --hidden` (it dumps `.worktrees/`, `.super-code/`, and
   `.git/` paths into context); scope any listing to repo docs/source paths or `git ls-files`.
 - Finish with the printed engine submission command under Submission.
 

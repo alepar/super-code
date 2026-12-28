@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 func commitReviewFile(t *testing.T, wt, rel, content, msg string) string {
@@ -42,7 +42,7 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 	t.Run("manifest_swap_rejected_and_zero_commands_executed", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "rf-manifest-tamper"
 
@@ -65,7 +65,7 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var sawChecklist string
 		var ended bool
 		var endOutcome wf.Outcome
@@ -90,7 +90,7 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,
@@ -192,7 +192,7 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 	t.Run("visible_vs_heldout_fix_worker_repro_and_nondestructive_replay", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "rf-vis-vs-held-fix"
 
@@ -211,7 +211,7 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var (
 			visFixSummary  string
 			visFixOracle   string
@@ -241,7 +241,7 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,
@@ -341,7 +341,7 @@ func TestReviewFix_MissingOrUnavailableFinalOracleReplayNeverSubstitutesPostTask
 	isolate(t)
 
 	repo := preflightReadyRepo(t, "main")
-	def := Definition()
+	def := SuperCode()
 	x, stateDir := newWave1Engine(t, def, repo)
 	slug := "rf-missing-final-oracle"
 
@@ -362,7 +362,7 @@ func TestReviewFix_MissingOrUnavailableFinalOracleReplayNeverSubstitutesPostTask
 		t.Fatalf("run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 	var ended bool
 	var endOutcome wf.Outcome
 	for range 220 {
@@ -385,7 +385,7 @@ func TestReviewFix_MissingOrUnavailableFinalOracleReplayNeverSubstitutesPostTask
 			case wf.InstructionAgent:
 				switch {
 				case in.State == "Design":
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 					raw, _ := json.Marshal(map[string]any{
 						"specPath": specRel,
@@ -450,7 +450,7 @@ func TestReviewFix_SpecOracleEnvBlockedUpheldDeclineAndDirtySnapshot(t *testing.
 	t.Run("env_blocked_and_upheld_decline_waived_at_tip", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "rf-oracle-waivers"
 
@@ -469,7 +469,7 @@ func TestReviewFix_SpecOracleEnvBlockedUpheldDeclineAndDirtySnapshot(t *testing.
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var ended bool
 		var endOutcome wf.Outcome
 		for range 260 {
@@ -492,7 +492,7 @@ func TestReviewFix_SpecOracleEnvBlockedUpheldDeclineAndDirtySnapshot(t *testing.
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\ngreeting.txt contains HELLO.\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,
@@ -785,8 +785,8 @@ func TestReviewFix_MultiRoundFindingIdentityCarryOverAndDeclineValidation(t *tes
 		repo := preflightReadyRepo(t, "main")
 		specRel := "docs/spec.md"
 		baseSHA := commitReviewFile(t, repo, specRel, "# Spec\n", "add spec")
-		intTreeRel := ".worktrees/super-auto/decline-check"
-		intBranch := "super-auto/decline-check"
+		intTreeRel := ".worktrees/super-code/decline-check"
+		intBranch := "super-code/decline-check"
 		testGitCmd(t, repo, "worktree", "add", "-q", "-b", intBranch, filepath.Join(repo, intTreeRel), baseSHA)
 
 		type (
@@ -937,7 +937,7 @@ func TestReviewFix_MultiRoundFindingIdentityCarryOverAndDeclineValidation(t *tes
 	t.Run("deep_mode_clean_second_roast_does_not_drop_unresolved_repro_finding", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "rf-deep-carry"
 
@@ -956,7 +956,7 @@ func TestReviewFix_MultiRoundFindingIdentityCarryOverAndDeclineValidation(t *tes
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var (
 			fixWorkerVisits int
 			ended           bool
@@ -982,7 +982,7 @@ func TestReviewFix_MultiRoundFindingIdentityCarryOverAndDeclineValidation(t *tes
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\nval.txt must be 42.\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,
@@ -1094,7 +1094,7 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 	t.Run("invalid_measurement_exit_0_does_not_increment_verifyPassed", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "rf-invalid-suite"
 
@@ -1114,7 +1114,7 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 			t.Fatalf("run: %v", err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var ended bool
 		var endOutcome wf.Outcome
 		for range 160 {
@@ -1137,7 +1137,7 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,
@@ -1178,7 +1178,7 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			repo := preflightReadyRepo(t, "main")
-			def := Definition()
+			def := SuperCode()
 			x, stateDir := newWave1Engine(t, def, repo)
 			slug := "rf-rec-" + strings.ReplaceAll(name, "_", "-")
 
@@ -1197,7 +1197,7 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 				t.Fatal(err)
 			}
 
-			intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+			intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 			var ended bool
 			var endOutcome wf.Outcome
 			for range 180 {
@@ -1220,7 +1220,7 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
-							specRel := "docs/superpowers/specs/" + slug + "/design.md"
+							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 							raw, _ := json.Marshal(map[string]any{
 								"specPath": specRel,
@@ -1272,7 +1272,7 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 	t.Run("verify_recover_diverging_from_final_fix_roast_head_fails_guard2", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "rf-diverged-final"
 
@@ -1291,7 +1291,7 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 			t.Fatal(err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var roast1Head string
 		var finalReviewedHead string
 		var ended bool
@@ -1317,7 +1317,7 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,
@@ -1431,7 +1431,7 @@ func TestReviewFix_ProductCritiqueScenarioLifecycleAndExitRouting(t *testing.T) 
 	t.Run("verify_refuses_pass_when_replay_failed_and_promoted_scenario_guarded_at_tip", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "rf-critique-refuse"
 
@@ -1450,7 +1450,7 @@ func TestReviewFix_ProductCritiqueScenarioLifecycleAndExitRouting(t *testing.T) 
 			t.Fatal(err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var (
 			polishRound        int
 			verifyFirstRefused bool
@@ -1478,7 +1478,7 @@ func TestReviewFix_ProductCritiqueScenarioLifecycleAndExitRouting(t *testing.T) 
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath": specRel,
@@ -1619,7 +1619,7 @@ func TestReviewFix_ProductCritiqueScenarioLifecycleAndExitRouting(t *testing.T) 
 
 	t.Run("product_critique_exit_edges_never_bypass_test_audit_and_roast", func(t *testing.T) {
 		t.Parallel()
-		v := wf.Inspect(Definition())
+		v := wf.Inspect(SuperCode())
 		var foundEval, foundMerge bool
 		for _, s := range v.States {
 			switch s.Name {
@@ -1824,7 +1824,7 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 	t.Run("baseline_suite_unavailable_still_routes_to_research_triage", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, _ := newWave1Engine(t, def, repo)
 
 		runID, err := x.Run(def, map[string]string{
@@ -1863,7 +1863,7 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 			if withGoMod {
 				_ = commitReviewFile(t, repo, "go.mod", "module example.com/cbuild\n\ngo 1.22\n", "add go.mod")
 			}
-			def := Definition()
+			def := SuperCode()
 			x, _ := newWave1Engine(t, def, repo)
 			slug := "rf-cbuild-skip"
 			if withGoMod {
@@ -1882,7 +1882,7 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 				t.Fatal(err)
 			}
 
-			intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+			intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 			var oraclePrompt string
 			for range 80 {
 				ins, err := x.Next(runID, "")
@@ -1898,7 +1898,7 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 				}
 				switch {
 				case in.State == "Design":
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 					targetFile := "contract.txt"
 					if withGoMod {
@@ -1951,7 +1951,7 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 	t.Run("failed_contract_task_with_zero_remaining_tasks_routes_directly_to_assess", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		x, stateDir := newWave1Engine(t, def, repo)
 		slug := "rf-contract-empty"
 
@@ -1967,7 +1967,7 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 			t.Fatal(err)
 		}
 
-		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+		intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 		var ended bool
 		var endOutcome wf.Outcome
 		for range 120 {
@@ -1992,7 +1992,7 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 				case wf.InstructionAgent:
 					switch {
 					case in.State == "Design":
-						specRel := "docs/superpowers/specs/" + slug + "/design.md"
+						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
 							"specPath":       specRel,

@@ -3,7 +3,7 @@ package superauto
 import (
 	"testing"
 
-	"github.com/alepar/superpowers-wf/go/internal/testroot"
+	"github.com/alepar/super-code/go/internal/testroot"
 )
 
 // realRoot is the real-root tier's skills root, or skips t with the reason.

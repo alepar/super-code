@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 func gitIn(t *testing.T, dir string, args ...string) string {
@@ -34,7 +34,7 @@ func runGitWritable(dir, harness string) *wf.Refusal {
 // assertProbeClean fails if the probe left a ref or a worktrees dir behind.
 func assertProbeClean(t *testing.T, dir string, worktreesExisted bool) {
 	t.Helper()
-	if refs := gitIn(t, dir, "for-each-ref", "refs/superpowers/"); refs != "" {
+	if refs := gitIn(t, dir, "for-each-ref", "refs/super-code/"); refs != "" {
 		t.Errorf("probe ref left behind: %q", refs)
 	}
 	_, err := os.Stat(filepath.Join(dir, ".git", "worktrees"))
@@ -81,7 +81,7 @@ func TestGitWritableLinkedWorktreeUsesCommonDir(t *testing.T) {
 	if r := runGitWritable(linked, "claude"); r != nil {
 		t.Fatalf("refused a writable linked worktree: %+v", r)
 	}
-	if refs := gitIn(t, dir, "for-each-ref", "refs/superpowers/"); refs != "" {
+	if refs := gitIn(t, dir, "for-each-ref", "refs/super-code/"); refs != "" {
 		t.Errorf("probe ref left behind: %q", refs)
 	}
 	entries, err := os.ReadDir(filepath.Join(dir, ".git", "worktrees"))
@@ -139,7 +139,7 @@ func TestGitWritableCleansRefWhenWorktreesStepFails(t *testing.T) {
 	if r == nil {
 		t.Fatal("accepted a repo whose worktrees path is not a directory")
 	}
-	if refs := gitIn(t, dir, "for-each-ref", "refs/superpowers/"); refs != "" {
+	if refs := gitIn(t, dir, "for-each-ref", "refs/super-code/"); refs != "" {
 		t.Errorf("probe ref left behind after a later failure: %q", refs)
 	}
 }
@@ -165,7 +165,7 @@ func TestGitWritableRefusesReadOnlyWorktreesDirAndObjects(t *testing.T) {
 		if r == nil {
 			t.Fatalf("%s: accepted a repo whose common worktrees dir is read-only", ws.name)
 		}
-		if refs := gitIn(t, dir, "for-each-ref", "refs/superpowers/"); refs != "" {
+		if refs := gitIn(t, dir, "for-each-ref", "refs/super-code/"); refs != "" {
 			t.Errorf("%s: probe ref left behind: %q", ws.name, refs)
 		}
 	}
@@ -190,7 +190,7 @@ func TestGitWritableRefusesReadOnlyWorktreesDirAndObjects(t *testing.T) {
 
 func TestGitWritableRegistrations(t *testing.T) {
 	t.Parallel()
-	want := map[string]bool{"superauto": true, "supercode": true, "superdesign": true, "superroast": false}
+	want := map[string]bool{"supercode": true, "superroast": false}
 	for _, reg := range Registrations() {
 		has := false
 		for _, c := range reg.Preflight {
@@ -239,7 +239,7 @@ func TestGitWritableConcurrentProbes(t *testing.T) {
 			t.Errorf("concurrent probe refused a writable repo: %+v", r)
 		}
 	}
-	if refs := gitIn(t, dir, "for-each-ref", "refs/superpowers/"); refs != "" {
+	if refs := gitIn(t, dir, "for-each-ref", "refs/super-code/"); refs != "" {
 		t.Errorf("probe ref left behind: %q", refs)
 	}
 	if entries, err := os.ReadDir(filepath.Join(dir, ".git", "worktrees")); err == nil && len(entries) != 0 {
@@ -285,7 +285,7 @@ func TestGitAuthorityRefusesWithoutSectionAndLeavesFilesAlone(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "CLAUDE.md"), []byte(claude), 0o644)
 	commitAll(t, dir, "x")
 	r := runGitAuthority(dir, "main")
-	wantRefusal(t, r, ".superpowers/bin/super install --into "+dir)
+	wantRefusal(t, r, ".super-code/bin/super-code install --into "+dir)
 	for f, want := range map[string]string{"AGENTS.md": agents, "CLAUDE.md": claude} {
 		if got, _ := os.ReadFile(filepath.Join(dir, f)); string(got) != want {
 			t.Errorf("%s changed by the refused check: %q", f, got)
@@ -294,7 +294,7 @@ func TestGitAuthorityRefusesWithoutSectionAndLeavesFilesAlone(t *testing.T) {
 	// Carrying CLAUDE.md is checked too: AGENTS.md current alone is not enough.
 	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(ApplyGitAuthority(agents)), 0o644)
 	commitAll(t, dir, "agents")
-	wantRefusal(t, runGitAuthority(dir, "main"), ".superpowers/bin/super install --into "+dir)
+	wantRefusal(t, runGitAuthority(dir, "main"), ".super-code/bin/super-code install --into "+dir)
 	os.WriteFile(filepath.Join(dir, "CLAUDE.md"), []byte(ApplyGitAuthority(claude)), 0o644)
 	commitAll(t, dir, "claude")
 	before := map[string][]byte{}
@@ -318,7 +318,7 @@ func TestGitAuthorityRefusesStaleSection(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(stale), 0o644)
 	commitAll(t, dir, "stale")
 	r := runGitAuthority(dir, "main")
-	wantRefusal(t, r, ".superpowers/bin/super install --into "+dir)
+	wantRefusal(t, r, ".super-code/bin/super-code install --into "+dir)
 	if !strings.Contains(r.Cause, "stale") {
 		t.Errorf("cause %q does not say stale", r.Cause)
 	}
@@ -338,7 +338,7 @@ func TestGitAuthorityRegisteredRefusesStaleWithFixLine(t *testing.T) {
 			if r == nil {
 				t.Fatalf("%s: registered check passed a stale section", reg.Def.Name())
 			}
-			if got := "fix: " + r.Remedy; got != "fix: .superpowers/bin/super install --into "+dir {
+			if got := "fix: " + r.Remedy; got != "fix: .super-code/bin/super-code install --into "+dir {
 				t.Errorf("%s: printed fix line %q", reg.Def.Name(), got)
 			}
 		}
@@ -352,7 +352,7 @@ func TestGitAuthorityUncommittedSectionRefusesWithCommitHint(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "README"), []byte("x"), 0o644)
 	commitAll(t, dir, "x")
 	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(ApplyGitAuthority("")), 0o644) // install output, uncommitted
-	wantRefusal(t, runGitAuthority(dir, "main"), "commit the .superpowers/bin/super install output")
+	wantRefusal(t, runGitAuthority(dir, "main"), "commit the .super-code/bin/super-code install output")
 	commitAll(t, dir, "commit install output")
 	if r := runGitAuthority(dir, "main"); r != nil {
 		t.Fatalf("refused the committed section: %+v", r)
@@ -368,7 +368,7 @@ func TestGitAuthorityReadsExplicitBaseNotCheckedOutBranch(t *testing.T) {
 	if r := runGitAuthority(dir, "main"); r != nil {
 		t.Errorf("explicit base main (has section) refused while bare is checked out: %+v", r)
 	}
-	wantRefusal(t, runGitAuthority(dir, "bare"), ".superpowers/bin/super install --into "+dir)
+	wantRefusal(t, runGitAuthority(dir, "bare"), ".super-code/bin/super-code install --into "+dir)
 }
 
 func TestGitAuthorityUnbornBaseRefusesWithCommitHint(t *testing.T) {
@@ -376,12 +376,12 @@ func TestGitAuthorityUnbornBaseRefusesWithCommitHint(t *testing.T) {
 	dir := t.TempDir()
 	gitIn(t, dir, "init", "-q", "-b", "main")
 	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(ApplyGitAuthority("")), 0o644)
-	wantRefusal(t, runGitAuthority(dir, "main"), "commit the .superpowers/bin/super install output")
+	wantRefusal(t, runGitAuthority(dir, "main"), "commit the .super-code/bin/super-code install output")
 }
 
 func TestGitAuthorityRegistrations(t *testing.T) {
 	t.Parallel()
-	want := map[string]bool{"superauto": true, "supercode": true, "superdesign": true, "superroast": false}
+	want := map[string]bool{"supercode": true, "superroast": false}
 	for _, reg := range Registrations() {
 		has := false
 		for _, c := range reg.Preflight {

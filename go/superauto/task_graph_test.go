@@ -13,11 +13,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 func TestOnTaskNodeSettledRewiresPendingDownstreamAndEmitsSerializedLand(t *testing.T) {
@@ -27,10 +27,10 @@ func TestOnTaskNodeSettledRewiresPendingDownstreamAndEmitsSerializedLand(t *test
 		TaskID:            "T1",
 		Status:            TaskWorkerCompletedStatus,
 		Head:              "1111111111111111111111111111111111111111",
-		Worktree:          ".worktrees/super-auto/demo-task-t1",
-		Branch:            "super-auto/demo-task-t1",
-		IntegrationTree:   ".worktrees/super-auto/demo",
-		IntegrationBranch: "super-auto/demo",
+		Worktree:          ".worktrees/super-code/demo-task-t1",
+		Branch:            "super-code/demo-task-t1",
+		IntegrationTree:   ".worktrees/super-code/demo",
+		IntegrationBranch: "super-code/demo",
 		SuiteCommand:      "true",
 		BuildCommand:      "",
 		Summary:           "implemented T1",
@@ -130,11 +130,11 @@ func setupLandRepo(t *testing.T, buildCmd string, secondAttemptFail bool) (repo,
 	testGitCmd(t, repo, "add", "shared.txt")
 	testGitCmd(t, repo, "commit", "-q", "-m", "base")
 
-	intTree = ".worktrees/super-auto/demo"
-	taskTree = ".worktrees/super-auto/demo-task-t2"
-	branch = "super-auto/demo-task-t2"
+	intTree = ".worktrees/super-code/demo"
+	taskTree = ".worktrees/super-code/demo-task-t2"
+	branch = "super-code/demo-task-t2"
 
-	testGitCmd(t, repo, "worktree", "add", "-q", "-b", "super-auto/demo", filepath.Join(repo, intTree), "main")
+	testGitCmd(t, repo, "worktree", "add", "-q", "-b", "super-code/demo", filepath.Join(repo, intTree), "main")
 	testGitCmd(t, repo, "worktree", "add", "-q", "-b", branch, filepath.Join(repo, taskTree), "main")
 
 	// Advance integration branch with conflicting edit to shared.txt.
@@ -292,7 +292,7 @@ func runLandSubWithHandlers(t *testing.T, repo, intTree, taskTree, branch, taskH
 					Branch:            branch,
 					Head:              taskHead,
 					IntegrationTree:   intTree,
-					IntegrationBranch: "super-auto/demo",
+					IntegrationBranch: "super-code/demo",
 					SuiteCommand:      "true",
 					BuildCommand:      buildCmd,
 				},
@@ -385,7 +385,7 @@ func TestLandTaskInfraErrorSkipsRebaseFixAndGateAbortStopsLandBlocked(t *testing
 		},
 		{
 			name:     "eperm_ref_lock",
-			mergeErr: fmt.Errorf("git merge --no-edit --no-ff abc: exit 128: fatal: cannot lock ref 'refs/heads/super-auto/demo': Operation not permitted"),
+			mergeErr: fmt.Errorf("git merge --no-edit --no-ff abc: exit 128: fatal: cannot lock ref 'refs/heads/super-code/demo': Operation not permitted"),
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -480,8 +480,8 @@ func TestLandTaskInfraErrorGateRetryPreservesDownstreamNodes(t *testing.T) {
 	testGitCmd(t, repo, "add", "base.txt")
 	testGitCmd(t, repo, "commit", "-q", "-m", "base")
 
-	intTree := ".worktrees/super-auto/demo"
-	intBranch := "super-auto/demo"
+	intTree := ".worktrees/super-code/demo"
+	intBranch := "super-code/demo"
 	testGitCmd(t, repo, "worktree", "add", "-q", "-b", intBranch, filepath.Join(repo, intTree), "main")
 	baseSHA := testGitCmd(t, filepath.Join(repo, intTree), "rev-parse", "HEAD")
 
@@ -763,10 +763,8 @@ func TestParallelParam(t *testing.T) {
 	}
 
 	wantHasParallel := map[string]bool{
-		EntrySuperAuto:   true,
-		EntrySuperCode:   true,
-		EntrySuperDesign: false,
-		EntrySuperRoast:  false,
+		EntrySuperCode:  true,
+		EntrySuperRoast: false,
 	}
 	for _, reg := range Registrations() {
 		name := reg.Def.Name()
@@ -826,7 +824,7 @@ func TestTaskGraphEnforcesParallelParam(t *testing.T) {
 				}
 			}
 			stateDir := filepath.Join(t.TempDir(), "state")
-			def := Definition()
+			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
 				Assets:    skillsRootDir(t),
@@ -882,8 +880,8 @@ func TestTaskGraphEnforcesParallelParam(t *testing.T) {
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
-							wt := filepath.Join(repo, ".worktrees/super-auto/par-check")
-							specRel := "docs/superpowers/specs/par-check/design.md"
+							wt := filepath.Join(repo, ".worktrees/super-code/par-check")
+							specRel := "docs/super-code/specs/par-check/design.md"
 							if err := os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755); err != nil {
 								t.Fatal(err)
 							}
@@ -947,7 +945,7 @@ func TestTaskGraphEnforcesParallelParam(t *testing.T) {
 			if !slices.Equal(seenTasks, []string{"T1", "T2", "T3"}) {
 				t.Fatalf("seenTasks = %v, want [T1 T2 T3]", seenTasks)
 			}
-			intWT := filepath.Join(repo, ".worktrees/super-auto/par-check")
+			intWT := filepath.Join(repo, ".worktrees/super-code/par-check")
 			for _, id := range []string{"T1", "T2", "T3"} {
 				if got := testGitCmd(t, intWT, "show", "HEAD:"+id+".txt"); got != id {
 					t.Errorf("integration branch %s.txt = %q, want %q", id, got, id)

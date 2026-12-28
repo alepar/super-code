@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 func TestClusterPRJudgedFindings(t *testing.T) {
@@ -789,7 +789,7 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 	if err := checkDesignPlan(plan); err != nil {
 		t.Fatalf("checkDesignPlan valid efforts failed: %v", err)
 	}
-	gs := buildInitialTaskGraph(plan, "demo", ".worktrees/super-auto/demo", "super-auto/demo", strings.Repeat("a", 40), "true", "")
+	gs := buildInitialTaskGraph(plan, "demo", ".worktrees/super-code/demo", "super-code/demo", strings.Repeat("a", 40), "true", "")
 	if gs.Nodes[0].Effort != "low" || gs.Nodes[1].Effort != "medium" || gs.Nodes[2].Effort != "" {
 		t.Fatalf("TaskGraph NodeSpec.Effort = [%q, %q, %q], want [low, medium, \"\"]", gs.Nodes[0].Effort, gs.Nodes[1].Effort, gs.Nodes[2].Effort)
 	}
@@ -807,7 +807,7 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 	if !strings.Contains(planText, "- fix-r1-1 (paths: a.go): 1 finding") || !strings.Contains(planText, "- fix-r1-2 (paths: b.go): 1 finding") {
 		t.Errorf("unexpected formatFixTasksPlan:\n%s", planText)
 	}
-	fgs := groupFindingsIntoFixTasks(findings, 1, "fix root cause", "demo", "docs/spec.md", ".worktrees/super-auto/demo", "super-auto/demo", strings.Repeat("a", 40), "true", "",
+	fgs := groupFindingsIntoFixTasks(findings, 1, "fix root cause", "demo", "docs/spec.md", ".worktrees/super-code/demo", "super-code/demo", strings.Repeat("a", 40), "true", "",
 		FixEffortHint{TaskID: "fix-r1-1", Effort: "high"},
 		FixEffortHint{TaskID: "fix-r1-2", Effort: "low"},
 		FixEffortHint{TaskID: "nonexistent", Effort: "low"},
@@ -822,8 +822,8 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 	// Verify at runtime in wf.Engine that NodeSpec.Effort ("low") reaches TaskWorker instruction AND
 	// TaskRecover runs at wf.TierStrong (no longer downgraded to TierStandard!).
 	repo := preflightReadyRepo(t, "main")
-	intTree := ".worktrees/super-auto/effort-demo"
-	intBranch := "super-auto/effort-demo"
+	intTree := ".worktrees/super-code/effort-demo"
+	intBranch := "super-code/effort-demo"
 	testGitCmd(t, repo, "worktree", "add", "-q", "-b", intBranch, filepath.Join(repo, intTree), "main")
 	baseSHA := testGitCmd(t, filepath.Join(repo, intTree), "rev-parse", "HEAD")
 
@@ -892,7 +892,7 @@ func TestProductCritiqueVerifyRunsFreshAtTipWithPriorDefectsAndFixSummary(t *tes
 	isolate(t)
 
 	repo := preflightReadyRepo(t, "main")
-	def := Definition()
+	def := SuperCode()
 	reg := wf.NewAdapters()
 	for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
 		if err := reg.Register(rt); err != nil {
@@ -950,8 +950,8 @@ func TestProductCritiqueVerifyRunsFreshAtTipWithPriorDefectsAndFixSummary(t *tes
 			}
 			switch {
 			case in.State == "Design":
-				wt := filepath.Join(repo, ".worktrees/super-auto/crit-fork")
-				specRel := "docs/superpowers/specs/crit-fork/design.md"
+				wt := filepath.Join(repo, ".worktrees/super-code/crit-fork")
+				specRel := "docs/super-code/specs/crit-fork/design.md"
 				_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 				_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
 				testGitCmd(t, wt, "add", specRel)
@@ -1011,7 +1011,7 @@ func TestProductCritiqueVerifyRunsFreshAtTipWithPriorDefectsAndFixSummary(t *tes
 		!strings.Contains(verifyIns.Inputs["PRIOR_SUMMARY"], "Round 1 UX issue") {
 		t.Errorf("ProductCritiqueVerify missing prior context: inputs=%v", verifyIns.Inputs)
 	}
-	if !strings.Contains(verifyIns.Prompt, ".worktrees/super-auto/crit-fork") {
+	if !strings.Contains(verifyIns.Prompt, ".worktrees/super-code/crit-fork") {
 		t.Errorf("ProductCritiqueVerify prompt missing integration worktree")
 	}
 }
@@ -1023,7 +1023,7 @@ func TestSpecExploreWave1GatingAndForkedWorkers(t *testing.T) {
 	runCase := func(t *testing.T, slug string, tasksJSON string) (sawSpecExplore bool, specBundle string, workerStates map[string]string, workerForked map[string]string) {
 		t.Helper()
 		repo := preflightReadyRepo(t, "main")
-		def := Definition()
+		def := SuperCode()
 		reg := wf.NewAdapters()
 		for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
 			if err := reg.Register(rt); err != nil {
@@ -1080,8 +1080,8 @@ func TestSpecExploreWave1GatingAndForkedWorkers(t *testing.T) {
 				}
 				switch {
 				case in.State == "Design":
-					wt := filepath.Join(repo, ".worktrees/super-auto/"+slug)
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					wt := filepath.Join(repo, ".worktrees/super-code/"+slug)
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 					_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Shared Spec\nWave 1 details.\n"), 0o644)
 					testGitCmd(t, wt, "add", specRel)

@@ -8,16 +8,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 func TestShape1DefinitionLintAndStates(t *testing.T) {
 	t.Parallel()
-	for _, d := range []*wf.Def{Definition(), SuperCode(), SuperDesign()} {
+	for _, d := range []*wf.Def{SuperCode(), SuperRoast()} {
 		if probs := d.Lint(); len(probs) > 0 {
 			for _, p := range probs {
 				t.Errorf("%s Lint: %s", d.Name(), p.Line())
@@ -25,7 +25,7 @@ func TestShape1DefinitionLintAndStates(t *testing.T) {
 		}
 	}
 
-	view := wf.Inspect(Definition())
+	view := wf.Inspect(SuperCode())
 	states := map[string]wf.StateView{}
 	var walk func(wf.DefView)
 	walk = func(v wf.DefView) {
@@ -39,14 +39,14 @@ func TestShape1DefinitionLintAndStates(t *testing.T) {
 	walk(view)
 
 	for _, want := range []string{
-		"superauto/PostTaskEval",
-		"superauto/PostTaskEvalMerge",
-		"superauto/TipAcceptPrep",
-		"superauto/CritiqueVerifyReplay",
-		"superauto/ProductCritiqueVerifyPrep",
-		"superauto/ProductCritiqueVerify",
-		"superauto/FinalCritiqueReplayPrep",
-		"superauto/FinalCritiqueReplay",
+		"supercode/PostTaskEval",
+		"supercode/PostTaskEvalMerge",
+		"supercode/TipAcceptPrep",
+		"supercode/CritiqueVerifyReplay",
+		"supercode/ProductCritiqueVerifyPrep",
+		"supercode/ProductCritiqueVerify",
+		"supercode/FinalCritiqueReplayPrep",
+		"supercode/FinalCritiqueReplay",
 		"product-critique/ProductCritiquePrep",
 		"product-critique/ProductCritique",
 		"spec-oracle-eval/SpecOracleEval",
@@ -63,26 +63,26 @@ func TestShape1DefinitionLintAndStates(t *testing.T) {
 	}
 
 	for _, retired := range []string{
-		"superauto/ProductPolishPrep",
-		"superauto/ProductPolish",
-		"superauto/ProductPolishLand",
-		"superauto/ProductPolishRemoveWT",
-		"superauto/ProductCritiqueExit",
-		"superauto/PostOracleRoute",
+		"supercode/ProductPolishPrep",
+		"supercode/ProductPolish",
+		"supercode/ProductPolishLand",
+		"supercode/ProductPolishRemoveWT",
+		"supercode/ProductCritiqueExit",
+		"supercode/PostOracleRoute",
 	} {
 		if _, ok := states[retired]; ok {
-			t.Errorf("retired state %q must not exist in Definition()", retired)
+			t.Errorf("retired state %q must not exist in SuperCode()", retired)
 		}
 	}
 
-	if len(states["superauto/PostTaskEval"].Labels) > 0 {
-		t.Errorf("PostTaskEval must have zero parent labels so child templates stay isolated, got %v", states["superauto/PostTaskEval"].Labels)
+	if len(states["supercode/PostTaskEval"].Labels) > 0 {
+		t.Errorf("PostTaskEval must have zero parent labels so child templates stay isolated, got %v", states["supercode/PostTaskEval"].Labels)
 	}
 	if strings.Contains(states["product-critique/ProductCritique"].Dispatch, "writable") {
 		t.Errorf("ProductCritique must be non-writable on the integration tree, got dispatch=%q", states["product-critique/ProductCritique"].Dispatch)
 	}
-	if strings.Contains(states["superauto/ProductCritiqueVerify"].Dispatch, "writable") {
-		t.Errorf("ProductCritiqueVerify must be non-writable on the integration tree, got dispatch=%q", states["superauto/ProductCritiqueVerify"].Dispatch)
+	if strings.Contains(states["supercode/ProductCritiqueVerify"].Dispatch, "writable") {
+		t.Errorf("ProductCritiqueVerify must be non-writable on the integration tree, got dispatch=%q", states["supercode/ProductCritiqueVerify"].Dispatch)
 	}
 }
 
@@ -287,7 +287,7 @@ func TestProductCritiqueChecksAndScenarioContracts(t *testing.T) {
 
 func TestShape1ModelClassWiring(t *testing.T) {
 	t.Parallel()
-	view := wf.Inspect(Definition())
+	view := wf.Inspect(SuperCode())
 	states := map[string]wf.StateView{}
 	var walk func(wf.DefView)
 	walk = func(v wf.DefView) {
@@ -301,12 +301,12 @@ func TestShape1ModelClassWiring(t *testing.T) {
 	walk(view)
 
 	for _, name := range []string{
-		"superauto/Design",
-		"superauto/DesignRefine",
+		"supercode/Design",
+		"supercode/DesignRefine",
 		"task-worker/TaskWorker",
 		"task-worker/TaskRecover",
 		"product-critique/ProductCritique",
-		"superauto/ProductCritiqueVerify",
+		"supercode/ProductCritiqueVerify",
 		"spec-oracle-eval/SpecOracleAdjudicate",
 	} {
 		s, ok := states[name]
@@ -341,8 +341,8 @@ func TestTaskWorkerBlockedRoutesToRecoverWithoutRecoveryPause(t *testing.T) {
 	testGitCmd(t, repo, "commit", "-q", "-m", "add spec")
 	baseSHA := testGitCmd(t, repo, "rev-parse", "HEAD")
 
-	intTreeRel := ".worktrees/super-auto/rec-test"
-	intBranch := "super-auto/rec-test"
+	intTreeRel := ".worktrees/super-code/rec-test"
+	intBranch := "super-code/rec-test"
 	testGitCmd(t, repo, "worktree", "add", "-q", "-b", intBranch, filepath.Join(repo, intTreeRel), baseSHA)
 
 	type (
@@ -649,7 +649,7 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 				}
 			}
 			stateDir := filepath.Join(t.TempDir(), "state")
-			def := Definition()
+			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
 				Assets:    skillsRootDir(t),
@@ -673,7 +673,7 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 				t.Fatalf("run: %v", err)
 			}
 
-			intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+			intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 			critiqueRounds := 0
 			ended := false
 			var endOutcome wf.Outcome
@@ -704,7 +704,7 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
-							specRel := "docs/superpowers/specs/" + slug + "/design.md"
+							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
 							_ = os.WriteFile(filepath.Join(intWT, specRel), []byte("# Spec\n"), 0o644)
 							testGitCmd(t, intWT, "add", specRel)
@@ -807,7 +807,7 @@ func TestParallelPostTaskEvalUnifiedFixTasksAndSupersedesReplay(t *testing.T) {
 	isolate(t)
 
 	repo := preflightReadyRepo(t, "main")
-	def := Definition()
+	def := SuperCode()
 	x, stateDir := newWave1Engine(t, def, repo)
 	slug := "pte-parallel"
 
@@ -826,7 +826,7 @@ func TestParallelPostTaskEvalUnifiedFixTasksAndSupersedesReplay(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 	var (
 		firstPostEvalBatch []string
 		fixWorkerCount     int
@@ -868,7 +868,7 @@ func TestParallelPostTaskEvalUnifiedFixTasksAndSupersedesReplay(t *testing.T) {
 			case wf.InstructionAgent:
 				switch {
 				case in.State == "Design":
-					specRel := "docs/superpowers/specs/" + slug + "/design.md"
+					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitInWorktree(t, intWT, specRel, "# Spec\n--hello -> HI\n--export -> EXPORT_OK\n", "add spec")
 					raw, _ := json.Marshal(map[string]any{
 						"specPath": specRel,
@@ -1169,11 +1169,9 @@ func TestProductCritiqueProfilesWiringAndRound1UnverifiedCarryover(t *testing.T)
 		walk(wf.Inspect(def))
 		return states
 	}
-	autoStates := collectStates(Definition())
 	codeStates := collectStates(SuperCode())
 	for label, st := range map[string]wf.StateView{
-		"product-critique/ProductCritique": autoStates["product-critique/ProductCritique"],
-		"superauto/ProductCritiqueVerify":  autoStates["superauto/ProductCritiqueVerify"],
+		"product-critique/ProductCritique": codeStates["product-critique/ProductCritique"],
 		"supercode/ProductCritiqueVerify":  codeStates["supercode/ProductCritiqueVerify"],
 	} {
 		found := false
@@ -1205,7 +1203,7 @@ func TestProductCritiqueProfilesWiringAndRound1UnverifiedCarryover(t *testing.T)
 	// 3. End-to-end runtime check: Round-1 UnverifiedRequirements carries into ProductCritiqueVerify PRIOR_SUMMARY,
 	// and CRITIQUE_PROFILES_DIR resolves to the skills root directory on both rounds.
 	repo := preflightReadyRepo(t, "main")
-	def := Definition()
+	def := SuperCode()
 	reg := wf.NewAdapters()
 	for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
 		if err := reg.Register(rt); err != nil {
@@ -1236,7 +1234,7 @@ func TestProductCritiqueProfilesWiringAndRound1UnverifiedCarryover(t *testing.T)
 		t.Fatalf("run: %v", err)
 	}
 
-	intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
 	wantProfilesDir := filepath.Join(assetsDir, "super-code", "critique-profiles")
 	var r1Ins, r2Ins *wf.Instruction
 
@@ -1261,7 +1259,7 @@ func TestProductCritiqueProfilesWiringAndRound1UnverifiedCarryover(t *testing.T)
 			}
 			switch {
 			case in.State == "Design":
-				specRel := "docs/superpowers/specs/" + slug + "/design.md"
+				specRel := "docs/super-code/specs/" + slug + "/design.md"
 				_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
 				_ = os.WriteFile(filepath.Join(intWT, specRel), []byte("# Spec\n"), 0o644)
 				testGitCmd(t, intWT, "add", specRel)

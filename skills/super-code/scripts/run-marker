@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Per-session run marker: records which session coordinates an active Superpowers workflow so
+# Per-session run marker: records which session coordinates an active super-code workflow so
 # a hook can re-inject run state after compaction. A marker is an optimisation, never a gate.
 #
 # Usage:
@@ -13,10 +13,10 @@
 # session's marker for the same skill and worktree.
 # --workspace identifies the engine launch workspace. A nested step refreshing the same
 # workspace and run.md keeps the top-level skill. Engine markers match the session only.
-# Store: ${XDG_STATE_HOME:-$HOME/.local/state}/superpowers/active-runs/<session_id>, one `field: value`
+# Store: ${XDG_STATE_HOME:-$HOME/.local/state}/super-code/active-runs/<session_id>, one `field: value`
 # line per field, the value percent-encoding %, CR and LF. If the store is unwritable, put the
-# engine fallback at <workspace>/.superpowers/state/run-markers/<session>, already ignored by
-# super install. Without --workspace, use the legacy worktree fallback and its .gitignore.
+# engine fallback at <workspace>/.super-code/state/run-markers/<session>. Without --workspace,
+# use the worktree fallback under <worktree>/.super-code/ and its .gitignore.
 # --cwd fallback: used by the Claude Code entry only, which refuses it (--subagent) when the hook input
 # carries `agent_id`. The Codex entry passes --cwd with --own-only (no child identifier is recorded for
 # Codex): --own-only skips the legacy store scan and keeps the caller's own session fallback marker.
@@ -40,7 +40,7 @@ run_phase() {
   awk -F': *' '/^phase:[[:space:]]*/ { sub(/[[:space:]\r]+$/, "", $2); print $2; exit }' "$1" 2>/dev/null || true
 }
 
-store_dir() { printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/superpowers/active-runs"; }
+store_dir() { printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/super-code/active-runs"; }
 
 valid_sid() {
   case "$1" in
@@ -160,9 +160,9 @@ cmd_register() {
   [ -z "$ledger" ] || ledger=$(canon_file "$ledger")
   local store fb old_fb started="" prev="" prev_skill prev_run_md
   store="$(store_dir)/$sid"
-  old_fb="${workspace:-$worktree}/.superpowers/run-marker-$sid"
+  old_fb="${workspace:-$worktree}/.super-code/run-marker-$sid"
   fb="$old_fb"
-  if [ -n "$workspace" ]; then fb="$workspace/.superpowers/state/run-markers/$sid"; fi
+  if [ -n "$workspace" ]; then fb="$workspace/.super-code/state/run-markers/$sid"; fi
   # A refresh that omits optional fields keeps them from this session's marker for the same skill and worktree.
   if [ -f "$store" ]; then prev="$store"
   elif [ -f "$fb" ]; then prev="$fb"
@@ -188,7 +188,7 @@ cmd_register() {
     fi
   fi
   [ -n "$started" ] || started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  if [ -n "$workspace" ]; then fb="$workspace/.superpowers/state/run-markers/$sid"; fi
+  if [ -n "$workspace" ]; then fb="$workspace/.super-code/state/run-markers/$sid"; fi
 
   if write_marker "$store" >/dev/null 2>&1; then
     local f
@@ -237,7 +237,7 @@ cmd_clear() {
   rm -f "$store"
   if [ -n "$worktree" ]; then
     local marker_root
-    marker_root="$(canon_dir "$worktree")/.superpowers"
+    marker_root="$(canon_dir "$worktree")/.super-code"
     rm -f "$marker_root/state/run-markers/$sid" "$marker_root/run-marker-$sid"
   fi
   echo "run-marker: cleared $sid"
@@ -293,7 +293,7 @@ cmd_get() {
   if valid_sid "$sid"; then
     local d="$cwd" w
     while :; do
-      for f in "$d/.superpowers/state/run-markers/$sid" "$d/.superpowers/run-marker-$sid"; do
+      for f in "$d/.super-code/state/run-markers/$sid" "$d/.super-code/run-marker-$sid"; do
         if is_live "$f"; then
           w=$(field "$f" worktree)
           if in_task_worktree "$cwd" "${w:-$d}"; then return 1; fi

@@ -99,10 +99,10 @@ if [ ! -f "$REPO_ROOT/scripts/checker-mutation" ]; then
   fail "mutation campaign wrapper exists"
 else
   fork="$T/fork with spaces"
-  engine="$T/engine with spaces/docs/proposals/go-api"
+  engine="$T/engine with spaces"
   driver="$T/engine with spaces/scripts/checker-mutation"
   calls="$T/mutation-calls.jsonl"
-  mkdir -p "$fork/scripts" "$fork/go/scripts" "$engine" "$driver"
+  mkdir -p "$fork/scripts" "$engine" "$driver"
   cp "$REPO_ROOT/scripts/checker-mutation" "$fork/scripts/checker-mutation"
   echo 'module engine' >"$engine/go.mod"
   cat >"$driver/campaign.py" <<'DRIVER'
@@ -132,25 +132,26 @@ calls = [json.loads(line) for line in Path(sys.argv[1]).read_text().splitlines()
 assert [call['stage'] for call in calls] == ['campaign', 'summarize']
 args = calls[0]['args']
 assert args['--engine'] == sys.argv[3]
-assert args['--fork'] == sys.argv[2] + '/go'
+assert args['--fork'] == sys.argv[2]
 assert args['--only'] == '^super'
 out = Path(args['--out'])
 assert out.parent == Path(sys.argv[2]) / 'evidence'
 assert calls[1]['args'] == {'--input': str(out), '--out': str(out / 'report')}
 assert (out / 'report/report.md').is_file()
-assert not (Path(sys.argv[2]) / 'go/go.work').exists()
+assert not (Path(sys.argv[2]) / 'go.work').exists()
+assert not (Path(sys.argv[2]) / '.engine').exists()
 CHECK
   then pass "mutation wrapper uses linked engine, fork-only selection and durable report";
   else fail "mutation wrapper uses linked engine, fork-only selection and durable report"; cat "$T/mutation-output"; fi
 
   : >"$calls"
-  echo 'go 1.26' >"$fork/go/go.work"
-  env SUPER_WORKFLOW_ENGINE="$engine" MUTATION_CALLS="$calls" bash "$fork/scripts/checker-mutation" >"$T/mutation-output" 2>&1
+  echo 'go 1.26' >"$fork/go.work"
+  env SUPER_ENGINE="$engine" MUTATION_CALLS="$calls" bash "$fork/scripts/checker-mutation" >"$T/mutation-output" 2>&1
   rc=$?
-  if [ "$rc" = 2 ] && [ ! -s "$calls" ] && [ "$(cat "$fork/go/go.work")" = 'go 1.26' ]; then
+  if [ "$rc" = 2 ] && [ ! -s "$calls" ] && [ "$(cat "$fork/go.work")" = 'go 1.26' ]; then
     pass "mutation wrapper never replaces a developer's go.work"
   else fail "mutation wrapper never replaces a developer's go.work"; fi
-  rm -f "$fork/go/go.work"
+  rm -f "$fork/go.work"
 
   for stage in campaign summarize; do
     : >"$calls"

@@ -123,7 +123,7 @@ rb_fallback_state() {
 # rb_sanitize: drop U+0000-U+001F except tab and newline (CR goes too).
 rb_sanitize() { LC_ALL=C tr -d '\000-\010\013-\037'; }
 
-# Escape string for JSON embedding (copy of hooks/session-start's function).
+# Escape string for JSON embedding (RFC 8259 section 7).
 escape_for_json() {
     local s="$1" i o c r
     s="${s//\\/\\\\}"
@@ -142,7 +142,7 @@ escape_for_json() {
 }
 
 # rb_emit_claude <text>: print Claude Code's SessionStart additionalContext JSON (printf, not a
-# heredoc: bash 5.3 heredoc hang, see hooks/session-start).
+# heredoc: bash 5.3+ heredoc hang).
 rb_emit_claude() {
   local clean esc
   clean=$(printf '%s' "$1" | rb_sanitize)

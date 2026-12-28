@@ -12,16 +12,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // fakeCheckout writes a minimal checkout under a temp dir and returns its root.
-func fakeCheckout(t *testing.T, withDesign bool, version string) string {
+func fakeCheckout(t *testing.T, withRoast bool, version string) string {
 	t.Helper()
 	root := t.TempDir()
 	dirs := []string{"skills/super-code/scripts", ".claude-plugin"}
-	if withDesign {
-		dirs = append(dirs, "skills/super-design")
+	if withRoast {
+		dirs = append(dirs, "skills/super-roast")
 	}
 	for _, d := range dirs {
 		if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
@@ -46,25 +46,24 @@ func TestLocateCheckout(t *testing.T) {
 		t.Errorf("locateCheckout(%s) = %+v, %v", file, bc, ok)
 	}
 	if _, ok := locateCheckout(filepath.Join(fakeCheckout(t, false, ""), "go", "superauto", "skills.go")); ok {
-		t.Error("a checkout without skills/super-design was accepted")
+		t.Error("a checkout without skills/super-roast was accepted")
 	}
-	if _, ok := locateCheckout("github.com/alepar/superpowers-wf/go/superauto/skills.go"); ok {
+	if _, ok := locateCheckout("github.com/alepar/super-code/go/superauto/skills.go"); ok {
 		t.Error("a relative (-trimpath) file was accepted")
 	}
 }
 
 func TestResolveCheckoutPrefersExecutableAssets(t *testing.T) {
-	t.Parallel()
 	callerRoot := fakeCheckout(t, true, "1.0.0-caller")
 	callerFile := filepath.Join(callerRoot, "go", "superauto", "skills.go")
 
 	repo := t.TempDir()
-	binPath := filepath.Join(repo, ".superpowers", "bin", "super")
-	assetsDir := filepath.Join(repo, ".superpowers", "assets")
+	binPath := filepath.Join(repo, ".super-code", "bin", "super-code")
+	assetsDir := filepath.Join(repo, ".super-code", "assets")
 	for _, d := range []string{
 		filepath.Dir(binPath),
 		filepath.Join(assetsDir, "skills", "super-code", "scripts"),
-		filepath.Join(assetsDir, "skills", "super-design"),
+		filepath.Join(assetsDir, "skills", "super-roast"),
 		filepath.Join(assetsDir, ".claude-plugin"),
 	} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
@@ -77,6 +76,18 @@ func TestResolveCheckoutPrefersExecutableAssets(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(assetsDir, ".claude-plugin", "plugin.json"), []byte(`{"version":"2.3.4-installed"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
+
+	// 0. SUPER_CODE_ASSETS env var wins over sibling ../assets and callerFile.
+	envRoot := fakeCheckout(t, true, "0.9.0-env")
+	t.Setenv("SUPER_CODE_ASSETS", envRoot)
+	if bcEnv, okEnv := resolveCheckout(binPath, callerFile); !okEnv || bcEnv.Dir != envRoot {
+		t.Fatalf("resolveCheckout(SUPER_CODE_ASSETS root) = %+v, %v; want %s", bcEnv, okEnv, envRoot)
+	}
+	t.Setenv("SUPER_CODE_ASSETS", filepath.Join(envRoot, "skills"))
+	if bcEnvSkills, okEnvSkills := resolveCheckout(binPath, callerFile); !okEnvSkills || bcEnvSkills.Dir != envRoot {
+		t.Fatalf("resolveCheckout(SUPER_CODE_ASSETS skills) = %+v, %v; want %s", bcEnvSkills, okEnvSkills, envRoot)
+	}
+	t.Setenv("SUPER_CODE_ASSETS", "")
 
 	// 1. Executable with sibling ../assets/skills wins over callerFile.
 	bc, ok := resolveCheckout(binPath, callerFile)
@@ -137,8 +148,8 @@ func deriveWithAssets(t *testing.T, ws, root string) (map[string]string, int, st
 	t.Helper()
 	isolate(t)
 	state := t.TempDir()
-	cfg := wf.MainConfig{Adapters: wf.NewAdapters(), Binary: "super", Defs: []wf.Registration{registration(t, EntrySuperAuto)}}
-	args := []string{"run", EntrySuperAuto, "--state-dir", state, "--workspace", ws, "--harness", "claude", "--assets", root, "--param", "goal=g", "--param", "suite-command=c"}
+	cfg := wf.MainConfig{Adapters: wf.NewAdapters(), Binary: "super-code", Defs: []wf.Registration{registration(t, EntrySuperCode)}}
+	args := []string{"run", EntrySuperCode, "--state-dir", state, "--workspace", ws, "--harness", "claude", "--assets", root, "--param", "goal=g", "--param", "suite-command=c"}
 	var out, er bytes.Buffer
 	code := wf.CLI(cfg, args, &out, &er)
 	if code != 0 {
@@ -175,7 +186,7 @@ func TestSkillVersionFollowsEffectiveAssets(t *testing.T) {
 			t.Errorf("asset root journaled as param %s", key)
 		}
 	}
-	got, code, er = derive(t, ws, EntrySuperAuto, "goal=g", "suite-command=c")
+	got, code, er = derive(t, ws, EntrySuperCode, "goal=g", "suite-command=c")
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, er)
 	}

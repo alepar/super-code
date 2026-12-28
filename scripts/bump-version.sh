@@ -49,14 +49,72 @@ require_tool() {
 
 read_yaml_field() {
   local file="$1" field="$2"
-  require_tool yq || return 1
-  FIELD="$field" yq -er '.[strenv(FIELD)] | select(tag == "!!str")' "$file"
+  if command -v yq >/dev/null 2>&1; then
+    FIELD="$field" yq -er '.[strenv(FIELD)] | select(tag == "!!str")' "$file"
+    return
+  fi
+  require_tool python3 || return 1
+  python3 - "$file" "$field" <<'PY'
+import re, sys
+path, field = sys.argv[1], sys.argv[2]
+with open(path, encoding="utf-8") as f:
+    for raw in f:
+        line = raw.split("#", 1)[0].rstrip("\r\n")
+        m = re.match(r"^" + re.escape(field) + r":\s*(.+?)\s*$", line)
+        if not m:
+            continue
+        val = m.group(1)
+        if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
+            val = val[1:-1]
+        elif re.fullmatch(r"[+-]?(?:\d+|\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?|true|false|null|~", val, re.I):
+            sys.exit(1)
+        if not val:
+            sys.exit(1)
+        print(val)
+        sys.exit(0)
+sys.exit(1)
+PY
 }
 
 write_yaml_field() {
   local file="$1" field="$2" value="$3"
-  FIELD="$field" VALUE="$value" \
-    yq -i '.[strenv(FIELD)] = strenv(VALUE)' "$file"
+  if command -v yq >/dev/null 2>&1; then
+    FIELD="$field" VALUE="$value" \
+      yq -i '.[strenv(FIELD)] = strenv(VALUE)' "$file"
+    return
+  fi
+  require_tool python3 || return 1
+  python3 - "$file" "$field" "$value" <<'PY'
+import re, sys
+path, field, value = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(path, encoding="utf-8") as f:
+    lines = f.readlines()
+updated = False
+out = []
+pat = re.compile(r"^(" + re.escape(field) + r":\s*)(.+?)(\s*(?:#.*)?\r?\n?)$")
+for line in lines:
+    m = pat.match(line)
+    if m and not updated:
+        raw_val = m.group(2).strip()
+        if raw_val.startswith('"') and raw_val.endswith('"'):
+            repl = f'"{value}"'
+        elif raw_val.startswith("'") and raw_val.endswith("'"):
+            repl = f"'{value}'"
+        else:
+            repl = value
+        nl = "\n" if line.endswith("\n") else ""
+        comment = ""
+        if "#" in line:
+            comment = " " + line[line.index("#"):].rstrip("\r\n")
+        out.append(f"{m.group(1)}{repl}{comment}{nl}")
+        updated = True
+    else:
+        out.append(line)
+if not updated:
+    sys.exit(1)
+with open(path, "w", encoding="utf-8") as f:
+    f.writelines(out)
+PY
 }
 
 read_manifest_field() {

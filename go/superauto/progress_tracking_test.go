@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 func TestProgressTrackAuditAcrossRegistrations(t *testing.T) {
@@ -139,7 +139,7 @@ func TestTaskGraphProgressTrackingAndMaxExpandRoundsOne(t *testing.T) {
 				{ID: "T2", Title: "second", Goal: "do t2"},
 				{ID: "T3", Title: "third", Goal: "do t3", After: []string{"T1"}},
 			},
-		}, "demo", ".worktrees/super-auto/demo", "super-auto/demo",
+		}, "demo", ".worktrees/super-code/demo", "super-code/demo",
 			"1111111111111111111111111111111111111111", "true", ""), nil
 	}).
 		Template("task-worker", wf.Typed[TaskWorkerInput, TaskWorkerResult](workerDef).Def()).
@@ -239,11 +239,11 @@ func TestTaskGraphProgressTrackingAndMaxExpandRoundsOne(t *testing.T) {
 	now = now.Add(60 * time.Second)
 	submitJSON(t1In.Token, TaskWorkerResult{
 		TaskID:            "T1",
-		Worktree:          ".worktrees/super-auto/demo-t1",
+		Worktree:          ".worktrees/super-code/demo-t1",
 		Branch:            "task-t1",
 		Head:              "2222222222222222222222222222222222222222",
-		IntegrationTree:   ".worktrees/super-auto/demo",
-		IntegrationBranch: "super-auto/demo",
+		IntegrationTree:   ".worktrees/super-code/demo",
+		IntegrationBranch: "super-code/demo",
 		SuiteCommand:      "true",
 	})
 	ins = mustNext()
@@ -279,21 +279,21 @@ func TestTaskGraphProgressTrackingAndMaxExpandRoundsOne(t *testing.T) {
 	now = now.Add(70 * time.Second)
 	submitJSON(t2In.Token, TaskWorkerResult{
 		TaskID:            "T2",
-		Worktree:          ".worktrees/super-auto/demo-t2",
+		Worktree:          ".worktrees/super-code/demo-t2",
 		Branch:            "task-t2",
 		Head:              "3333333333333333333333333333333333333333",
-		IntegrationTree:   ".worktrees/super-auto/demo",
-		IntegrationBranch: "super-auto/demo",
+		IntegrationTree:   ".worktrees/super-code/demo",
+		IntegrationBranch: "super-code/demo",
 		SuiteCommand:      "true",
 	})
 	now = now.Add(50 * time.Second)
 	submitJSON(t3In.Token, TaskWorkerResult{
 		TaskID:            "T3",
-		Worktree:          ".worktrees/super-auto/demo-t3",
+		Worktree:          ".worktrees/super-code/demo-t3",
 		Branch:            "task-t3",
 		Head:              "4444444444444444444444444444444444444444",
-		IntegrationTree:   ".worktrees/super-auto/demo",
-		IntegrationBranch: "super-auto/demo",
+		IntegrationTree:   ".worktrees/super-code/demo",
+		IntegrationBranch: "super-code/demo",
 		SuiteCommand:      "true",
 	})
 	ins = mustNext()

@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/superpowers-wf/go/evals/critique"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
-	"github.com/alepar/superpowers-wf/go/internal/testroot"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/critique"
+	"github.com/alepar/super-code/go/evals/evalenv"
+	"github.com/alepar/super-code/go/internal/testroot"
+	"github.com/alepar/super-code/go/superauto"
 )
 
 func TestCLI(t *testing.T) {

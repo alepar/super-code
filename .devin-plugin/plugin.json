@@ -1,22 +1,20 @@
 {
-  "name": "superpowers",
+  "name": "super-code",
   "version": "0.17.0",
-  "description": "An agentic skills framework & software development methodology that works: planning, TDD, debugging, and collaboration workflows.",
+  "description": "Autonomous software development (/super-code) and adversarial review (/super-roast), powered by the alepar/super workflow engine.",
   "author": {
-    "name": "Jesse Vincent",
-    "email": "jesse@fsck.com"
+    "name": "alepar",
+    "url": "https://github.com/alepar"
   },
-  "homepage": "https://github.com/alepar/superpowers-wf",
-  "repository": "https://github.com/alepar/superpowers-wf",
+  "homepage": "https://github.com/alepar/super-code",
+  "repository": "https://github.com/alepar/super-code",
   "license": "MIT",
   "keywords": [
-    "brainstorming",
-    "subagent-driven-development",
-    "skills",
-    "planning",
-    "tdd",
-    "debugging",
+    "super-code",
+    "super-roast",
+    "super",
+    "workflow",
     "code-review",
-    "workflow"
+    "autonomous-coding"
   ]
 }

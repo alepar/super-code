@@ -1,36 +1,36 @@
 {
  "definition": "supercode",
- "hash": "sha256:71296aec6775a82c",
+ "hash": "sha256:8ed53674dc076950",
  "sources": {},
  "summary": {
-  "states": 224,
-  "edges": 529,
-  "denominator": 475,
+  "states": 238,
+  "edges": 582,
+  "denominator": 525,
   "triggers": {
-   "derived": 408,
-   "n/a": 54,
-   "unknown": 67
+   "derived": 446,
+   "n/a": 57,
+   "unknown": 79
   },
   "drivers": {
    "budget": 11,
-   "child-exit": 31,
-   "command-exit": 12,
-   "failure-class": 103,
-   "observation": 154,
+   "child-exit": 35,
+   "command-exit": 13,
+   "failure-class": 120,
+   "observation": 169,
    "person-gate": 11,
-   "retry-exhausted": 86,
-   "unit-result": 67
+   "retry-exhausted": 94,
+   "unit-result": 72
   },
   "covered": {},
   "tiers": {
    "engine": {
-    "edges": 309,
-    "known": 256,
+    "edges": 348,
+    "known": 285,
     "covered": 0
    },
    "model": {
-    "edges": 166,
-    "known": 152,
+    "edges": 177,
+    "known": 161,
     "covered": 0
    }
   }
@@ -62,7 +62,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:314"
+      "source": "go/superauto/superauto.go:2122"
      },
      "coverage": {
       "checker": false
@@ -84,7 +84,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:315"
+      "source": "go/superauto/superauto.go:2123"
      },
      "coverage": {
       "checker": false
@@ -202,13 +202,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "git.worktree_add key=worktree/{slug} base=\"{base}\" branch=\"super-auto/{slug}\" path=\".worktrees/super-auto/{slug}\"",
-      "shell.run key=wt-node-modules/{slug} argv=[\"python3\", \"-c\", \"import os, subprocess, sys\\ndef link_node_modules(anchor_wt, target_wt):\\n    if not target_wt or not os.path.isdir(target_wt):\\n        return\\n    dst = os.path.join(target_wt, \\\"node_modules\\\")\\n    if os.path.lexists(dst):\\n        return\\n    query_wt = anchor_wt if (anchor_wt and os.path.isdir(anchor_wt)) else target_wt\\n    p_wt = subprocess.run([\\\"git\\\", \\\"-C\\\", query_wt, \\\"worktree\\\", \\\"list\\\", \\\"--porcelain\\\"], capture_output=True, text=True)\\n    if p_wt.returncode != 0:\\n        return\\n    root = \\\"\\\"\\n    for ln in p_wt.stdout.splitlines():\\n        if ln.startswith(\\\"worktree \\\"):\\n            root = ln[9:].strip()\\n            break\\n    if not root or os.path.realpath(root) == os.path.realpath(target_wt):\\n        return\\n    src = os.path.join(root, \\\"node_modules\\\")\\n    if not os.path.isdir(src):\\n        return\\n    chk = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"check-ignore\\\", \\\"-q\\\", \\\"--\\\", \\\"node_modules\\\"], capture_output=True)\\n    if chk.returncode != 0:\\n        ep = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"rev-parse\\\", \\\"--git-path\\\", \\\"info/exclude\\\"], capture_output=True, text=True)\\n        if ep.returncode == 0 and ep.stdout.strip():\\n            excl = ep.stdout.strip()\\n            if not os.path.isabs(excl):\\n                excl = os.path.join(target_wt, excl)\\n            excl_dir = os.path.dirname(excl)\\n            if excl_dir:\\n                os.makedirs(excl_dir, exist_ok=True)\\n            have = \\\"\\\"\\n            if os.path.isfile(excl):\\n                with open(excl, \\\"r\\\", encoding=\\\"utf-8\\\", errors=\\\"replace\\\") as f_in:\\n                    have = f_in.read()\\n            if \\\"/node_modules\\\" not in [x.strip() for x in have.splitlines()]:\\n                with open(excl, \\\"a\\\", encoding=\\\"utf-8\\\") as f_out:\\n                    if have and not have.endswith(\\\"\\\\n\\\"):\\n                        f_out.write(\\\"\\\\n\\\")\\n                    f_out.write(\\\"/node_modules\\\\n\\\")\\n    try:\\n        os.symlink(os.path.abspath(src), dst)\\n    except FileExistsError:\\n        pass\\nwt_arg = sys.argv[1] if len(sys.argv) \u003e 1 else \\\"\\\"\\nlink_node_modules(wt_arg, wt_arg)\\n\", \".worktrees/super-auto/{slug}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"3\"],\"Spans\":[{\"Text\":\".worktrees/super-auto/{slug}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"wt-node-modules\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true}]"
+      "git.worktree_add key=worktree/{slug} base=\"{base}\" branch=\"super-code/{slug}\" path=\".worktrees/super-code/{slug}\"",
+      "shell.run key=wt-node-modules/{slug} argv=[\"python3\", \"-c\", \"import os, subprocess, sys\\ndef link_node_modules(anchor_wt, target_wt):\\n    if not target_wt or not os.path.isdir(target_wt):\\n        return\\n    dst = os.path.join(target_wt, \\\"node_modules\\\")\\n    if os.path.lexists(dst):\\n        return\\n    query_wt = anchor_wt if (anchor_wt and os.path.isdir(anchor_wt)) else target_wt\\n    p_wt = subprocess.run([\\\"git\\\", \\\"-C\\\", query_wt, \\\"worktree\\\", \\\"list\\\", \\\"--porcelain\\\"], capture_output=True, text=True)\\n    if p_wt.returncode != 0:\\n        return\\n    root = \\\"\\\"\\n    for ln in p_wt.stdout.splitlines():\\n        if ln.startswith(\\\"worktree \\\"):\\n            root = ln[9:].strip()\\n            break\\n    if not root or os.path.realpath(root) == os.path.realpath(target_wt):\\n        return\\n    src = os.path.join(root, \\\"node_modules\\\")\\n    if not os.path.isdir(src):\\n        return\\n    chk = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"check-ignore\\\", \\\"-q\\\", \\\"--\\\", \\\"node_modules\\\"], capture_output=True)\\n    if chk.returncode != 0:\\n        ep = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"rev-parse\\\", \\\"--git-path\\\", \\\"info/exclude\\\"], capture_output=True, text=True)\\n        if ep.returncode == 0 and ep.stdout.strip():\\n            excl = ep.stdout.strip()\\n            if not os.path.isabs(excl):\\n                excl = os.path.join(target_wt, excl)\\n            excl_dir = os.path.dirname(excl)\\n            if excl_dir:\\n                os.makedirs(excl_dir, exist_ok=True)\\n            have = \\\"\\\"\\n            if os.path.isfile(excl):\\n                with open(excl, \\\"r\\\", encoding=\\\"utf-8\\\", errors=\\\"replace\\\") as f_in:\\n                    have = f_in.read()\\n            if \\\"/node_modules\\\" not in [x.strip() for x in have.splitlines()]:\\n                with open(excl, \\\"a\\\", encoding=\\\"utf-8\\\") as f_out:\\n                    if have and not have.endswith(\\\"\\\\n\\\"):\\n                        f_out.write(\\\"\\\\n\\\")\\n                    f_out.write(\\\"/node_modules\\\\n\\\")\\n    try:\\n        os.symlink(os.path.abspath(src), dst)\\n    except FileExistsError:\\n        pass\\nwt_arg = sys.argv[1] if len(sys.argv) \u003e 1 else \\\"\\\"\\nlink_node_modules(wt_arg, wt_arg)\\n\", \".worktrees/super-code/{slug}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"3\"],\"Spans\":[{\"Text\":\".worktrees/super-code/{slug}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"wt-node-modules\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:330"
+      "source": "go/superauto/superauto.go:2138"
      },
      "coverage": {
       "checker": false
@@ -217,21 +217,21 @@
     {
      "id": "supercode/Workspace/edge[1]",
      "from": "supercode/Workspace",
-     "to": "BaselineSuite",
-     "label": "worktree ready: capture baseline suite",
+     "to": "ResearchTriage",
+     "label": "worktree ready: research triage",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "git.worktree_add key=worktree/{slug} base=\"{base}\" branch=\"super-auto/{slug}\" path=\".worktrees/super-auto/{slug}\"",
-      "shell.run key=wt-node-modules/{slug} argv=[\"python3\", \"-c\", \"import os, subprocess, sys\\ndef link_node_modules(anchor_wt, target_wt):\\n    if not target_wt or not os.path.isdir(target_wt):\\n        return\\n    dst = os.path.join(target_wt, \\\"node_modules\\\")\\n    if os.path.lexists(dst):\\n        return\\n    query_wt = anchor_wt if (anchor_wt and os.path.isdir(anchor_wt)) else target_wt\\n    p_wt = subprocess.run([\\\"git\\\", \\\"-C\\\", query_wt, \\\"worktree\\\", \\\"list\\\", \\\"--porcelain\\\"], capture_output=True, text=True)\\n    if p_wt.returncode != 0:\\n        return\\n    root = \\\"\\\"\\n    for ln in p_wt.stdout.splitlines():\\n        if ln.startswith(\\\"worktree \\\"):\\n            root = ln[9:].strip()\\n            break\\n    if not root or os.path.realpath(root) == os.path.realpath(target_wt):\\n        return\\n    src = os.path.join(root, \\\"node_modules\\\")\\n    if not os.path.isdir(src):\\n        return\\n    chk = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"check-ignore\\\", \\\"-q\\\", \\\"--\\\", \\\"node_modules\\\"], capture_output=True)\\n    if chk.returncode != 0:\\n        ep = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"rev-parse\\\", \\\"--git-path\\\", \\\"info/exclude\\\"], capture_output=True, text=True)\\n        if ep.returncode == 0 and ep.stdout.strip():\\n            excl = ep.stdout.strip()\\n            if not os.path.isabs(excl):\\n                excl = os.path.join(target_wt, excl)\\n            excl_dir = os.path.dirname(excl)\\n            if excl_dir:\\n                os.makedirs(excl_dir, exist_ok=True)\\n            have = \\\"\\\"\\n            if os.path.isfile(excl):\\n                with open(excl, \\\"r\\\", encoding=\\\"utf-8\\\", errors=\\\"replace\\\") as f_in:\\n                    have = f_in.read()\\n            if \\\"/node_modules\\\" not in [x.strip() for x in have.splitlines()]:\\n                with open(excl, \\\"a\\\", encoding=\\\"utf-8\\\") as f_out:\\n                    if have and not have.endswith(\\\"\\\\n\\\"):\\n                        f_out.write(\\\"\\\\n\\\")\\n                    f_out.write(\\\"/node_modules\\\\n\\\")\\n    try:\\n        os.symlink(os.path.abspath(src), dst)\\n    except FileExistsError:\\n        pass\\nwt_arg = sys.argv[1] if len(sys.argv) \u003e 1 else \\\"\\\"\\nlink_node_modules(wt_arg, wt_arg)\\n\", \".worktrees/super-auto/{slug}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"3\"],\"Spans\":[{\"Text\":\".worktrees/super-auto/{slug}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"wt-node-modules\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true}]"
+      "git.worktree_add key=worktree/{slug} base=\"{base}\" branch=\"super-code/{slug}\" path=\".worktrees/super-code/{slug}\"",
+      "shell.run key=wt-node-modules/{slug} argv=[\"python3\", \"-c\", \"import os, subprocess, sys\\ndef link_node_modules(anchor_wt, target_wt):\\n    if not target_wt or not os.path.isdir(target_wt):\\n        return\\n    dst = os.path.join(target_wt, \\\"node_modules\\\")\\n    if os.path.lexists(dst):\\n        return\\n    query_wt = anchor_wt if (anchor_wt and os.path.isdir(anchor_wt)) else target_wt\\n    p_wt = subprocess.run([\\\"git\\\", \\\"-C\\\", query_wt, \\\"worktree\\\", \\\"list\\\", \\\"--porcelain\\\"], capture_output=True, text=True)\\n    if p_wt.returncode != 0:\\n        return\\n    root = \\\"\\\"\\n    for ln in p_wt.stdout.splitlines():\\n        if ln.startswith(\\\"worktree \\\"):\\n            root = ln[9:].strip()\\n            break\\n    if not root or os.path.realpath(root) == os.path.realpath(target_wt):\\n        return\\n    src = os.path.join(root, \\\"node_modules\\\")\\n    if not os.path.isdir(src):\\n        return\\n    chk = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"check-ignore\\\", \\\"-q\\\", \\\"--\\\", \\\"node_modules\\\"], capture_output=True)\\n    if chk.returncode != 0:\\n        ep = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"rev-parse\\\", \\\"--git-path\\\", \\\"info/exclude\\\"], capture_output=True, text=True)\\n        if ep.returncode == 0 and ep.stdout.strip():\\n            excl = ep.stdout.strip()\\n            if not os.path.isabs(excl):\\n                excl = os.path.join(target_wt, excl)\\n            excl_dir = os.path.dirname(excl)\\n            if excl_dir:\\n                os.makedirs(excl_dir, exist_ok=True)\\n            have = \\\"\\\"\\n            if os.path.isfile(excl):\\n                with open(excl, \\\"r\\\", encoding=\\\"utf-8\\\", errors=\\\"replace\\\") as f_in:\\n                    have = f_in.read()\\n            if \\\"/node_modules\\\" not in [x.strip() for x in have.splitlines()]:\\n                with open(excl, \\\"a\\\", encoding=\\\"utf-8\\\") as f_out:\\n                    if have and not have.endswith(\\\"\\\\n\\\"):\\n                        f_out.write(\\\"\\\\n\\\")\\n                    f_out.write(\\\"/node_modules\\\\n\\\")\\n    try:\\n        os.symlink(os.path.abspath(src), dst)\\n    except FileExistsError:\\n        pass\\nwt_arg = sys.argv[1] if len(sys.argv) \u003e 1 else \\\"\\\"\\nlink_node_modules(wt_arg, wt_arg)\\n\", \".worktrees/super-code/{slug}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"3\"],\"Spans\":[{\"Text\":\".worktrees/super-code/{slug}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"wt-node-modules\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2161"
+      "source": "go/superauto/superauto.go:2165"
      },
      "coverage": {
       "checker": false
@@ -240,9 +240,32 @@
     {
      "id": "supercode/Workspace/edge[2]",
      "from": "supercode/Workspace",
+     "to": "BaselineSuite",
+     "label": "worktree ready: capture baseline suite",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "git.worktree_add key=worktree/{slug} base=\"{base}\" branch=\"super-code/{slug}\" path=\".worktrees/super-code/{slug}\"",
+      "shell.run key=wt-node-modules/{slug} argv=[\"python3\", \"-c\", \"import os, subprocess, sys\\ndef link_node_modules(anchor_wt, target_wt):\\n    if not target_wt or not os.path.isdir(target_wt):\\n        return\\n    dst = os.path.join(target_wt, \\\"node_modules\\\")\\n    if os.path.lexists(dst):\\n        return\\n    query_wt = anchor_wt if (anchor_wt and os.path.isdir(anchor_wt)) else target_wt\\n    p_wt = subprocess.run([\\\"git\\\", \\\"-C\\\", query_wt, \\\"worktree\\\", \\\"list\\\", \\\"--porcelain\\\"], capture_output=True, text=True)\\n    if p_wt.returncode != 0:\\n        return\\n    root = \\\"\\\"\\n    for ln in p_wt.stdout.splitlines():\\n        if ln.startswith(\\\"worktree \\\"):\\n            root = ln[9:].strip()\\n            break\\n    if not root or os.path.realpath(root) == os.path.realpath(target_wt):\\n        return\\n    src = os.path.join(root, \\\"node_modules\\\")\\n    if not os.path.isdir(src):\\n        return\\n    chk = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"check-ignore\\\", \\\"-q\\\", \\\"--\\\", \\\"node_modules\\\"], capture_output=True)\\n    if chk.returncode != 0:\\n        ep = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"rev-parse\\\", \\\"--git-path\\\", \\\"info/exclude\\\"], capture_output=True, text=True)\\n        if ep.returncode == 0 and ep.stdout.strip():\\n            excl = ep.stdout.strip()\\n            if not os.path.isabs(excl):\\n                excl = os.path.join(target_wt, excl)\\n            excl_dir = os.path.dirname(excl)\\n            if excl_dir:\\n                os.makedirs(excl_dir, exist_ok=True)\\n            have = \\\"\\\"\\n            if os.path.isfile(excl):\\n                with open(excl, \\\"r\\\", encoding=\\\"utf-8\\\", errors=\\\"replace\\\") as f_in:\\n                    have = f_in.read()\\n            if \\\"/node_modules\\\" not in [x.strip() for x in have.splitlines()]:\\n                with open(excl, \\\"a\\\", encoding=\\\"utf-8\\\") as f_out:\\n                    if have and not have.endswith(\\\"\\\\n\\\"):\\n                        f_out.write(\\\"\\\\n\\\")\\n                    f_out.write(\\\"/node_modules\\\\n\\\")\\n    try:\\n        os.symlink(os.path.abspath(src), dst)\\n    except FileExistsError:\\n        pass\\nwt_arg = sys.argv[1] if len(sys.argv) \u003e 1 else \\\"\\\"\\nlink_node_modules(wt_arg, wt_arg)\\n\", \".worktrees/super-code/{slug}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"3\"],\"Spans\":[{\"Text\":\".worktrees/super-code/{slug}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"wt-node-modules\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2142"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/Workspace/edge[3]",
+     "from": "supercode/Workspace",
      "to": "StopHard",
      "label": "workspace setup failed",
-     "index": 2,
+     "index": 3,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -261,11 +284,11 @@
      }
     },
     {
-     "id": "supercode/Workspace/edge[3]",
+     "id": "supercode/Workspace/edge[4]",
      "from": "supercode/Workspace",
      "to": "StopHard",
      "label": "workspace unavailable",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -284,11 +307,11 @@
      }
     },
     {
-     "id": "supercode/Workspace/edge[4]",
+     "id": "supercode/Workspace/edge[5]",
      "from": "supercode/Workspace",
      "to": "StopHard",
      "label": "workspace blocked",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -307,11 +330,11 @@
      }
     },
     {
-     "id": "supercode/Workspace/edge[5]",
+     "id": "supercode/Workspace/edge[6]",
      "from": "supercode/Workspace",
      "to": "StopHard",
      "label": "uncertain as blocked: workspace blocked",
-     "index": 5,
+     "index": 6,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -341,14 +364,36 @@
     "partial": true
    },
    "defaultEdge": "supercode/BaselineSuite/edge[0]",
-   "defaultSource": "derived via superauto/BaselineSuite",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/BaselineSuite/edge[0]",
      "from": "supercode/BaselineSuite",
-     "to": "Design",
+     "to": "BaselineSuiteRoute",
      "label": "baseline suite captured",
      "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "supercode/BaselineSuite",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/BaselineSuite/edge[1]",
+     "from": "supercode/BaselineSuite",
+     "to": "BaselineSuiteRoute",
+     "label": "baseline suite failed: proceed",
+     "index": 1,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -367,11 +412,57 @@
      }
     },
     {
-     "id": "supercode/BaselineSuite/edge[1]",
+     "id": "supercode/BaselineSuite/edge[2]",
      "from": "supercode/BaselineSuite",
-     "to": "Design",
-     "label": "uncertain as blocked: baseline suite captured",
-     "index": 1,
+     "to": "BaselineSuiteRoute",
+     "label": "baseline suite blocked: proceed",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/BaselineSuite",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/BaselineSuite/edge[3]",
+     "from": "supercode/BaselineSuite",
+     "to": "BaselineSuiteRoute",
+     "label": "baseline suite unavailable: proceed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/BaselineSuite",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/BaselineSuite/edge[4]",
+     "from": "supercode/BaselineSuite",
+     "to": "BaselineSuiteRoute",
+     "label": "uncertain as blocked: baseline suite blocked: proceed",
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -404,7 +495,7 @@
       "op": "refuse",
       "state": "supercode/Design",
       "output": {
-       "specPath": "docs/superpowers/specs/demo/demo-design.md",
+       "specPath": "docs/super-code/specs/demo/demo-design.md",
        "summary": "Implement demo module and tests.",
        "tasks": [
         {
@@ -512,7 +603,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:364"
+      "source": "go/superauto/superauto.go:2227"
      },
      "coverage": {
       "checker": false
@@ -530,7 +621,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:365"
+      "source": "go/superauto/superauto.go:2228"
      },
      "coverage": {
       "checker": false
@@ -595,7 +686,7 @@
       "op": "refuse",
       "state": "supercode/DesignRefine",
       "output": {
-       "specPath": "docs/superpowers/specs/demo/demo-design.md",
+       "specPath": "docs/super-code/specs/demo/demo-design.md",
        "summary": "Implement demo module and tests.",
        "tasks": [
         {
@@ -838,9 +929,50 @@
     {
      "id": "supercode/DesignRefine/edge[6]",
      "from": "supercode/DesignRefine",
+     "to": "DesignRoastResearch",
+     "label": "re-roast refined design with research",
+     "index": 6,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "requirementConflict == nil \u0026\u0026 designReviseCount == 0 \u0026\u0026 1 + designRoastRound \u003c designMaxRoastRounds \u0026\u0026 researchMode != \"\"",
+     "effects": [
+      "inc designRefineDone",
+      "inc designRoastRound"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRefine.Route",
+      "step": {
+       "op": "submit",
+       "state": "supercode/DesignRefine",
+       "output": {
+        "specPath": "spec.md",
+        "summary": "s",
+        "tasks": [
+         {
+          "id": "T1",
+          "title": "t",
+          "goal": "g",
+          "paths": [
+           "a.go"
+          ]
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DesignRefine/edge[7]",
+     "from": "supercode/DesignRefine",
      "to": "DesignExit",
      "label": "uncertain as blocked: design refine blocked: proceed with initial plan",
-     "index": 6,
+     "index": 7,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -919,7 +1051,7 @@
       "state": "supercode/DesignTrim",
       "output": {
        "plan": {
-        "specPath": "docs/superpowers/specs/demo/demo-design.md",
+        "specPath": "docs/super-code/specs/demo/demo-design.md",
         "summary": "Implement demo module and tests.",
         "tasks": [
          {
@@ -1103,7 +1235,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:393"
+      "source": "go/superauto/superauto.go:2257"
      },
      "coverage": {
       "checker": false
@@ -1125,7 +1257,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:398"
+      "source": "go/superauto/superauto.go:2262"
      },
      "coverage": {
       "checker": false
@@ -1256,7 +1388,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:411"
+      "source": "go/superauto/superauto.go:2275"
      },
      "coverage": {
       "checker": false
@@ -1275,7 +1407,26 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:413"
+      "source": "go/superauto/superauto.go:2276"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DesignTrimRoute/edge[2]",
+     "from": "supercode/DesignTrimRoute",
+     "to": "DesignRoastResearch",
+     "label": "design roast with research",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2285"
      },
      "coverage": {
       "checker": false
@@ -2022,7 +2173,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:525"
+      "source": "go/superauto/superauto.go:2413"
      },
      "coverage": {
       "checker": false
@@ -2041,7 +2192,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2436"
+      "source": "go/superauto/superauto.go:2417"
      },
      "coverage": {
       "checker": false
@@ -3246,7 +3397,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2578"
+      "source": "go/superauto/superauto.go:2559"
      },
      "coverage": {
       "checker": false
@@ -3265,7 +3416,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2578"
+      "source": "go/superauto/superauto.go:2559"
      },
      "coverage": {
       "checker": false
@@ -3398,7 +3549,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2597"
+      "source": "go/superauto/superauto.go:2578"
      },
      "coverage": {
       "checker": false
@@ -3417,7 +3568,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2597"
+      "source": "go/superauto/superauto.go:2578"
      },
      "coverage": {
       "checker": false
@@ -3686,7 +3837,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2623"
+      "source": "go/superauto/superauto.go:2604"
      },
      "coverage": {
       "checker": false
@@ -3705,7 +3856,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2624"
+      "source": "go/superauto/superauto.go:2605"
      },
      "coverage": {
       "checker": false
@@ -3881,7 +4032,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2657"
+      "source": "go/superauto/superauto.go:2638"
      },
      "coverage": {
       "checker": false
@@ -3902,7 +4053,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2658"
+      "source": "go/superauto/superauto.go:2639"
      },
      "coverage": {
       "checker": false
@@ -3951,7 +4102,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2667"
+      "source": "go/superauto/superauto.go:2648"
      },
      "coverage": {
       "checker": false
@@ -3970,7 +4121,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2667"
+      "source": "go/superauto/superauto.go:2648"
      },
      "coverage": {
       "checker": false
@@ -4656,7 +4807,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2737"
+      "source": "go/superauto/superauto.go:2718"
      },
      "coverage": {
       "checker": false
@@ -4679,7 +4830,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2738"
+      "source": "go/superauto/superauto.go:2719"
      },
      "coverage": {
       "checker": false
@@ -4703,7 +4854,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2739"
+      "source": "go/superauto/superauto.go:2720"
      },
      "coverage": {
       "checker": false
@@ -4725,7 +4876,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2740"
+      "source": "go/superauto/superauto.go:2721"
      },
      "coverage": {
       "checker": false
@@ -4990,7 +5141,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2809"
+      "source": "go/superauto/superauto.go:2790"
      },
      "coverage": {
       "checker": false
@@ -5013,7 +5164,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2810"
+      "source": "go/superauto/superauto.go:2791"
      },
      "coverage": {
       "checker": false
@@ -6236,6 +6387,812 @@
   {
    "path": "supercode/StopHard",
    "kind": "terminal"
+  },
+  {
+   "path": "supercode/ResearchTriage",
+   "kind": "agent",
+   "output": "ResearchTriageOut",
+   "retry": "1",
+   "defaultEdge": "supercode/ResearchTriage/edge[3]",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/ResearchTriage",
+      "output": {
+       "items": null,
+       "rationale": "none"
+      },
+      "refusal": "items is required (use [] when no research is needed)"
+     },
+     "note": "check research-triage refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ResearchTriage",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ResearchTriage",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "supercode/ResearchTriage/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ResearchTriage",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/ResearchTriage/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/ResearchTriage/edge[0]",
+     "from": "supercode/ResearchTriage",
+     "to": "Design",
+     "label": "research triage exhausted: design without research",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ResearchTriage",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchTriage/edge[1]",
+     "from": "supercode/ResearchTriage",
+     "to": "Design",
+     "label": "research triage blocked: design without research",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ResearchTriage",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchTriage/edge[2]",
+     "from": "supercode/ResearchTriage",
+     "to": "Design",
+     "label": "research triage unavailable: design without research",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ResearchTriage",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchTriage/edge[3]",
+     "from": "supercode/ResearchTriage",
+     "to": "Design",
+     "label": "no research needed",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/research.go:1007"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchTriage/edge[4]",
+     "from": "supercode/ResearchTriage",
+     "to": "ResearchGraph",
+     "label": "research items",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/research.go:1008"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchTriage/edge[5]",
+     "from": "supercode/ResearchTriage",
+     "to": "Design",
+     "label": "uncertain as blocked: research triage blocked: design without research",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/ResearchGraph",
+   "kind": "spawn_graph",
+   "retry": "1",
+   "defaultEdge": "supercode/ResearchGraph/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/ResearchGraph/edge[0]",
+     "from": "supercode/ResearchGraph",
+     "to": "DossierCompile",
+     "label": "research settled",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "undeclared",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "no case row, exit, predicate or route candidate names this edge",
+      "source": "go/superauto/research.go:1016"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchGraph/edge[1]",
+     "from": "supercode/ResearchGraph",
+     "to": "DossierCompile",
+     "label": "research partial",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "undeclared",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "no case row, exit, predicate or route candidate names this edge",
+      "source": "go/superauto/research.go:1016"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchGraph/edge[2]",
+     "from": "supercode/ResearchGraph",
+     "to": "Design",
+     "label": "research graph failed: design without research",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ResearchGraph",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchGraph/edge[3]",
+     "from": "supercode/ResearchGraph",
+     "to": "Design",
+     "label": "research graph blocked: design without research",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ResearchGraph",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchGraph/edge[4]",
+     "from": "supercode/ResearchGraph",
+     "to": "Design",
+     "label": "research graph unavailable: design without research",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ResearchGraph",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ResearchGraph/edge[5]",
+     "from": "supercode/ResearchGraph",
+     "to": "Design",
+     "label": "uncertain as blocked: research graph blocked: design without research",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/DossierCompile",
+   "kind": "compute",
+   "output": "researchDossierOut",
+   "retry": "1",
+   "defaultEdge": "supercode/DossierCompile/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/DossierCompile/edge[0]",
+     "from": "supercode/DossierCompile",
+     "to": "Design",
+     "label": "research dossier written",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=research-dossier-json-triage/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-json\", \"{records}/research/dossier.json\"] dir=\"\" stdin=\"{dossierJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-json-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-md-triage/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-md\", \"{records}/research/dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-md-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-spec-triage/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-spec\", \"{integrationWorktree}/docs/super-code/specs/{slug}/research-dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}/docs/super-code/specs/{slug}/research-dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-spec-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-commit-triage/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ngit -C \\\"$1\\\" add -f -- \\\"$2\\\"\\nif ! git -C \\\"$1\\\" diff --cached --quiet -- \\\"$2\\\"; then\\n  git -C \\\"$1\\\" commit -m \\\"docs: research dossier\\\" -- \\\"$2\\\"\\nfi\", \"research-dossier-commit\", \"{integrationWorktree}\", \"docs/super-code/specs/{slug}/research-dossier.md\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"docs/super-code/specs/{slug}/research-dossier.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-commit-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/research.go:1021"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierCompile/edge[1]",
+     "from": "supercode/DossierCompile",
+     "to": "Design",
+     "label": "research dossier empty",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/research.go:1022"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierCompile/edge[2]",
+     "from": "supercode/DossierCompile",
+     "to": "Design",
+     "label": "research dossier failed: design without research",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/DossierCompile",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierCompile/edge[3]",
+     "from": "supercode/DossierCompile",
+     "to": "Design",
+     "label": "research dossier blocked: design without research",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/DossierCompile",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierCompile/edge[4]",
+     "from": "supercode/DossierCompile",
+     "to": "Design",
+     "label": "research dossier unavailable: design without research",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/DossierCompile",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierCompile/edge[5]",
+     "from": "supercode/DossierCompile",
+     "to": "Design",
+     "label": "uncertain as blocked: research dossier blocked: design without research",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/DossierCompile",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/DesignRoastResearch",
+   "kind": "sub",
+   "child": "super-roast",
+   "default": {
+    "op": "child",
+    "state": "supercode/DesignRoastResearch",
+    "marker": "RoastConverged"
+   },
+   "defaultEdge": "supercode/DesignRoastResearch/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/DesignRoastResearch/edge[0]",
+     "from": "supercode/DesignRoastResearch",
+     "to": "DossierMerge",
+     "label": "design roast converged: merge research",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastConverged",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/DesignRoastResearch",
+       "marker": "RoastConverged"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DesignRoastResearch/edge[1]",
+     "from": "supercode/DesignRoastResearch",
+     "to": "DossierMerge",
+     "label": "design roast degraded: merge research",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastDegraded",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/DesignRoastResearch",
+       "marker": "RoastDegraded"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DesignRoastResearch/edge[2]",
+     "from": "supercode/DesignRoastResearch",
+     "to": "DossierMerge",
+     "label": "design roast findings: merge research",
+     "index": 2,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastNotConverged",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/DesignRoastResearch",
+       "marker": "RoastNotConverged"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DesignRoastResearch/edge[3]",
+     "from": "supercode/DesignRoastResearch",
+     "to": "DossierMerge",
+     "label": "design roast capped: merge research",
+     "index": 3,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastCapped",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/DesignRoastResearch",
+       "marker": "RoastCapped"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/DossierMerge",
+   "kind": "compute",
+   "output": "researchDossierOut",
+   "retry": "1",
+   "defaultEdge": "supercode/DossierMerge/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/DossierMerge/edge[0]",
+     "from": "supercode/DossierMerge",
+     "to": "DesignExit",
+     "label": "roast research merged: check design gate",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=research-dossier-json-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-json\", \"{records}/research/dossier.json\"] dir=\"\" stdin=\"{dossierJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-json-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-md-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-md\", \"{records}/research/dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-md-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-spec-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-spec\", \"{integrationWorktree}/docs/super-code/specs/{slug}/research-dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}/docs/super-code/specs/{slug}/research-dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-spec-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-commit-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ngit -C \\\"$1\\\" add -f -- \\\"$2\\\"\\nif ! git -C \\\"$1\\\" diff --cached --quiet -- \\\"$2\\\"; then\\n  git -C \\\"$1\\\" commit -m \\\"docs: research dossier\\\" -- \\\"$2\\\"\\nfi\", \"research-dossier-commit\", \"{integrationWorktree}\", \"docs/super-code/specs/{slug}/research-dossier.md\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"docs/super-code/specs/{slug}/research-dossier.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-commit-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/research.go:1084"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierMerge/edge[1]",
+     "from": "supercode/DossierMerge",
+     "to": "DesignExit",
+     "label": "no roast research: check design gate",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/research.go:1085"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierMerge/edge[2]",
+     "from": "supercode/DossierMerge",
+     "to": "DesignRoastGate",
+     "label": "roast research merged: check blocking findings",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=research-dossier-json-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-json\", \"{records}/research/dossier.json\"] dir=\"\" stdin=\"{dossierJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-json-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-md-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-md\", \"{records}/research/dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-md-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-spec-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-spec\", \"{integrationWorktree}/docs/super-code/specs/{slug}/research-dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}/docs/super-code/specs/{slug}/research-dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-spec-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-commit-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ngit -C \\\"$1\\\" add -f -- \\\"$2\\\"\\nif ! git -C \\\"$1\\\" diff --cached --quiet -- \\\"$2\\\"; then\\n  git -C \\\"$1\\\" commit -m \\\"docs: research dossier\\\" -- \\\"$2\\\"\\nfi\", \"research-dossier-commit\", \"{integrationWorktree}\", \"docs/super-code/specs/{slug}/research-dossier.md\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"docs/super-code/specs/{slug}/research-dossier.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-commit-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/research.go:1086"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierMerge/edge[3]",
+     "from": "supercode/DossierMerge",
+     "to": "DesignRoastGate",
+     "label": "no roast research: check blocking findings",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/research.go:1087"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierMerge/edge[4]",
+     "from": "supercode/DossierMerge",
+     "to": "DesignRoastGate",
+     "label": "dossier merge failed: check blocking findings",
+     "index": 4,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/DossierMerge",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierMerge/edge[5]",
+     "from": "supercode/DossierMerge",
+     "to": "DesignRoastGate",
+     "label": "dossier merge blocked: check blocking findings",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/DossierMerge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierMerge/edge[6]",
+     "from": "supercode/DossierMerge",
+     "to": "DesignRoastGate",
+     "label": "dossier merge unavailable: check blocking findings",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/DossierMerge",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DossierMerge/edge[7]",
+     "from": "supercode/DossierMerge",
+     "to": "DesignRoastGate",
+     "label": "uncertain as blocked: dossier merge blocked: check blocking findings",
+     "index": 7,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/DossierMerge",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/BaselineSuiteRoute",
+   "kind": "compute",
+   "output": "bool",
+   "default": {
+    "op": "compute",
+    "state": "supercode/BaselineSuiteRoute",
+    "output": false,
+    "partial": true
+   },
+   "defaultEdge": "supercode/BaselineSuiteRoute/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/BaselineSuiteRoute/edge[0]",
+     "from": "supercode/BaselineSuiteRoute",
+     "to": "Design",
+     "label": "baseline suite complete",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "!triages",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go baselineSuiteRoute.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/BaselineSuiteRoute",
+       "output": false,
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/BaselineSuiteRoute/edge[1]",
+     "from": "supercode/BaselineSuiteRoute",
+     "to": "ResearchTriage",
+     "label": "baseline suite complete: research triage",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "triages",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go baselineSuiteRoute.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/BaselineSuiteRoute",
+       "output": true,
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
   },
   {
    "path": "supercode/super-roast/RoastPreFlight",
@@ -16608,6 +17565,544 @@
   },
   {
    "path": "supercode/finish/FinishStalled",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/research-doc/ResearchDocPrep",
+   "kind": "compute",
+   "output": "researchWorkerPrep",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/research-doc/ResearchDocPrep",
+    "partial": true
+   },
+   "defaultEdge": "supercode/research-doc/ResearchDocPrep/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/research-doc/ResearchDocPrep/edge[0]",
+     "from": "supercode/research-doc/ResearchDocPrep",
+     "to": "ResearchDocFailed",
+     "label": "research prepare failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/research-doc/ResearchDocPrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-doc/ResearchDocPrep/edge[1]",
+     "from": "supercode/research-doc/ResearchDocPrep",
+     "to": "ResearchDocWorker",
+     "label": "research item ready",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/research-doc/ResearchDocPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/research-doc/ResearchDocWorker",
+   "kind": "agent",
+   "output": "ResearchFinding",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "supercode/research-doc/ResearchDocWorker",
+    "partial": true
+   },
+   "defaultEdge": "supercode/research-doc/ResearchDocWorker/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/research-doc/ResearchDocWorker",
+      "output": {
+       "id": "R1",
+       "kind": "docs-verify",
+       "status": "verified",
+       "conclusion": "x",
+       "designImplications": [
+        "y"
+       ],
+       "citations": null
+      },
+      "refusal": "a verified finding needs at least one citation"
+     },
+     "note": "check research-finding refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/research-doc/ResearchDocWorker",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/research-doc/ResearchDocWorker",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "supercode/research-doc/ResearchDocWorker/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/research-doc/ResearchDocWorker",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/research-doc/ResearchDocWorker/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/research-doc/ResearchDocWorker/edge[0]",
+     "from": "supercode/research-doc/ResearchDocWorker",
+     "to": "ResearchDocFailed",
+     "label": "research worker exhausted",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/research-doc/ResearchDocWorker",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-doc/ResearchDocWorker/edge[1]",
+     "from": "supercode/research-doc/ResearchDocWorker",
+     "to": "ResearchDocFailed",
+     "label": "research worker blocked",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/research-doc/ResearchDocWorker",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-doc/ResearchDocWorker/edge[2]",
+     "from": "supercode/research-doc/ResearchDocWorker",
+     "to": "ResearchDocFailed",
+     "label": "research worker unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/research-doc/ResearchDocWorker",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-doc/ResearchDocWorker/edge[3]",
+     "from": "supercode/research-doc/ResearchDocWorker",
+     "to": "ResearchDocDone",
+     "label": "finding submitted",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "supercode/research-doc/ResearchDocWorker",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-doc/ResearchDocWorker/edge[4]",
+     "from": "supercode/research-doc/ResearchDocWorker",
+     "to": "ResearchDocFailed",
+     "label": "uncertain as blocked: research worker blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/research-doc/ResearchDocDone",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/research-doc/ResearchDocFailed",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/research-spike/SpikePrepare",
+   "kind": "compute",
+   "output": "researchWorkerPrep",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/research-spike/SpikePrepare",
+    "partial": true
+   },
+   "defaultEdge": "supercode/research-spike/SpikePrepare/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/research-spike/SpikePrepare/edge[0]",
+     "from": "supercode/research-spike/SpikePrepare",
+     "to": "SpikeCleanup",
+     "label": "spike prepare failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=spike-wt-remove-prepare/{itemId} argv=[\"bash\", \"-c\", \"wt=\\\"$1\\\"\\nif [ -e \\\"$wt\\\" ] || git worktree list --porcelain | grep -qx \\\"worktree $(pwd)/$wt\\\"; then\\n  git worktree remove --force -- \\\"$wt\\\" \u003e/dev/null 2\u003e\u00261 || rm -rf -- \\\"$wt\\\"\\nfi\\ngit worktree prune \u003e/dev/null 2\u003e\u00261 || true\\nexit 0\", \"spike-wt-remove\", \"{spikeWorktree}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{spikeWorktree}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"spike-wt-remove-prepare\"},{\"Text\":\"/\"},{\"Text\":\"{itemId}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/research-spike/SpikePrepare",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-spike/SpikePrepare/edge[1]",
+     "from": "supercode/research-spike/SpikePrepare",
+     "to": "SpikeWorker",
+     "label": "spike worktree ready",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=spike-wt-add/{itemId} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase=\\\"$2\\\"\\nif git worktree list --porcelain | grep -qx \\\"worktree $(pwd)/$wt\\\"; then\\n  exit 0\\nfi\\nrm -rf -- \\\"$wt\\\"\\nmkdir -p \\\"$(dirname \\\"$wt\\\")\\\"\\ngit worktree add --detach -- \\\"$wt\\\" \\\"$base\\\"\\npython3 -c 'import os, subprocess, sys\\ndef link_node_modules(anchor_wt, target_wt):\\n    if not target_wt or not os.path.isdir(target_wt):\\n        return\\n    dst = os.path.join(target_wt, \\\"node_modules\\\")\\n    if os.path.lexists(dst):\\n        return\\n    query_wt = anchor_wt if (anchor_wt and os.path.isdir(anchor_wt)) else target_wt\\n    p_wt = subprocess.run([\\\"git\\\", \\\"-C\\\", query_wt, \\\"worktree\\\", \\\"list\\\", \\\"--porcelain\\\"], capture_output=True, text=True)\\n    if p_wt.returncode != 0:\\n        return\\n    root = \\\"\\\"\\n    for ln in p_wt.stdout.splitlines():\\n        if ln.startswith(\\\"worktree \\\"):\\n            root = ln[9:].strip()\\n            break\\n    if not root or os.path.realpath(root) == os.path.realpath(target_wt):\\n        return\\n    src = os.path.join(root, \\\"node_modules\\\")\\n    if not os.path.isdir(src):\\n        return\\n    chk = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"check-ignore\\\", \\\"-q\\\", \\\"--\\\", \\\"node_modules\\\"], capture_output=True)\\n    if chk.returncode != 0:\\n        ep = subprocess.run([\\\"git\\\", \\\"-C\\\", target_wt, \\\"rev-parse\\\", \\\"--git-path\\\", \\\"info/exclude\\\"], capture_output=True, text=True)\\n        if ep.returncode == 0 and ep.stdout.strip():\\n            excl = ep.stdout.strip()\\n            if not os.path.isabs(excl):\\n                excl = os.path.join(target_wt, excl)\\n            excl_dir = os.path.dirname(excl)\\n            if excl_dir:\\n                os.makedirs(excl_dir, exist_ok=True)\\n            have = \\\"\\\"\\n            if os.path.isfile(excl):\\n                with open(excl, \\\"r\\\", encoding=\\\"utf-8\\\", errors=\\\"replace\\\") as f_in:\\n                    have = f_in.read()\\n            if \\\"/node_modules\\\" not in [x.strip() for x in have.splitlines()]:\\n                with open(excl, \\\"a\\\", encoding=\\\"utf-8\\\") as f_out:\\n                    if have and not have.endswith(\\\"\\\\n\\\"):\\n                        f_out.write(\\\"\\\\n\\\")\\n                    f_out.write(\\\"/node_modules\\\\n\\\")\\n    try:\\n        os.symlink(os.path.abspath(src), dst)\\n    except FileExistsError:\\n        pass\\nwt_arg = sys.argv[1] if len(sys.argv) \u003e 1 else \\\"\\\"\\nlink_node_modules(wt_arg, wt_arg)\\n' \\\"$wt\\\"\", \"spike-wt-add\", \"{spikeWorktree}\", \"{baseCommit}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{spikeWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{baseCommit}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"spike-wt-add\"},{\"Text\":\"/\"},{\"Text\":\"{itemId}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/research-spike/SpikePrepare",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/research-spike/SpikeWorker",
+   "kind": "agent",
+   "output": "ResearchFinding",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "supercode/research-spike/SpikeWorker",
+    "partial": true
+   },
+   "defaultEdge": "supercode/research-spike/SpikeWorker/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/research-spike/SpikeWorker",
+      "output": {
+       "id": "R1",
+       "kind": "docs-verify",
+       "status": "verified",
+       "conclusion": "x",
+       "designImplications": [
+        "y"
+       ],
+       "citations": null
+      },
+      "refusal": "a verified finding needs at least one citation"
+     },
+     "note": "check research-finding refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/research-spike/SpikeWorker",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/research-spike/SpikeWorker",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "supercode/research-spike/SpikeWorker/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/research-spike/SpikeWorker",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/research-spike/SpikeWorker/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/research-spike/SpikeWorker/edge[0]",
+     "from": "supercode/research-spike/SpikeWorker",
+     "to": "SpikeCleanup",
+     "label": "spike worker exhausted: remove worktree",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "shell.run key=spike-wt-remove-exhausted/{itemId} argv=[\"bash\", \"-c\", \"wt=\\\"$1\\\"\\nif [ -e \\\"$wt\\\" ] || git worktree list --porcelain | grep -qx \\\"worktree $(pwd)/$wt\\\"; then\\n  git worktree remove --force -- \\\"$wt\\\" \u003e/dev/null 2\u003e\u00261 || rm -rf -- \\\"$wt\\\"\\nfi\\ngit worktree prune \u003e/dev/null 2\u003e\u00261 || true\\nexit 0\", \"spike-wt-remove\", \"{spikeWorktree}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{spikeWorktree}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"spike-wt-remove-exhausted\"},{\"Text\":\"/\"},{\"Text\":\"{itemId}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/research-spike/SpikeWorker",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-spike/SpikeWorker/edge[1]",
+     "from": "supercode/research-spike/SpikeWorker",
+     "to": "SpikeCleanup",
+     "label": "spike worker blocked: remove worktree",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "shell.run key=spike-wt-remove-blocked/{itemId} argv=[\"bash\", \"-c\", \"wt=\\\"$1\\\"\\nif [ -e \\\"$wt\\\" ] || git worktree list --porcelain | grep -qx \\\"worktree $(pwd)/$wt\\\"; then\\n  git worktree remove --force -- \\\"$wt\\\" \u003e/dev/null 2\u003e\u00261 || rm -rf -- \\\"$wt\\\"\\nfi\\ngit worktree prune \u003e/dev/null 2\u003e\u00261 || true\\nexit 0\", \"spike-wt-remove\", \"{spikeWorktree}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{spikeWorktree}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"spike-wt-remove-blocked\"},{\"Text\":\"/\"},{\"Text\":\"{itemId}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/research-spike/SpikeWorker",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-spike/SpikeWorker/edge[2]",
+     "from": "supercode/research-spike/SpikeWorker",
+     "to": "SpikeCleanup",
+     "label": "spike worker unavailable: remove worktree",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=spike-wt-remove-unavailable/{itemId} argv=[\"bash\", \"-c\", \"wt=\\\"$1\\\"\\nif [ -e \\\"$wt\\\" ] || git worktree list --porcelain | grep -qx \\\"worktree $(pwd)/$wt\\\"; then\\n  git worktree remove --force -- \\\"$wt\\\" \u003e/dev/null 2\u003e\u00261 || rm -rf -- \\\"$wt\\\"\\nfi\\ngit worktree prune \u003e/dev/null 2\u003e\u00261 || true\\nexit 0\", \"spike-wt-remove\", \"{spikeWorktree}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{spikeWorktree}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"spike-wt-remove-unavailable\"},{\"Text\":\"/\"},{\"Text\":\"{itemId}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/research-spike/SpikeWorker",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-spike/SpikeWorker/edge[3]",
+     "from": "supercode/research-spike/SpikeWorker",
+     "to": "SpikeCleanup",
+     "label": "spike finding submitted: remove worktree",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "shell.run key=spike-wt-remove-done/{itemId} argv=[\"bash\", \"-c\", \"wt=\\\"$1\\\"\\nif [ -e \\\"$wt\\\" ] || git worktree list --porcelain | grep -qx \\\"worktree $(pwd)/$wt\\\"; then\\n  git worktree remove --force -- \\\"$wt\\\" \u003e/dev/null 2\u003e\u00261 || rm -rf -- \\\"$wt\\\"\\nfi\\ngit worktree prune \u003e/dev/null 2\u003e\u00261 || true\\nexit 0\", \"spike-wt-remove\", \"{spikeWorktree}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{spikeWorktree}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"spike-wt-remove-done\"},{\"Text\":\"/\"},{\"Text\":\"{itemId}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "supercode/research-spike/SpikeWorker",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/research-spike/SpikeWorker/edge[4]",
+     "from": "supercode/research-spike/SpikeWorker",
+     "to": "SpikeCleanup",
+     "label": "uncertain as blocked: spike worker blocked: remove worktree",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=spike-wt-remove-blocked/{itemId} argv=[\"bash\", \"-c\", \"wt=\\\"$1\\\"\\nif [ -e \\\"$wt\\\" ] || git worktree list --porcelain | grep -qx \\\"worktree $(pwd)/$wt\\\"; then\\n  git worktree remove --force -- \\\"$wt\\\" \u003e/dev/null 2\u003e\u00261 || rm -rf -- \\\"$wt\\\"\\nfi\\ngit worktree prune \u003e/dev/null 2\u003e\u00261 || true\\nexit 0\", \"spike-wt-remove\", \"{spikeWorktree}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{spikeWorktree}\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"spike-wt-remove-blocked\"},{\"Text\":\"/\"},{\"Text\":\"{itemId}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/research-spike/SpikeWorker",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/research-spike/SpikeCleanup",
+   "kind": "compute",
+   "output": "ResearchFinding",
+   "default": {
+    "op": "compute",
+    "state": "supercode/research-spike/SpikeCleanup",
+    "partial": true
+   },
+   "defaultEdge": "supercode/research-spike/SpikeCleanup/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/research-spike/SpikeCleanup/edge[0]",
+     "from": "supercode/research-spike/SpikeCleanup",
+     "to": "SpikeDone",
+     "label": "spike settled",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/research-spike/SpikeCleanup",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/research-spike/SpikeDone",
    "kind": "terminal"
   }
  ]

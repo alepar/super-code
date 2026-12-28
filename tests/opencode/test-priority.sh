@@ -21,8 +21,8 @@ trap cleanup_test_env EXIT
 echo "Setting up priority test fixtures..."
 
 # 1. Create in superpowers location (lowest priority)
-mkdir -p "$SUPERPOWERS_SKILLS_DIR/priority-test"
-cat > "$SUPERPOWERS_SKILLS_DIR/priority-test/SKILL.md" <<'EOF'
+mkdir -p "$SUPER_CODE_SKILLS_DIR/priority-test"
+cat > "$SUPER_CODE_SKILLS_DIR/priority-test/SKILL.md" <<'EOF'
 ---
 name: priority-test
 description: Superpowers version of priority test skill
@@ -68,7 +68,7 @@ echo "  Created priority-test skill in all three locations"
 echo ""
 echo "Test 1: Verifying test fixtures..."
 
-if [ -f "$SUPERPOWERS_SKILLS_DIR/priority-test/SKILL.md" ]; then
+if [ -f "$SUPER_CODE_SKILLS_DIR/priority-test/SKILL.md" ]; then
     echo "  [PASS] Superpowers version exists"
 else
     echo "  [FAIL] Superpowers version missing"
@@ -199,18 +199,18 @@ describe_priority_result \
 echo ""
 echo "Test 4: Testing non-colliding superpowers skill remains available..."
 
-mkdir -p "$SUPERPOWERS_SKILLS_DIR/superpowers-only-test"
-cat > "$SUPERPOWERS_SKILLS_DIR/superpowers-only-test/SKILL.md" <<'EOF'
+mkdir -p "$SUPER_CODE_SKILLS_DIR/super-code-only-test"
+cat > "$SUPER_CODE_SKILLS_DIR/super-code-only-test/SKILL.md" <<'EOF'
 ---
-name: superpowers-only-test
-description: Superpowers-only priority test skill
+name: super-code-only-test
+description: Bundled priority test skill
 ---
-# Superpowers Only Test Skill
+# Bundled Only Test Skill
 
 PRIORITY_MARKER_SUPERPOWERS_ONLY_VERSION
 EOF
 
-run_opencode output "$TEST_HOME/test-project" "Call the skill tool with name \"superpowers-only-test\". Show the exact content including any PRIORITY_MARKER text."
+run_opencode output "$TEST_HOME/test-project" "Call the skill tool with name \"super-code-only-test\". Show the exact content including any PRIORITY_MARKER text."
 assert_contains "$output" "PRIORITY_MARKER_SUPERPOWERS_ONLY_VERSION" "Non-colliding superpowers skill is still registered"
 
 echo ""

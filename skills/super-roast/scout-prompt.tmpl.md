@@ -133,7 +133,7 @@ directly with `nl -ba <file>`.
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands. Use your
   assigned scratch directory only for temporary files if needed.
-- Never run unfiltered `rg --files --hidden` (which dumps `.worktrees/`, `.superpowers/`,
+- Never run unfiltered `rg --files --hidden` (which dumps `.worktrees/`, `.super-code/`,
   and `.git/` paths into context); scope file listings to repo source/docs or `git ls-files`.
 - Finish with the printed engine submission command under Submission.
 
@@ -320,7 +320,7 @@ new external web searches at **at most 2** per scout.
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands. Use your
   assigned scratch directory only for temporary files if needed.
-- Never run unfiltered `rg --files --hidden` (which dumps `.worktrees/`, `.superpowers/`,
+- Never run unfiltered `rg --files --hidden` (which dumps `.worktrees/`, `.super-code/`,
   and `.git/` paths into context); scope file listings to repo source/docs or `git ls-files`.
 - Finish with the printed engine submission command under Submission.
 

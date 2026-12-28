@@ -11,4 +11,4 @@ echo "=== Test: Session environment ==="
 source "$SCRIPT_DIR/setup.sh"
 trap cleanup_test_env EXIT
 
-node "$SCRIPT_DIR/test-session-env.mjs" "$SUPERPOWERS_PLUGIN_FILE"
+node "$SCRIPT_DIR/test-session-env.mjs" "$SUPER_CODE_PLUGIN_FILE"

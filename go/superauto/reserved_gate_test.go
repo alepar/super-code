@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+	"github.com/alepar/super/form"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/wf"
+	"github.com/alepar/super/wftest"
 )
 
 func finishTestHarness() *wf.Def {
@@ -35,9 +35,9 @@ func finishTestHarness() *wf.Def {
 			},
 			ReportPath:   filepath.Join("/records", ReportPath),
 			HandoffMsg:   "branch ready for merge",
-			Branch:       "super-auto/demo",
+			Branch:       "super-code/demo",
 			BaseBranch:   "main",
-			WorktreePath: ".worktrees/super-auto/demo",
+			WorktreePath: ".worktrees/super-code/demo",
 			Tip:          "1111111111111111111111111111111111111111",
 			Options:      Options{},
 		}
@@ -54,7 +54,7 @@ func finishTestParams(t *testing.T) map[string]string {
 	t.Helper()
 	return map[string]string{
 		"slug":                 "demo",
-		"worktree":             ".worktrees/super-auto/demo",
+		"worktree":             ".worktrees/super-code/demo",
 		"records":              filepath.Join(t.TempDir(), "records"),
 		"base":                 "main",
 		CoordinatorParam:       "",
@@ -112,11 +112,11 @@ func landInfraTestHarness() *wf.Def {
 				Writes:   []string{"integration-branch"},
 				Input: LandTaskInput{
 					TaskID:            "T2",
-					Worktree:          ".worktrees/super-auto/demo-task-t2",
-					Branch:            "super-auto/demo-task-t2",
+					Worktree:          ".worktrees/super-code/demo-task-t2",
+					Branch:            "super-code/demo-task-t2",
 					Head:              "1111111111111111111111111111111111111111",
-					IntegrationTree:   ".worktrees/super-auto/demo",
-					IntegrationBranch: "super-auto/demo",
+					IntegrationTree:   ".worktrees/super-code/demo",
+					IntegrationBranch: "super-code/demo",
 					SuiteCommand:      "true",
 					BuildCommand:      "",
 				},
@@ -135,7 +135,7 @@ func TestReservedLandInfraGateDelivery(t *testing.T) {
 	t.Parallel()
 	factory := func() *wftest.Sim {
 		w := wftest.NewWorld()
-		wftest.Set(w, git.RevParse(".worktrees/super-auto/demo", "HEAD"), "2222222222222222222222222222222222222222")
+		wftest.Set(w, git.RevParse(".worktrees/super-code/demo", "HEAD"), "2222222222222222222222222222222222222222")
 		wftest.FailApply(w, "git", "merge", "git.merge: record ownership: open .git/worktrees/demo/workflow-merge-owner: read-only file system")
 		return wftest.New(landInfraTestHarness(),
 			wftest.WithParams(map[string]string{"slug": "demo"}),
@@ -152,7 +152,7 @@ func TestReservedLandInfraGateDelivery(t *testing.T) {
 func TestReservedDesignGateDelivery(t *testing.T) {
 	t.Parallel()
 	assets := skillsRootDir(t)
-	spec := form.MustParse[form.RepoPath]("docs/superpowers/specs/demo/design.md")
+	spec := form.MustParse[form.RepoPath]("docs/super-code/specs/demo/design.md")
 	plan := DesignPlan{
 		SpecPath: &spec,
 		Summary:  "demo design",
@@ -168,15 +168,14 @@ func TestReservedDesignGateDelivery(t *testing.T) {
 		def  *wf.Def
 		opts Options
 	}{
-		{name: EntrySuperAuto, def: Definition(), opts: Options{Autonomous: true, SkipPlanRoast: true}},
-		{name: EntrySuperDesign, def: SuperDesign(), opts: Options{Autonomous: true, SkipPlanRoast: true}},
+		{name: EntrySuperCode, def: SuperCode(), opts: Options{Autonomous: true, SkipPlanRoast: true}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			factory := func() *wftest.Sim {
 				w := wftest.NewWorld()
 				wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "1111111111111111111111111111111111111111")
 				wftest.Set(w, git.WorktreeList("."), []git.Worktree{})
-				wftest.Set(w, git.Status(".worktrees/super-auto/demo"), git.StatusResult{Clean: true})
+				wftest.Set(w, git.Status(".worktrees/super-code/demo"), git.StatusResult{Clean: true})
 				params := map[string]string{
 					"goal":                     "demo goal",
 					"slug":                     "demo",
@@ -192,7 +191,7 @@ func TestReservedDesignGateDelivery(t *testing.T) {
 					CodeRoastParam:             string(DepthOff),
 					measurementExecutableParam: "super",
 				}
-				if tc.name == EntrySuperAuto {
+				if tc.name == EntrySuperCode {
 					params["pluginRepo"] = DefaultPluginRepo
 					params["pluginRef"] = "v0.1.0"
 				}
@@ -243,7 +242,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 		t.Fatalf("add delivery scenarios for changed land-task gates: %v", tested)
 	}
 	designGates := 0
-	for _, state := range wf.Inspect(SuperDesign()).States {
+	for _, state := range wf.Inspect(SuperCode()).States {
 		if state.Reservation == "reserved" {
 			tested[state.Name] = state
 			designGates++

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // Host environment facts (escalation-and-recovery F1): whether the registry

@@ -4,8 +4,6 @@ package superauto
 func SuccessorPhaseIn(entry, _ string) string {
 	switch entry {
 	case EntrySuperCode:
-		return string(PhaseCode)
-	case EntrySuperDesign, EntrySuperAuto:
 		return string(PhaseDesign)
 	default:
 		return ""

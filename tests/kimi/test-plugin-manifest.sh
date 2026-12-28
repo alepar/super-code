@@ -21,16 +21,13 @@ def assert_present(text, needle, label):
     if needle not in text:
         raise AssertionError(f"{label}: missing {needle!r}")
 
-assert_equal(manifest.get("name"), "superpowers", "plugin name")
+assert_equal(manifest.get("name"), "super-code", "plugin name")
 assert_equal(manifest.get("skills"), "./skills/", "skills path")
-FORK_URL = "https://github.com/alepar/superpowers-wf"
-assert_equal(manifest.get("homepage"), FORK_URL, "homepage")
-assert_equal(manifest.get("interface", {}).get("websiteURL"), FORK_URL, "interface.websiteURL")
-assert_equal(
-    manifest.get("sessionStart", {}).get("skill"),
-    "using-superpowers",
-    "sessionStart.skill",
-)
+REPO_URL = "https://github.com/alepar/super-code"
+assert_equal(manifest.get("homepage"), REPO_URL, "homepage")
+assert_equal(manifest.get("interface", {}).get("websiteURL"), REPO_URL, "interface.websiteURL")
+if "sessionStart" in manifest:
+    raise AssertionError("sessionStart must not be present (no using-superpowers injection)")
 
 instructions = manifest.get("skillInstructions")
 if not isinstance(instructions, str) or not instructions.strip():

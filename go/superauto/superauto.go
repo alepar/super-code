@@ -8,16 +8,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/bd"
+	"github.com/alepar/super/fsx"
+	"github.com/alepar/super/git"
+	"github.com/alepar/super/shell"
+	"github.com/alepar/super/wf"
 )
 
 const (
-	topWorktreePath      = ".worktrees/super-auto/{slug}"
-	topSkillBranchPrefix = "super-auto/"
+	topWorktreePath      = ".worktrees/super-code/{slug}"
+	topSkillBranchPrefix = "super-code/"
 )
 
 var stopSet = []string{"Done", "StopHard"}
@@ -186,25 +186,6 @@ type stepBackAdvice struct {
 	Guidance            string               `json:"guidance" description:"Concrete guidance for the fix workers."`
 	FixEfforts          []FixEffortHint      `json:"fixEfforts,omitempty" description:"Optional downward per-fix-task reasoning effort hints (low or medium; omit for default medium) keyed by planned fix task ID."`
 	RequirementConflict *RequirementConflict `json:"requirementConflict,omitempty" description:"Set only if the recurring findings stem from an irreducible requirement conflict."`
-}
-
-// Definition builds the collapsed superauto workflow (13 coarse stages):
-//  1. Preflight
-//  2. Workspace
-//  3. Design
-//  4. DesignRoast (optional)
-//  5. DesignRefine (conditional)
-//  6. TaskGraph (wf.SpawnGraph)
-//  7. RoastCode (Sub(Roast))
-//  8. FixDecision
-//  9. StepBack (conditional max 1/run)
-//
-// 10. FixTasks (wf.SpawnGraph), then a bounded delta roast after the final landed fixes
-// 11. VerifySuite (Command)
-// 12. Assess (single pure Go RunAssessment + atomic write)
-// 13. Finish (Sub(Finish)) -> Done
-func Definition() *wf.Def {
-	return buildDevelopmentDef(EntrySuperAuto, describeDevelopment, false)
 }
 
 func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
@@ -376,7 +357,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			BaseCommit:               strings.TrimSpace(mb),
 			BeadOrEpicID:             beadOrEpic,
 			ReviewedHead:             "",
-			WorktreePath:             path.Join(".worktrees/super-auto", slug),
+			WorktreePath:             path.Join(".worktrees/super-code", slug),
 			IntegrationBr:            topSkillBranchPrefix + slug,
 			SuiteCommand:             c.Param(suiteP),
 			BuildCommand:             strings.TrimSpace(c.Param(buildP)),
@@ -2230,12 +2211,12 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	design.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "Design"),
-			SkillPrompt("super-design/design-prompt.tmpl.md"),
+			SkillPrompt("super-code/design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
 			wf.BoundBranch("BASE_BRANCH", "{base}"),
-			wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/superpowers/specs/{slug}"),
+			wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/super-code/specs/{slug}"),
 			researchDossierInput(preflight),
 			wf.ModelClass(),
 		).Section("initial"),
@@ -2257,7 +2238,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designTrim.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignTrim"),
-			SkillPrompt("super-design/design-prompt.tmpl.md"),
+			SkillPrompt("super-code/design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
@@ -2338,7 +2319,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designStepBack.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignStepBack"),
-			SkillPrompt("super-design/design-step-back-prompt.tmpl.md"),
+			SkillPrompt("super-code/design-step-back-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
@@ -2382,7 +2363,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designRefine.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignRefine"),
-			SkillPrompt("super-design/design-prompt.tmpl.md"),
+			SkillPrompt("super-code/design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
@@ -2641,7 +2622,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	stepBack.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "StepBack"),
-			SkillPrompt("super-auto/step-back-prompt.tmpl.md"),
+			SkillPrompt("super-code/step-back-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
 			wf.As("ROUND", wf.OutField(fixDecision, "round")),

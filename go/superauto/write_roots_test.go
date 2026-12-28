@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // writeRootsEnv points the routine write targets at fresh writable dirs and

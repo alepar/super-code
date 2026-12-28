@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super/wf"
 )
 
 // sw-llwv: an uncertain effect is the coordinator's to settle, except one

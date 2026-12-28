@@ -9,11 +9,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/evals/oracle"
-	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
-	"github.com/alepar/superpowers-wf/go/evals/verify"
-	"github.com/alepar/superpowers-wf/go/superauto"
+	"github.com/alepar/super-code/go/evals/oracle"
+	"github.com/alepar/super-code/go/evals/tinycalc"
+	"github.com/alepar/super-code/go/evals/verify"
+	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/wf"
 )
 
 var harnessRows = map[string]map[wf.Tier]string{
@@ -34,33 +34,20 @@ func entryRunsIn(t *testing.T, base, harness string, modelMap map[string]string)
 	table := oracle.TinyCalc(tinycalc.Expectation)
 	runs := map[string]evalRun{}
 
-	adir := fixtureRepoIn(t, filepath.Join(base, "auto"))
-	auto := driveDefOn(t, table, adir, filepath.Join(adir, ".workflow"), superauto.Definition(), root, map[string]string{
+	cdir := fixtureRepoIn(t, filepath.Join(base, "code"))
+	code := driveDefOn(t, table, cdir, filepath.Join(cdir, ".workflow", superauto.EntrySuperCode), superauto.SuperCode(), root, map[string]string{
 		"slug": "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main", "repo": ".", "base": "main",
 		superauto.SuiteParam: "go test ./...",
 	}, harness, modelMap)
-	if auto.err != nil {
-		logTail(t, auto.stateDir, auto.run)
-		t.Fatalf("driving superauto on %s: %v", harness, auto.err)
+	if code.err != nil {
+		logTail(t, code.stateDir, code.run)
+		t.Fatalf("driving supercode on %s: %v", harness, code.err)
 	}
-	runs[superauto.EntrySuperAuto] = auto
-
-	dir := fixtureRepoIn(t, filepath.Join(base, "entries"))
-	state := func(entry string) string { return filepath.Join(dir, ".workflow", entry) }
-	design := driveDefOn(t, table, dir, state(superauto.EntrySuperDesign), superauto.SuperDesign(), root,
-		entryParams("goal", tinycalc.Idea()), harness, modelMap)
-	ended(t, design, "Done")
-	runs[superauto.EntrySuperDesign] = design
-
-	cdir := fixtureRepoIn(t, filepath.Join(base, "code"))
-	sh(t, cdir, "bd", "create", "tinycalc", "--id", "tc-code", "--type", "epic")
-	code := driveDefOn(t, table, cdir, filepath.Join(cdir, ".workflow", superauto.EntrySuperCode), superauto.SuperCode(), root,
-		entryParams("epic", "tc-code", "goal", tinycalc.Idea(), superauto.SuiteParam, "go test ./..."), harness, modelMap)
 	ended(t, code, "Done")
 	runs[superauto.EntrySuperCode] = code
 
-	target := codeOnlyRange(t, cdir, "super-auto/tinycalc")
+	target := codeOnlyRange(t, cdir, "super-code/tinycalc")
 	roast := driveDefOn(t, table, cdir, filepath.Join(cdir, ".workflow", superauto.EntrySuperRoast), superauto.SuperRoast(), root,
 		entryParams("slug", "tinycalc-roast", "mode", "pr", "target", target), harness, modelMap)
 	ended(t, roast, "Done")
@@ -93,7 +80,7 @@ func sharedRun(t *testing.T) evalRun {
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	return claudeEntryRuns(t)[superauto.EntrySuperAuto]
+	return claudeEntryRuns(t)[superauto.EntrySuperCode]
 }
 
 func checkIssuedModels(t *testing.T, entry string, r evalRun, models map[string]string) []string {
@@ -163,7 +150,7 @@ func TestHarnessConfigurationPerEntry(t *testing.T) {
 			} else {
 				runs = entryRuns(t, harness, nil)
 			}
-			for _, entry := range []string{superauto.EntrySuperAuto, superauto.EntrySuperDesign, superauto.EntrySuperCode, superauto.EntrySuperRoast} {
+			for _, entry := range []string{superauto.EntrySuperCode, superauto.EntrySuperRoast} {
 				issued := checkIssuedModels(t, entry, runs[entry], models)
 				checkReviewUnitsFresh(t, entry, runs[entry])
 				if harness != "codex" {
@@ -203,9 +190,6 @@ func snippet(s, at string) string {
 
 func checkReviewUnitsFresh(t *testing.T, entry string, r evalRun) {
 	t.Helper()
-	if entry == superauto.EntrySuperDesign {
-		return
-	}
 	reviews := 0
 	for _, u := range r.status.Units {
 		if strings.HasSuffix(u.Class, "/RoastSeatJudge") || strings.HasSuffix(u.Class, "/RoastScoutRun") || strings.HasSuffix(u.Class, "/RoastDedupe") || strings.HasSuffix(u.Class, "/RoastReport") {
