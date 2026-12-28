@@ -1,6 +1,6 @@
 {
   "name": "super-code",
   "description": "Autonomous software development (/super-code) and adversarial review (/super-roast), powered by the alepar/super workflow engine",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "contextFileName": "GEMINI.md"
 }
