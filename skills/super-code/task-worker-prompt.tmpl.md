@@ -113,6 +113,9 @@ instructions.
   - Write code/tests only inside your assigned worktree and temp files only in your assigned
     scratch directory. Never write into the integration worktree, push, touch the base branch,
     or run `bd` commands (the workflow owns live state in `run.db`).
+  - Side effects outside the run (hard rule): when MCP tools are available, use
+    read/search/get/list/inspect tools only; never send messages, post comments, create/update
+    external issues or docs, or mutate external state.
   - Never bypass or retry a refused permission/sandbox command; if the refusal prevents
     completing the deliverable, report it verbatim via the printed blocked failure command
     (do not abort a completed deliverable over an optional cleanup command).
@@ -260,6 +263,9 @@ instructions.
   - Write code/tests only inside your assigned worktree and temp files only in your assigned
     scratch directory. Never write into the integration worktree, push, touch the base branch,
     or run `bd` commands (the workflow owns live state in `run.db`).
+  - Side effects outside the run (hard rule): when MCP tools are available, use
+    read/search/get/list/inspect tools only; never send messages, post comments, create/update
+    external issues or docs, or mutate external state.
   - Never bypass or retry a refused permission/sandbox command; if the refusal prevents
     completing the deliverable, report it verbatim via the printed blocked failure command
     (do not abort a completed deliverable over an optional cleanup command).

@@ -111,6 +111,7 @@ func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
 		"JudgeCapParam":              superauto.JudgeCapParam,
 		"ParallelParam":              superauto.ParallelParam,
 		"DepthParam":                 superauto.DepthParam,
+		"OrientParam":                superauto.OrientParam,
 		"DesignRoastParam":           superauto.DesignRoastParam,
 		"CodeRoastParam":             superauto.CodeRoastParam,
 		"DesignModeParam":            superauto.DesignModeParam,
@@ -127,6 +128,11 @@ func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
 		"ProductCritiqueParam":       superauto.ProductCritiqueParam,
 		"SpecOracleParam":            superauto.SpecOracleParam,
 		"BaselineSuiteParam":         superauto.BaselineSuiteParam,
+		"NetworkParam":               superauto.NetworkParam,
+		"ToolchainCacheParam":        superauto.ToolchainCacheParam,
+		"HostOSParam":                superauto.HostOSParam,
+		"HostArchParam":              superauto.HostArchParam,
+		"DevicesParam":               superauto.DevicesParam,
 	}
 	bound := regexp.MustCompile(`(\w+)\s*:?=\s*\w+\.Param\(([^)]+)\)`)
 	varOf := map[string]string{} // param name -> Go variable, when bound

@@ -10,7 +10,9 @@ Keep the spec, code, and tests read-only. Write working files only in your assig
 directory. In PR mode you may create a detached worktree there for reading captured source.
 Batch independent read-only checks (reading any uncached `file:line` context, callers, and tests
 via `nl -ba`, `rg`, or `git show`) into one shell command rather than one file per turn.
-Never commit, push, or run `bd` commands.
+Never commit, push, or run `bd` commands. Side effects outside the run (hard rule): when
+read-only discovery MCP tools are available, use read/search/get/list/inspect tools only;
+never send messages, post comments, create/update issues or docs, or mutate external state.
 
 {{#if FORKED}}
 ## Forked context
@@ -33,6 +35,14 @@ or files not yet in history (and run a focused reproducer when needed).
 {{NFR}}
 {{/if}}
 {{/if}}
+{{#if present PROFILE}}
+
+### Environment profile
+
+{{PROFILE}}
+
+Use the environment profile above to calibrate blast-radius severity (keep Blocking floors for exploitable security flaws, real data loss, or core-purpose violations).
+{{/if}}
 {{/section}}
 
 {{#section design-shared}}
@@ -54,8 +64,10 @@ justify unrequested machinery: test whether the original user goal (when present
 NFR, or a repository invariant requires the proposed mechanism. Materiality for `yagni` is
 avoidable complexity, maintenance cost, or risk that can be omitted or replaced with a simpler
 direct path. When no original user goal is present, preserve standalone spec-scoped review
-against the spec's stated requirements, NFRs, and repository invariants. Leave all other
-lenses under the standard spec-contract rules above.
+against the spec's stated requirements, NFRs, and repository invariants. For
+`technical-fitness` findings, a concrete technology/workload mismatch or missed reusable
+internal/external asset backed by primary evidence is material; taste preference alone is not.
+Leave all other lenses under the standard spec-contract rules above.
 {{/section}}
 
 {{#section research-shared}}

@@ -138,47 +138,84 @@ func TestClusterPRJudgedFindings(t *testing.T) {
 func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 	t.Parallel()
 
-	wantNoMCP := map[string]bool{
-		// 20 pure-code, oracle, and roast states: NoMCP enabled.
-		"DesignTrim":            true,
-		"DesignStepBack":        true,
-		"SpecOracle":            true,
-		"SpecOracleAdjudicate":  true,
-		"SpecExplore":           true,
-		"TaskWorker":            true,
-		"TaskRecover":           true,
-		"RebaseFix":             true,
-		"StepBack":              true,
-		"DeclineJudgeRun":       true,
-		"TestDiffAudit":         true,
-		"VerifyRecover":         true,
-		"RoastExplore":          true,
-		"RoastScoutRun":         true,
-		"RoastScoutRunOther":    true,
-		"RoastDedupe":           true,
-		"RoastJudgeExplore":     true,
-		"RoastJudgeFileExplore": true,
-		"RoastSeatJudge":        true,
-		"RoastIdentityJudge":    true,
-		// 7 design, research, and UX critique states: MCP retained.
-		"ResearchTriage":        false,
-		"ResearchDocWorker":     false,
-		"SpikeWorker":           false,
+	// Exact repo-wide MCP policy:
+	// - Always wf.MCPNone(): trivial/mechanical states (DesignTrim, DeclineJudgeRun,
+	//   TestDiffAudit, RebaseFix, RoastDedupe, RoastIdentityJudge), plus code,
+	//   recovery, verification, spec-oracle, and SpecExplore (which forks wave-1
+	//   TaskWorker and must share its MCPNone tool-prefix signature).
+	// - Always MCP enabled (MCPModeInherit): exploratory, orient, design,
+	//   step-back (DesignStepBack, StepBack), and product-critique states.
+	// - Context-dependent roast exploratory/judging states (RoastExplore,
+	//   RoastScoutRun, RoastScoutRunOther, RoastJudgeExplore,
+	//   RoastJudgeFileExplore, RoastSeatJudge): MCP enabled inside super-roast
+	//   (roastMCP: all design roasts + deep PR/code roasts), wf.MCPNone() inside
+	//   super-roast-nomcp (roastNoMCP: quick and standard PR/code roasts).
+	alwaysNoMCP := map[string]bool{
+		"DesignTrim":           true,
+		"RebaseFix":            true,
+		"DeclineJudgeRun":      true,
+		"TestDiffAudit":        true,
+		"RoastDedupe":          true,
+		"RoastIdentityJudge":   true,
+		"SpecOracle":           true,
+		"SpecOracleAdjudicate": true,
+		"SpecExplore":          true,
+		"TaskWorker":           true,
+		"TaskRecover":          true,
+		"VerifyRecover":        true,
+
+		"OrientScope":           false,
+		"OrientScoutWorker":     false,
+		"OrientSpikeWorker":     false,
+		"OrientSynthesize":      false,
 		"Design":                false,
+		"DesignStepBack":        false,
 		"DesignRefine":          false,
+		"StepBack":              false,
 		"ProductCritique":       false,
 		"ProductCritiqueVerify": false,
 	}
+	roastParameterized := map[string]bool{
+		"RoastExplore":          true,
+		"RoastScoutRun":         true,
+		"RoastScoutRunOther":    true,
+		"RoastJudgeExplore":     true,
+		"RoastJudgeFileExplore": true,
+		"RoastSeatJudge":        true,
+	}
+	isNoMCPDefPath := func(fullPath string) bool {
+		for _, seg := range strings.Split(fullPath, "/") {
+			if seg == "super-roast-nomcp" || strings.HasSuffix(seg, "-nomcp") {
+				return true
+			}
+		}
+		return false
+	}
 
 	seenAcrossDefs := map[string]bool{}
+	var sawRoastMCP, sawRoastNoMCP bool
 	for _, reg := range Registrations() {
 		if errs := reg.Def.Lint(); len(errs) > 0 {
 			t.Fatalf("%s Lint() failed: %v", reg.Def.Name(), errs)
 		}
-		dispatchByName := map[string][]string{}
-		forkPairs := map[string]string{}
-		var walk func(prefix string, v wf.DefView)
-		walk = func(prefix string, v wf.DefView) {
+		type forkCheck struct {
+			childPath     string
+			childNoMCP    bool
+			parentNoMCP   bool
+			parentMatched bool
+		}
+		var forkChecks []forkCheck
+		var walk func(prefix string, v wf.DefView, ancestorDispatches map[string][]string)
+		walk = func(prefix string, v wf.DefView, ancestorDispatches map[string][]string) {
+			scope := make(map[string][]string, len(ancestorDispatches)+len(v.States))
+			for k, val := range ancestorDispatches {
+				scope[k] = val
+			}
+			for _, s := range v.States {
+				if s.Kind == "agent" {
+					scope[s.Name] = strings.Fields(s.Dispatch)
+				}
+			}
 			for _, s := range v.States {
 				if s.Kind != "agent" {
 					continue
@@ -190,16 +227,30 @@ func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 				seenAcrossDefs[s.Name] = true
 				fields := strings.Fields(s.Dispatch)
 				hasNoMCP := slices.Contains(fields, "mcp=none")
-				want, known := wantNoMCP[s.Name]
-				if !known {
-					t.Errorf("%s: unexpected agent state %q (dispatch=%q) missing from NoMCP audit table", reg.Def.Name(), full, s.Dispatch)
+				if roastParameterized[s.Name] {
+					want := isNoMCPDefPath(full)
+					if want {
+						sawRoastNoMCP = true
+					} else {
+						sawRoastMCP = true
+					}
+					if hasNoMCP != want {
+						t.Errorf("%s: %s no-mcp = %v, want %v (dispatch=%q)", reg.Def.Name(), full, hasNoMCP, want, s.Dispatch)
+					}
+				} else if want, known := alwaysNoMCP[s.Name]; !known {
+					t.Errorf("%s: unexpected agent state %q (dispatch=%q) missing from MCP audit table", reg.Def.Name(), full, s.Dispatch)
 				} else if hasNoMCP != want {
 					t.Errorf("%s: %s no-mcp = %v, want %v (dispatch=%q)", reg.Def.Name(), full, hasNoMCP, want, s.Dispatch)
 				}
-				dispatchByName[s.Name] = fields
 				for _, tok := range fields {
 					if parent, ok := strings.CutPrefix(tok, "fork-from="); ok {
-						forkPairs[full] = parent
+						pFields, pFound := scope[parent]
+						forkChecks = append(forkChecks, forkCheck{
+							childPath:     full,
+							childNoMCP:    hasNoMCP,
+							parentNoMCP:   slices.Contains(pFields, "mcp=none"),
+							parentMatched: pFound,
+						})
 					}
 				}
 			}
@@ -208,26 +259,35 @@ func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 				if prefix != "" {
 					p = prefix + "/" + ch.Name
 				}
-				walk(p, ch)
+				walk(p, ch, scope)
 			}
 		}
-		walk("", wf.Inspect(reg.Def))
+		walk("", wf.Inspect(reg.Def), nil)
 
-		// Every ForkFrom child must share exact no-mcp parity with its upstream parent.
-		for childPath, parentName := range forkPairs {
-			childName := childPath[strings.LastIndex(childPath, "/")+1:]
-			childNoMCP := slices.Contains(dispatchByName[childName], "mcp=none")
-			parentNoMCP := slices.Contains(dispatchByName[parentName], "mcp=none")
-			if childNoMCP != parentNoMCP {
-				t.Errorf("%s: ForkFrom toolSig mismatch: %s (no-mcp=%v) forks from %s (no-mcp=%v)",
-					reg.Def.Name(), childPath, childNoMCP, parentName, parentNoMCP)
+		// Every ForkFrom child must share exact no-mcp parity with its enclosing upstream parent.
+		for _, fc := range forkChecks {
+			if !fc.parentMatched {
+				t.Errorf("%s: ForkFrom parent not found in enclosing scope for %s", reg.Def.Name(), fc.childPath)
+				continue
+			}
+			if fc.childNoMCP != fc.parentNoMCP {
+				t.Errorf("%s: ForkFrom toolSig mismatch: %s (no-mcp=%v) vs parent (no-mcp=%v)",
+					reg.Def.Name(), fc.childPath, fc.childNoMCP, fc.parentNoMCP)
 			}
 		}
 	}
 
-	for stateName := range wantNoMCP {
+	if !sawRoastMCP || !sawRoastNoMCP {
+		t.Errorf("expected both roastMCP (%v) and roastNoMCP (%v) sub-definitions across registrations", sawRoastMCP, sawRoastNoMCP)
+	}
+	for stateName := range alwaysNoMCP {
 		if !seenAcrossDefs[stateName] {
 			t.Errorf("audit table lists %q, which was never seen in any Registration", stateName)
+		}
+	}
+	for stateName := range roastParameterized {
+		if !seenAcrossDefs[stateName] {
+			t.Errorf("roastParameterized lists %q, which was never seen in any Registration", stateName)
 		}
 	}
 }
@@ -645,7 +705,6 @@ func TestDeltaRoastFollowUpScopesDiffAndFallsBackWhenNotAncestor(t *testing.T) {
 		sub := wf.NewSub[RunRoast](d, Roast(), func(wf.Ctx) RoastInput {
 			return RoastInput{
 				SinglePass:     true,
-				SingleScout:    true,
 				SingleJudge:    true,
 				Mode:           ModePR,
 				Base:           "HEAD~2",
@@ -702,7 +761,7 @@ func TestDeltaRoastFollowUpScopesDiffAndFallsBackWhenNotAncestor(t *testing.T) {
 					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)})
 				case strings.HasSuffix(in.State, "RoastScoutRun"):
 					scoutInputs = in.Inputs
-					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"findings":[{"claim":"check","location":"fixed.go:2","category":"all-lanes","external":false,"evidence":"ev"}]}`)})
+					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"findings":[{"claim":"check","location":"fixed.go:2","category":"correctness","external":false,"evidence":"ev"}]}`)})
 				case strings.HasSuffix(in.State, "RoastDedupe"):
 					dedupeInputs = in.Inputs
 					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"groups":[]}`)})
@@ -873,7 +932,7 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 		t.Fatalf("TaskWorker Effort=%q Tier=%q, want effort=low tier=standard", ins[0].Dispatch.Effort, ins[0].Dispatch.Tier)
 	}
 	if ins[0].Tools == nil || ins[0].Tools.MCP.Mode != wf.MCPModeNone {
-		t.Fatalf("TaskWorker Tools = %+v, want MCP.Mode=none", ins[0].Tools)
+		t.Fatalf("TaskWorker Tools = %+v, want MCPModeNone", ins[0].Tools)
 	}
 	if _, err := x.(*wf.Engine).FailedAs(runID, ins[0].Name, "worker blocked", wf.FailBlocked); err != nil {
 		t.Fatal(err)
@@ -949,6 +1008,8 @@ func TestProductCritiqueVerifyRunsFreshAtTipWithPriorDefectsAndFixSummary(t *tes
 				continue
 			}
 			switch {
+			case in.State == "OrientScope":
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 			case in.State == "Design":
 				wt := filepath.Join(repo, ".worktrees/super-code/crit-fork")
 				specRel := "docs/super-code/specs/crit-fork/design.md"
@@ -1079,6 +1140,8 @@ func TestSpecExploreWave1GatingAndForkedWorkers(t *testing.T) {
 					continue
 				}
 				switch {
+				case in.State == "OrientScope":
+					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 				case in.State == "Design":
 					wt := filepath.Join(repo, ".worktrees/super-code/"+slug)
 					specRel := "docs/super-code/specs/" + slug + "/design.md"

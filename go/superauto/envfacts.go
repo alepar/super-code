@@ -51,9 +51,26 @@ func hostFactParams() []wf.ParamSpec {
 	}
 }
 
-// networkInput binds the network fact into the design prompts (F2): the
-// brainstorms and the decompositions, root and local.
-var networkInput = wf.Bound("NETWORK", "{"+NetworkParam+"}")
+// envFactInputs binds the host environment facts (NETWORK, HOST_OS, HOST_ARCH,
+// TOOLCHAIN_CACHE, DEVICES) from preflight into orientation and design prompts.
+func envFactInputs(preflight wf.State) []wf.Input {
+	return []wf.Input{
+		wf.OptionalInput(wf.Untrusted("NETWORK", wf.OutField(preflight, "network"))),
+		wf.OptionalInput(wf.Untrusted("HOST_OS", wf.OutField(preflight, "hostOS"))),
+		wf.OptionalInput(wf.Untrusted("HOST_ARCH", wf.OutField(preflight, "hostArch"))),
+		wf.OptionalInput(wf.Untrusted("TOOLCHAIN_CACHE", wf.OutField(preflight, "toolchainCache"))),
+		wf.OptionalInput(wf.Untrusted("DEVICES", wf.OutField(preflight, "devices"))),
+	}
+}
+
+// commandFactInputs binds SUITE_COMMAND and optional BUILD_COMMAND from
+// preflight into orientation and design prompts.
+func commandFactInputs(preflight wf.State) []wf.Input {
+	return []wf.Input{
+		wf.OptionalInput(wf.Untrusted("SUITE_COMMAND", wf.OutField(preflight, "suiteCommand"))),
+		wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(preflight, "buildCommand"))),
+	}
+}
 
 // envFactParams are the derived fact params every entry takes: network,
 // toolchainCache and the host facts the graph gate reads (hostFactParams).

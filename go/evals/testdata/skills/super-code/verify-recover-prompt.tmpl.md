@@ -94,6 +94,9 @@ top of `HEAD` on {{BRANCH}}, and return your result matching the Output Contract
     earlier reviewed commits must remain ancestors of `HEAD`.
   - Write code/tests only inside {{WORKTREE}} and temporary files only inside {{SCRATCH}}.
     Never push, touch the base branch, or run `bd` commands.
+  - Side effects outside the run (hard rule): when MCP tools are available, use
+    read/search/get/list/inspect tools only; never send messages, post comments, create/update
+    external issues or docs, or mutate external state.
   - Stop any background processes you started before submitting.
   - Never bypass or retry a refused permission/sandbox command; if a refusal prevents
     completing the fix, report it verbatim via the printed blocked failure command.

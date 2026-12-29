@@ -345,7 +345,6 @@ type RoastInput struct {
 	SinglePass        bool               `json:"singlePass,omitempty"`
 	SkipJudging       bool               `json:"skipJudging,omitempty"`
 	SingleJudge       bool               `json:"singleJudge,omitempty"`
-	SingleScout       bool               `json:"singleScout,omitempty"`
 	RoundCap          int                `json:"roundCap,omitempty"`
 	Mode              RoastMode          `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
 	SpecPath          string             `json:"specPath"`

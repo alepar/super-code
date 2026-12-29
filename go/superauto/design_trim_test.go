@@ -178,6 +178,10 @@ func TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream(t *testing.T) {
 				t.Fatalf("unexpected non-agent instruction %v in %s", in.Kind, in.State)
 			}
 			switch in.State {
+			case "OrientScope":
+				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil || len(sub.Refusal) > 0 {
+					t.Fatalf("submit OrientScope: err=%v refusal=%v", err, sub.Refusal)
+				}
 			case "Design":
 				_ = commitReviewFile(t, intWT, specRel, "# Spec\n\n## Flag\nAdd --quiet.\n\n## Telemetry Cache\nUnrequested.\n", "add initial spec")
 				out := trimPlanJSON(t, specRel, "initial with extra cache", []TaskSpec{t1, t2})
@@ -380,6 +384,10 @@ func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 				t.Fatalf("unexpected instruction %v in %s", in.Kind, in.State)
 			}
 			switch in.State {
+			case "OrientScope":
+				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil || len(sub.Refusal) > 0 {
+					t.Fatalf("submit OrientScope: err=%v refusal=%v", err, sub.Refusal)
+				}
 			case "Design":
 				out := trimPlanJSON(t, specRel, "initial v1", []TaskSpec{t1})
 				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
@@ -503,6 +511,10 @@ func TestDesignTrimCountsAcrossRoastAndRefineConfigs(t *testing.T) {
 						t.Fatalf("unexpected non-agent instruction %v in %s", in.Kind, in.State)
 					}
 					switch {
+					case in.State == "OrientScope":
+						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil || len(sub.Refusal) > 0 {
+							t.Fatalf("submit OrientScope: err=%v refusal=%v", err, sub.Refusal)
+						}
 					case in.State == "Design":
 						out := trimPlanJSON(t, specRel, "initial", []TaskSpec{t1})
 						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
@@ -694,6 +706,10 @@ func TestDesignTrimPartialSpecEditNotPromotedOnFailure(t *testing.T) {
 						t.Fatalf("unexpected non-agent instruction kind=%v state=%s brief=%s", in.Kind, in.State, in.Brief)
 					}
 					switch in.State {
+					case "OrientScope":
+						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil || len(sub.Refusal) > 0 {
+							t.Fatalf("submit OrientScope: err=%v refusal=%v", err, sub.Refusal)
+						}
 					case "Design":
 						if err := os.MkdirAll(filepath.Dir(specAbs), 0o755); err != nil {
 							t.Fatal(err)
@@ -862,6 +878,10 @@ func TestDesignTrimRejectsRemovalWithoutStagedSpec(t *testing.T) {
 						t.Fatalf("unexpected instruction kind=%v state=%s", in.Kind, in.State)
 					}
 					switch in.State {
+					case "OrientScope":
+						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil || len(sub.Refusal) > 0 {
+							t.Fatalf("submit OrientScope: err=%v refusal=%v", err, sub.Refusal)
+						}
 					case "Design":
 						if err := os.MkdirAll(filepath.Dir(specAbs), 0o755); err != nil {
 							t.Fatal(err)
@@ -998,6 +1018,10 @@ func TestDesignTrimRejectsMismatchedSpecPath(t *testing.T) {
 				t.Fatalf("unexpected instruction kind=%v state=%s", in.Kind, in.State)
 			}
 			switch in.State {
+			case "OrientScope":
+				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil || len(sub.Refusal) > 0 {
+					t.Fatalf("submit OrientScope: err=%v refusal=%v", err, sub.Refusal)
+				}
 			case "Design":
 				if err := os.MkdirAll(filepath.Dir(specAbs), 0o755); err != nil {
 					t.Fatal(err)
@@ -1144,6 +1168,10 @@ func TestDesignTrimPromoteCommitFailureKeepsOriginalPair(t *testing.T) {
 				t.Fatalf("unexpected instruction kind=%v state=%s", in.Kind, in.State)
 			}
 			switch in.State {
+			case "OrientScope":
+				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil || len(sub.Refusal) > 0 {
+					t.Fatalf("submit OrientScope: err=%v refusal=%v", err, sub.Refusal)
+				}
 			case "Design":
 				if err := os.MkdirAll(filepath.Dir(specAbs), 0o755); err != nil {
 					t.Fatal(err)

@@ -176,6 +176,7 @@ Evaluate the deliverable directly (using {{SCRATCH}} for builds, temp files, and
 
 - Hard rules (machine contract & external side effects):
   - Do NOT modify tracked files or commit in {{WORKTREE}}; put all temporary binaries, fixtures, and captures in {{SCRATCH}} and leave `git status` in {{WORKTREE}} clean.
+  - Side effects outside the run (hard rule): when MCP tools are available, use read/search/get/list/inspect tools only; never send messages, post comments, create/update external issues or docs, or mutate external state.
   - Stop any background processes you started before submitting.
   - Never bypass or retry a refused permission/sandbox command; if a refusal prevents completing the critique, report it verbatim via the printed blocked failure command (do not abort a completed critique over an optional cleanup command).
   - The printed engine submission command is your last action.

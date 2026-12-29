@@ -89,6 +89,8 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
@@ -240,6 +242,8 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
@@ -384,6 +388,8 @@ func TestReviewFix_MissingOrUnavailableFinalOracleReplayNeverSubstitutesPostTask
 				_ = x.Answer(runID, in.State, "coordinator")
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 				case in.State == "Design":
 					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
@@ -491,6 +497,8 @@ func TestReviewFix_SpecOracleEnvBlockedUpheldDeclineAndDirtySnapshot(t *testing.
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\ngreeting.txt contains HELLO.\n", "add spec")
@@ -981,6 +989,8 @@ func TestReviewFix_MultiRoundFindingIdentityCarryOverAndDeclineValidation(t *tes
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\nval.txt must be 42.\n", "add spec")
@@ -1136,6 +1146,8 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
@@ -1219,6 +1231,8 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 						_ = x.Answer(runID, in.State, "coordinator")
 					case wf.InstructionAgent:
 						switch {
+						case in.State == "OrientScope":
+							_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 						case in.State == "Design":
 							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
@@ -1316,6 +1330,8 @@ func TestReviewFix_VerifySuiteInvalidMeasurementAndVerifyRecoverAuditAncestry(t 
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
@@ -1477,6 +1493,8 @@ func TestReviewFix_ProductCritiqueScenarioLifecycleAndExitRouting(t *testing.T) 
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
@@ -1821,20 +1839,20 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 	t.Parallel()
 	isolate(t)
 
-	t.Run("baseline_suite_unavailable_still_routes_to_research_triage", func(t *testing.T) {
+	t.Run("baseline_suite_unavailable_still_routes_to_orient_scope", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
 		def := SuperCode()
 		x, _ := newWave1Engine(t, def, repo)
 
 		runID, err := x.Run(def, map[string]string{
-			"goal":              "Design with research triage",
-			"slug":              "rf-bs-triage",
-			"base":              "main",
-			"repo":              ".",
-			BaselineSuiteParam:  "on",
-			DesignResearchParam: string(ResearchModeTriage),
-			"suite-command":     "exit 127",
+			"goal":             "Design with pre-design orientation",
+			"slug":             "rf-bs-orient",
+			"base":             "main",
+			"repo":             ".",
+			BaselineSuiteParam: "on",
+			OrientParam:        string(DepthStandard),
+			"suite-command":    "exit 127",
 		}, Options{Autonomous: true})
 		if err != nil {
 			t.Fatal(err)
@@ -1851,8 +1869,8 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 				break
 			}
 		}
-		if firstAgentState != "ResearchTriage" {
-			t.Fatalf("first agent after unavailable BaselineSuite with DesignResearch=triage = %q, want ResearchTriage", firstAgentState)
+		if firstAgentState != "OrientScope" {
+			t.Fatalf("first agent after unavailable BaselineSuite with orient=standard = %q, want OrientScope", firstAgentState)
 		}
 	})
 
@@ -1897,6 +1915,8 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 					continue
 				}
 				switch {
+				case in.State == "OrientScope":
+					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 				case in.State == "Design":
 					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
@@ -1991,6 +2011,8 @@ func TestReviewFix_BaselineSuiteResearchFallbackAndContractTaskEdgeCases(t *test
 					_ = x.Recover(runID, in.Name, wf.RecoveryGiveUp)
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")

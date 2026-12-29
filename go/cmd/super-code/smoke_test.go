@@ -101,7 +101,7 @@ func TestConfigurationSmoke(t *testing.T) {
 	}
 
 	// An offline superauto start: the first agent state binds the fork-owned
-	// design prompt, which the run reads from the build checkout.
+	// orient prompt, which the run reads from the build checkout.
 	evalDir := filepath.Join(tmp, "eval")
 	superRun(t, bin, home, tmp, "eval", "tinycalc", "prepare", "--skills-root", build.SkillsDir, "--super-bin", bin, "--dir", evalDir)
 	state := evalDir + ".state"
@@ -110,9 +110,9 @@ func TestConfigurationSmoke(t *testing.T) {
 	if err := json.Unmarshal([]byte(next), &offers); err != nil || len(offers) != 1 {
 		t.Fatalf("handout: %s %v", next, err)
 	}
-	const unit = "Design#1"
-	if !strings.Contains(next, `"state": "Design"`) || !strings.Contains(next, unit) {
-		t.Fatalf("the first agent state is not Design:\n%s", next)
+	const unit = "OrientScope#1"
+	if !strings.Contains(next, `"state": "OrientScope"`) || !strings.Contains(next, unit) {
+		t.Fatalf("the first agent state is not OrientScope:\n%s", next)
 	}
 	// The models verb names the flag, the tiers, the labels and the harness discovery hints.
 	if out, _ := superRun(t, bin, home, tmp, "models", "supercode"); !strings.Contains(out, "--model-map <entry>[,<entry>...] (repeatable)") || !strings.Contains(out, "  standard ") || !strings.Contains(out, "@verify") || !strings.Contains(out, "Model discovery by harness:") {
@@ -132,13 +132,13 @@ func TestConfigurationSmoke(t *testing.T) {
 		t.Errorf("wf prompt did not deliver one page naming the body file (%d bytes):\n%s", len(fetch.Delivered), fetch.Delivered)
 	}
 
-	promptFile := filepath.Join(build.SkillsDir, "super-code", "design-prompt.tmpl.md")
+	promptFile := filepath.Join(build.SkillsDir, "super-code", "orient-prompt.tmpl.md")
 	raw, err := os.ReadFile(promptFile)
 	if err != nil {
 		t.Fatalf("the fork-owned prompt is missing: %v", err)
 	}
-	// The template's initial section opening line appears in the bound prompt.
-	const wantHeading = "# Design prompt (initial)"
+	// The template's scope section opening line appears in the bound prompt.
+	const wantHeading = "# Pre-design orientation & prior-art discovery (`OrientScope`)"
 	if !strings.Contains(string(raw), wantHeading) {
 		t.Fatalf("unexpected opening of %s:\n%s", promptFile, string(raw))
 	}

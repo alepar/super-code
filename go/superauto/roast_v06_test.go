@@ -109,6 +109,7 @@ func TestRoastTemplatesLintCleanAndHaveNoSharedBlocks(t *testing.T) {
 	judgeSchema := prompttmpl.Schema{Inputs: map[string]prompttmpl.Field{
 		"FINDING_JSON":          {Type: &prompttmpl.Type{Kind: prompttmpl.JSON}},
 		"INPUTS":                {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}},
+		"PROFILE":               {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"GOAL":                  {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"NFR":                   {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"RESEARCH_MODE":         {Type: &prompttmpl.Type{Kind: prompttmpl.Label}, Optional: true},
@@ -126,33 +127,31 @@ func TestRoastTemplatesLintCleanAndHaveNoSharedBlocks(t *testing.T) {
 	}
 	for _, section := range []string{
 		"pr-reproduce", "pr-reproduce-or-ground", "pr-refute", "pr-ground",
-		"design-reproduce", "design-refute", "design-ground",
+		"design-reproduce", "design-refute", "design-ground", "design-ground-and-refute",
 	} {
 		checkSection("super-roast/judge-seat-prompts.tmpl.md", section, judgeSchema, judgeSample)
 	}
 }
 
-func TestNarrowLateRoundLanesAndCombinedScout(t *testing.T) {
+func TestNarrowLateRoundLanesAndDesignBundling(t *testing.T) {
 	t.Parallel()
 
-	// Round 1 keeps all core PR lanes.
+	// Round 1 keeps all core PR lanes and all 8 core design lenses.
 	r1 := narrowLateRoundLanes(ModePR, 1, nil)
 	if len(r1) < 9 {
 		t.Fatalf("round 1 PR lanes = %d, want >= 9", len(r1))
 	}
-
-	// Quick mode combines all lanes into 1 scout item carrying every lane name/checklist.
-	combined := combinedRoastLane(r1)
-	if combined.Name != "all-lanes" {
-		t.Errorf("combined.Name = %q, want all-lanes", combined.Name)
+	d1 := bundleDesignScoutLanes(narrowLateRoundLanes(ModeDesign, 1, nil))
+	var d1Names []string
+	for _, s := range d1 {
+		d1Names = append(d1Names, s.Name)
 	}
-	for _, s := range r1 {
-		if !strings.Contains(combined.Focus, s.Name) || !strings.Contains(combined.Checklist, "### "+s.Name) {
-			t.Errorf("combined lane missing %q", s.Name)
-		}
+	wantD1 := []string{"failure-resilience", "completeness-security", "simplicity-maintainability", "technical-fitness-feasibility"}
+	if !slices.Equal(d1Names, wantD1) {
+		t.Errorf("round 1 bundled design scouts = %v, want %v", d1Names, wantD1)
 	}
 
-	// Deep mode round 2+ narrows to prior finding lanes + regression + correctness + concurrency-async.
+	// Deep mode round 2+ narrows PR to prior finding lanes + regression + correctness + concurrency-async.
 	r2Empty := narrowLateRoundLanes(ModePR, 2, nil)
 	var namesEmpty []string
 	for _, s := range r2Empty {
@@ -174,6 +173,25 @@ func TestNarrowLateRoundLanesAndCombinedScout(t *testing.T) {
 	}
 	if len(r2WithPrior) >= len(activeRoastLanes(ModePR, 2)) {
 		t.Errorf("r2 did not narrow lanes: got %d vs full %d", len(r2WithPrior), len(activeRoastLanes(ModePR, 2)))
+	}
+
+	// Design round 2+ narrows to regression + prior finding lenses (with >= 2 scout safety floor).
+	d2Empty := bundleDesignScoutLanes(narrowLateRoundLanes(ModeDesign, 2, nil))
+	var d2EmptyNames []string
+	for _, s := range d2Empty {
+		d2EmptyNames = append(d2EmptyNames, s.Name)
+	}
+	if !slices.Equal(d2EmptyNames, []string{"regression", "completeness-security"}) {
+		t.Errorf("design r2 (no prior findings) = %v, want [regression completeness-security]", d2EmptyNames)
+	}
+
+	d2Prior := bundleDesignScoutLanes(narrowLateRoundLanes(ModeDesign, 2, []string{"simplicity-maintainability"}))
+	var d2PriorNames []string
+	for _, s := range d2Prior {
+		d2PriorNames = append(d2PriorNames, s.Name)
+	}
+	if !slices.Equal(d2PriorNames, []string{"regression", "simplicity-maintainability"}) {
+		t.Errorf("design r2 (bundle prior finding) = %v, want [regression simplicity-maintainability]", d2PriorNames)
 	}
 }
 

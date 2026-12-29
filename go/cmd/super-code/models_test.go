@@ -47,8 +47,8 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 		"@<label>.harness=<harness>",
 		"tiers supercode uses, and the steps each runs:",
 		"  light    TestDiffAudit\n",
-		"  standard DesignTrim, ProductCritiqueVerify, RebaseFix, ResearchDocWorker, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecExplore, SpecOracle, SpikeWorker, TaskWorker, VerifyRecover\n",
-		"  strong   DeclineJudgeRun, Design, DesignRefine, DesignStepBack, ProductCritique, ResearchTriage, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecOracleAdjudicate, StepBack, TaskRecover\n",
+		"  standard DesignTrim, OrientScoutWorker, OrientSpikeWorker, ProductCritiqueVerify, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecExplore, SpecOracle, TaskWorker, VerifyRecover\n",
+		"  strong   DeclineJudgeRun, Design, DesignRefine, DesignStepBack, OrientScope, OrientSynthesize, ProductCritique, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecOracleAdjudicate, StepBack, TaskRecover\n",
 		"labels supercode uses, and the agent states each covers:",
 		"@verify",
 		"Model discovery by harness:",
@@ -107,7 +107,7 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 			labelsByName[row.Label] = row.States
 		}
 		for _, majorLabel := range []string{
-			"design", "research", "roast-design",
+			"design", "orient", "roast-design",
 			"code", "oracle", "critique", "roast-code", "verify",
 		} {
 			if len(labelsByName[majorLabel]) == 0 {

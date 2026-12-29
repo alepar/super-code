@@ -1381,7 +1381,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 					}
 					return out
 				}
-				args := []string{"run", "supercode", "--workspace", dir, "--harness", harness, "--param", "base=main", "--param", "goal=Contract", "--param", "suite-command=true", "--assets", build.SkillsDir}
+				args := []string{"run", "supercode", "--workspace", dir, "--harness", harness, "--param", "base=main", "--param", "goal=Contract", "--param", "orient=off", "--param", "suite-command=true", "--assets", build.SkillsDir}
 				if explicit {
 					args = append(args, "--state-dir", state)
 				}

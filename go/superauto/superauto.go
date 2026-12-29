@@ -44,13 +44,12 @@ type preflightInfo struct {
 	MaxRoastRounds           int    `json:"maxRoastRounds"`
 	CodeSkipJudging          bool   `json:"codeSkipJudging,omitempty"`
 	CodeStepBack             bool   `json:"codeStepBack,omitempty"`
+	CodeRoastMCP             bool   `json:"codeRoastMcp,omitempty"`
 	SingleJudge              bool   `json:"singleJudge"`
-	SingleScout              bool   `json:"singleScout,omitempty"`
 	DesignMaxRoastRounds     int    `json:"designMaxRoastRounds,omitempty"`
 	DesignSkipJudging        bool   `json:"designSkipJudging,omitempty"`
 	DesignStepBack           bool   `json:"designStepBack,omitempty"`
 	DesignSingleJudge        bool   `json:"designSingleJudge,omitempty"`
-	DesignSingleScout        bool   `json:"designSingleScout,omitempty"`
 	SkipDesignRoast          bool   `json:"skipDesignRoast,omitempty"`
 	SkipCodeRoast            bool   `json:"skipCodeRoast,omitempty"`
 	SkipProductCritique      bool   `json:"skipProductCritique,omitempty"`
@@ -64,17 +63,26 @@ type preflightInfo struct {
 	SkillVersion             string `json:"skillVersion"`
 	PluginRepo               string `json:"pluginRepo"`
 	PluginRef                string `json:"pluginRef"`
-	Network                  string `json:"network"`
-	ToolchainCache           string `json:"toolchainCache"`
+	Network                  string `json:"network,omitempty"`
+	ToolchainCache           string `json:"toolchainCache,omitempty"`
+	HostOS                   string `json:"hostOS,omitempty"`
+	HostArch                 string `json:"hostArch,omitempty"`
+	Devices                  string `json:"devices,omitempty"`
+	SuiteCommandOpt          string `json:"suiteCommand,omitempty"`
+	BuildCommandOpt          string `json:"buildCommand,omitempty"`
 	Tools                    string `json:"tools"`
 	RunTag                   string `json:"runTag"`
 	MeasurementExec          string `json:"measurementExecutable"`
-	// Research (design-research arms only; all empty when off).
+	// Orient (pre-design orientation and prior-art discovery).
+	OrientDepth    string `json:"orientDepth"`
+	OrientEnabled  bool   `json:"orientEnabled,omitempty"`
+	OrientMaxWaves int    `json:"orientMaxWaves"`
+	OrientItemCap  int    `json:"orientItemCap"`
+	OrientSpikeCap int    `json:"orientSpikeCap"`
+	// Research (design-roast verification & shared dossier path).
 	ResearchMode        string `json:"researchMode,omitempty"`
 	ResearchCap         int    `json:"researchCap,omitempty"`
 	SpikeCap            int    `json:"spikeCap,omitempty"`
-	TriageItemCap       int    `json:"triageItemCap"`
-	TriageSpikeCap      int    `json:"triageSpikeCap"`
 	ResearchDossierPath string `json:"researchDossierPath,omitempty"`
 }
 
@@ -189,7 +197,8 @@ type stepBackAdvice struct {
 }
 
 func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
-	roastChild := Roast()
+	roastMCP := RoastWithMCP(true)
+	roastNoMCP := RoastWithMCP(false)
 	finishChild := Finish()
 	taskWorkerTyped := taskWorkerChild()
 	taskWorkerDef := taskWorkerTyped.Def()
@@ -199,7 +208,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	postOracleDef := postOracleEvalChild()
 	postCritiqueDef := postProductCritiqueChild()
 	postTestAuditDef := postTestDiffAuditChild()
-	postRoastCodeDef := postRoastCodeChild(roastChild)
+	postRoastCodeDef := postRoastCodeChild("post-roast-code", roastNoMCP)
+	postRoastCodeMCPDef := postRoastCodeChild("post-roast-code-mcp", roastMCP)
 	critiqueReplayDef := critiqueScenarioReplayChild()
 
 	type (
@@ -214,6 +224,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		DesignTrimRoute           struct{}
 		DesignRoast               struct{}
 		DesignRoastGate           struct{}
+		DesignStepBackPrep        struct{}
 		DesignStepBack            struct{}
 		DesignFeedbackPrep        struct{}
 		DesignRefinePrep          struct{}
@@ -234,6 +245,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		PostTaskEval              struct{}
 		PostTaskEvalMerge         struct{}
 		RoastCode                 struct{}
+		RoastCodeMCP              struct{}
 		FixDecision               struct{}
 		StepBack                  struct{}
 		FixTasks                  struct{}
@@ -243,6 +255,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		DeclineJudge              struct{}
 		FixPostRoute              struct{}
 		FinalFixRoast             struct{}
+		FinalFixRoastMCP          struct{}
 		VerifyPrep                struct{}
 		VerifySuite               struct{}
 		VerifyRecoverPrep         struct{}
@@ -287,19 +300,23 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	nfrP := d.Param(NFRParam)
 	skillVerP := d.Param("skillVersion")
 	var pluginRepoP, pluginRefP wf.Param
-	var designRoastP, designModeP wf.Param
+	var orientP, designRoastP, designModeP wf.Param
 	var designResearchP, researchCapP, spikeCapP wf.Param
 	if !epicRequired {
 		pluginRepoP = d.Param("pluginRepo")
 		pluginRefP = d.Param("pluginRef")
+		orientP = d.Param(OrientParam)
 		designRoastP = d.Param(DesignRoastParam)
 		designModeP = d.Param(DesignModeParam)
 		designResearchP = d.Param(DesignResearchParam)
 		researchCapP = d.Param(ResearchCapParam)
 		spikeCapP = d.Param(SpikeCapParam)
 	}
-	networkP := d.Param("network")
-	cacheP := d.Param("toolchainCache")
+	networkP := d.Param(NetworkParam)
+	cacheP := d.Param(ToolchainCacheParam)
+	hostOSP := d.Param(HostOSParam)
+	hostArchP := d.Param(HostArchParam)
+	devicesP := d.Param(DevicesParam)
 	measP := d.Param(measurementExecutableParam)
 	d.RunKey(slugP)
 
@@ -339,19 +356,26 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		slug := c.Param(slugP)
 		_ = c.Param(repoP)
-		var pRepo, pRef, drRaw, dmRaw string
+		var pRepo, pRef, orientRaw, drRaw, dmRaw string
 		if !epicRequired {
 			pRepo = c.Param(pluginRepoP)
 			pRef = c.Param(pluginRefP)
+			orientRaw = c.Param(orientP)
 			drRaw = c.Param(designRoastP)
 			dmRaw = c.Param(designModeP)
 		}
 		depthRaw := c.Param(depthP)
+		orientCfg := resolveOrient(orientRaw, depthRaw)
+		if epicRequired {
+			orientCfg = OrientConfig{Depth: DepthOff}
+		}
 		designCfg := resolvePhaseRoast(DesignRoastParam, drRaw, depthRaw, DefaultDesignRoast)
 		codeCfg := resolvePhaseRoast(CodeRoastParam, c.Param(codeRoastP), depthRaw, DefaultCodeRoast)
 		critiqueCfg := resolveProductCritique(c.Param(productCritiqueP), depthRaw)
 		oracleCfg := resolveSpecOracle(c.Param(specOracleP), depthRaw)
 		baselineOn, _ := ParseBaselineSuite(c.Param(baselineSuiteP))
+		suiteCmd := c.Param(suiteP)
+		buildCmd := strings.TrimSpace(c.Param(buildP))
 		pf := preflightInfo{
 			BaseBranch:               c.Param(baseP),
 			BaseCommit:               strings.TrimSpace(mb),
@@ -359,20 +383,21 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			ReviewedHead:             "",
 			WorktreePath:             path.Join(".worktrees/super-code", slug),
 			IntegrationBr:            topSkillBranchPrefix + slug,
-			SuiteCommand:             c.Param(suiteP),
-			BuildCommand:             strings.TrimSpace(c.Param(buildP)),
+			SuiteCommand:             suiteCmd,
+			BuildCommand:             buildCmd,
+			SuiteCommandOpt:          strings.TrimSpace(suiteCmd),
+			BuildCommandOpt:          buildCmd,
 			JudgeCap:                 judgeCapValue(c.Param(judgeCapP)),
 			Parallel:                 parallelValue(c.Param(parallelP)),
 			MaxRoastRounds:           codeCfg.MaxRoastRounds,
 			CodeSkipJudging:          codeCfg.SkipJudging,
 			CodeStepBack:             codeCfg.StepBack,
+			CodeRoastMCP:             codeCfg.Depth == DepthDeep,
 			SingleJudge:              codeCfg.SingleJudge,
-			SingleScout:              codeCfg.SingleScout,
 			DesignMaxRoastRounds:     designCfg.MaxRoastRounds,
 			DesignSkipJudging:        designCfg.SkipJudging,
 			DesignStepBack:           designCfg.StepBack,
 			DesignSingleJudge:        designCfg.SingleJudge,
-			DesignSingleScout:        designCfg.SingleScout,
 			SkipDesignRoast:          designCfg.Off,
 			SkipCodeRoast:            codeCfg.Off,
 			SkipProductCritique:      critiqueCfg.Off,
@@ -386,11 +411,19 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			SkillVersion:             c.Param(skillVerP),
 			PluginRepo:               pRepo,
 			PluginRef:                pRef,
-			Network:                  c.Param(networkP),
-			ToolchainCache:           c.Param(cacheP),
+			Network:                  strings.TrimSpace(c.Param(networkP)),
+			ToolchainCache:           strings.TrimSpace(c.Param(cacheP)),
+			HostOS:                   strings.TrimSpace(c.Param(hostOSP)),
+			HostArch:                 strings.TrimSpace(c.Param(hostArchP)),
+			Devices:                  strings.TrimSpace(c.Param(devicesP)),
 			Tools:                    c.Param(toolsP),
 			RunTag:                   c.Param(runTagP),
 			MeasurementExec:          c.Param(measP),
+			OrientDepth:              string(orientCfg.Depth),
+			OrientEnabled:            orientCfg.Enabled,
+			OrientMaxWaves:           orientCfg.MaxWaves,
+			OrientItemCap:            orientCfg.ItemCap,
+			OrientSpikeCap:           orientCfg.SpikeCap,
 		}
 		if !epicRequired {
 			applyResearch(&pf, c.Param(designResearchP), c.Param(researchCapP), c.Param(spikeCapP), slug)
@@ -467,21 +500,21 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		plan := activeDesignPlan(c)
 		round := 1 + c.Count(designRoastRound)
 		in := RoastInput{
-			SinglePass:  pf.designMaxRoastRounds() <= 1,
-			SkipJudging: pf.DesignSkipJudging,
-			SingleJudge: pf.DesignSingleJudge,
-			SingleScout: pf.DesignSingleScout,
-			Mode:        ModeDesign,
-			SpecPath:    plan.SpecPathString(),
-			Worktree:    pf.WorktreePath,
-			Base:        pf.BaseBranch,
-			Iteration:   round,
-			RoundCap:    pf.designMaxRoastRounds(),
-			Cap:         pf.JudgeCap,
-			MinSeverity: pf.MinSeverity,
-			Goal:        strings.TrimSpace(c.Param(goalP)),
-			NFR:         pf.NFR,
-			Options:     wf.OptionsOf(c, opts),
+			SinglePass:          pf.designMaxRoastRounds() <= 1,
+			SkipJudging:         pf.DesignSkipJudging,
+			SingleJudge:         pf.DesignSingleJudge,
+			Mode:                ModeDesign,
+			SpecPath:            plan.SpecPathString(),
+			Worktree:            pf.WorktreePath,
+			Base:                pf.BaseBranch,
+			Iteration:           round,
+			RoundCap:            pf.designMaxRoastRounds(),
+			Cap:                 pf.JudgeCap,
+			MinSeverity:         pf.MinSeverity,
+			Goal:                strings.TrimSpace(c.Param(goalP)),
+			NFR:                 pf.NFR,
+			ResearchDossierPath: pf.ResearchDossierPath,
+			Options:             wf.OptionsOf(c, opts),
 		}
 		if round >= 2 {
 			prev := wf.ChildResult(c, designRoast)
@@ -497,7 +530,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return in
 	}
-	designRoast = wf.NewSub[DesignRoast](d, roastChild, designRoastInput).Labels("roast", "roast-design")
+	designRoast = wf.NewSub[DesignRoast](d, roastMCP, designRoastInput).Labels("roast", "roast-design")
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
 		pf := wf.ComputedOf(c, preflight)
 		round := 1 + c.Count(designRoastRound)
@@ -510,8 +543,18 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			hasRefuted = dm.HasRefuted
 			refutedSummary = dm.RefutedSummary
 		}
-		return buildDesignRoastGate(r, hasRefuted, refutedSummary, activeDesignPlan(c), round, pf.DesignStepBack, c.Count(designStepBackCount)), nil
+		return buildDesignRoastGate(r, hasRefuted, refutedSummary, activeDesignPlan(c), round, pf.DesignStepBack, c.Count(designStepBackCount), pf.WorktreePath, pf.ResearchDossierPath), nil
 	})
+	designStepBackPrebundleObs := observeDesignStepBackPrebundle()
+	designStepBackPrep := wf.NewCompute[DesignStepBackPrep](d, func(c wf.Ctx) (designStepBackPrepOut, error) {
+		res, err := wf.Observed(c, designStepBackPrebundleObs)
+		raw := decodeRoastPrebundle(res, err)
+		return designStepBackPrepOut{
+			Bundle:       raw.Bundle,
+			OmittedFiles: raw.OmittedFiles,
+			Truncated:    raw.Truncated,
+		}, nil
+	}).Observes(designStepBackPrebundleObs)
 	designStepBack := newDesignStepBackAgent[DesignStepBack](d)
 
 	// 5. DesignRefine (conditional, Agent, TierStrong) and interactive DesignGate
@@ -583,7 +626,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			paths[i] = p.String()
 		}
 		var dossier string
-		if sp := plan.SpecPathString(); (epicRequired || pf.ResearchMode != "") && sp != "" {
+		if sp := plan.SpecPathString(); (epicRequired || pf.ResearchDossierPath != "") && sp != "" {
 			dossier = path.Join(path.Dir(sp), researchDossierFile)
 		}
 		return TaskWorkerInput{
@@ -722,7 +765,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		remPlan := plan
 		remPlan.Tasks = remTasks
 		spec := buildInitialTaskGraph(remPlan, c.Param(slugP), pf.WorktreePath, pf.IntegrationBr, pf.BaseCommit, pf.SuiteCommand, pf.BuildCommand)
-		attachResearchDossier(&spec, remPlan, epicRequired || pf.ResearchMode != "")
+		attachResearchDossier(&spec, remPlan, epicRequired || pf.ResearchDossierPath != "")
 		if sof := wf.ComputedOf(c, specOracleFreeze); sof.OracleActive {
 			attachOracleVisible(&spec, sof.VisibleDir, sof.VisibleManifest)
 		}
@@ -764,7 +807,6 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return RoastInput{
 			SkipJudging: pf.CodeSkipJudging,
 			SingleJudge: pf.SingleJudge,
-			SingleScout: pf.SingleScout,
 			Mode:        ModePR,
 			SpecPath:    plan.SpecPathString(),
 			Worktree:    pf.WorktreePath,
@@ -830,6 +872,10 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			})
 		}
 		if !o.SkipCodeRoast && !pf.SkipCodeRoast {
+			roastTmpl := postEvalNodeRoastCode
+			if pf.CodeRoastMCP {
+				roastTmpl = postEvalNodeRoastCodeMCP
+			}
 			nodes = append(nodes,
 				wf.NodeSpec{
 					ID:       postEvalNodeTestAudit,
@@ -844,7 +890,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 				},
 				wf.NodeSpec{
 					ID:       postEvalNodeRoastCode,
-					Template: postEvalNodeRoastCode,
+					Template: roastTmpl,
 					Input:    buildRound1RoastInput(c),
 				},
 			)
@@ -855,6 +901,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		Template(postEvalNodeCritique, postCritiqueDef).
 		Template(postEvalNodeTestAudit, postTestAuditDef).
 		Template(postEvalNodeRoastCode, postRoastCodeDef).
+		Template(postEvalNodeRoastCodeMCP, postRoastCodeMCPDef).
 		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 2, MaxExpandRounds: 2}).
 		Parallel(4).
 		OnSiblingFailure(wf.ContinueSiblings)
@@ -976,24 +1023,33 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return specOracleAdjudicateRecordOut{}
 	}
 
-	// 7. RoastCode (Sub(Roast), Round 2+ delta roast for code-roast=deep; Round 1 runs inside PostTaskEval).
+	// 7. RoastCode / RoastCodeMCP (Sub(Roast), Round 2+ delta roast; Round 1 runs inside PostTaskEval).
 	var roastCode *wf.Sub[RoastCode, RoastInput, RoastResult]
+	var roastCodeMCP *wf.Sub[RoastCodeMCP, RoastInput, RoastResult]
 	var fixPostRoute *wf.Compute[FixPostRoute, fixPostRouteOut]
+	latestTopRoastResult := func(c wf.Ctx) RoastResult {
+		if wf.ComputedOf(c, preflight).CodeRoastMCP {
+			if top := wf.ChildResult(c, roastCodeMCP); top.Verdict != "" {
+				return top
+			}
+		}
+		return wf.ChildResult(c, roastCode)
+	}
 	latestRoastResult := func(c wf.Ctx) RoastResult {
 		if c.Count(roastRound) > 0 {
-			if top := wf.ChildResult(c, roastCode); top.Verdict != "" {
+			if top := latestTopRoastResult(c); top.Verdict != "" {
 				return top
 			}
 		}
 		return ptemRoastRes(wf.ComputedOf(c, postTaskEvalMerge))
 	}
-	roastCode = wf.NewSub[RoastCode](d, roastChild, func(c wf.Ctx) RoastInput {
+	roastCodeInput := func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
 		round := 1 + c.Count(roastRound)
 		prev := ptemRoastRes(wf.ComputedOf(c, postTaskEvalMerge))
 		if c.Count(roastRound) > 1 {
-			if top := wf.ChildResult(c, roastCode); top.Verdict != "" {
+			if top := latestTopRoastResult(c); top.Verdict != "" {
 				prev = top
 			}
 		}
@@ -1006,7 +1062,6 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return RoastInput{
 			SkipJudging:       pf.CodeSkipJudging,
 			SingleJudge:       pf.SingleJudge,
-			SingleScout:       pf.SingleScout,
 			Mode:              ModePR,
 			SpecPath:          plan.SpecPathString(),
 			Worktree:          pf.WorktreePath,
@@ -1024,7 +1079,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			NFR:               pf.NFR,
 			Options:           wf.OptionsOf(c, opts),
 		}
-	}).Labels("roast", "roast-code")
+	}
+	roastCode = wf.NewSub[RoastCode](d, roastNoMCP, roastCodeInput).Labels("roast", "roast-code")
+	roastCodeMCP = wf.NewSub[RoastCodeMCP](d, roastMCP, roastCodeInput).Labels("roast", "roast-code")
 
 	// 8. FixDecision (Compute)
 	activeConfirmedFindings := func(c wf.Ctx, fixRoundIdx int) []ReportFinding {
@@ -1113,7 +1170,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	}).Observes(fixHeadObs)
 
 	// 9. StepBack (conditional max 2/run, Agent, TierStrong)
-	stepBack := wf.NewAgent[StepBack, stepBackAdvice](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.MCPNone()).Labels("code")
+	stepBack := wf.NewAgent[StepBack, stepBackAdvice](d).Dispatch(wf.ModelTier(wf.TierStrong)).Labels("code")
 
 	// 10. FixTasks (wf.SpawnGraph) -> FixTasksExit -> FixReproVerify -> DeclineJudge -> FixPostRoute
 	fixTasks := wf.NewSpawnGraph[FixTasks](d, func(c wf.Ctx) (wf.GraphSpec, error) {
@@ -1234,7 +1291,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return out, nil
 	}).Observes(postFixTipObs)
 
-	finalFixRoast := wf.NewSub[FinalFixRoast](d, roastChild, func(c wf.Ctx) RoastInput {
+	finalFixRoastInput := func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
 		prior := latestRoastResult(c)
 		o := wf.OptionsOf(c, opts)
@@ -1260,7 +1317,17 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			NFR:            pf.NFR,
 			Options:        o,
 		}
-	}).Labels("roast", "roast-code")
+	}
+	finalFixRoast := wf.NewSub[FinalFixRoast](d, roastNoMCP, finalFixRoastInput).Labels("roast", "roast-code")
+	finalFixRoastMCP := wf.NewSub[FinalFixRoastMCP](d, roastMCP, finalFixRoastInput).Labels("roast", "roast-code")
+	latestFinalFixRoastResult := func(c wf.Ctx) RoastResult {
+		if wf.ComputedOf(c, preflight).CodeRoastMCP {
+			if r := wf.ChildResult(c, finalFixRoastMCP); r.Verdict != "" {
+				return r
+			}
+		}
+		return wf.ChildResult(c, finalFixRoast)
+	}
 
 	// 11. VerifyPrep -> VerifySuite (Detached Command) -> bounded VerifyRecover -> optional VerifyBuild at tip.
 	var verifyPrep *wf.Compute[VerifyPrep, verifyPrepOut]
@@ -1280,7 +1347,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		} else {
 			preRecover = wf.ComputedOf(c, verifyPrep).PreRecoverHead
 			if preRecover == "" {
-				if finalHead := wf.ChildResult(c, finalFixRoast).ReviewedHead; isCommitID(finalHead) {
+				if finalHead := latestFinalFixRoastResult(c).ReviewedHead; isCommitID(finalHead) {
 					preRecover = finalHead
 				} else if rrHead := latestRoastResult(c).ReviewedHead; isCommitID(rrHead) {
 					preRecover = rrHead
@@ -1716,7 +1783,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 		ptem := wf.ComputedOf(c, postTaskEvalMerge)
 		rr := latestRoastResult(c)
-		final := wf.ChildResult(c, finalFixRoast)
+		final := latestFinalFixRoastResult(c)
 		roastRan := rr.Verdict != ""
 		roastDegraded := rr.Verdict == Degraded
 		roastDegradedWhy := rr.DegradedReason
@@ -2133,7 +2200,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		OnClass(wf.Unavailable, preflight.To(stopHard, "preflight unavailable").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, preflight.To(stopHard, "preflight blocked").Ends(endsEnvironment)))
 
-	// Workspace -> (optional BaselineSuite) -> Design (or ResearchTriage for the triage and hybrid arms)
+	// Workspace -> (optional BaselineSuite) -> (OrientScope when orient=standard|deep | Design)
 	if epicRequired {
 		wsToDesign := workspace.To(design, "worktree ready").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
@@ -2156,13 +2223,13 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}, bsToDesign)
 		baselineSuite.Retry(wf.Attempts(1, bsToDesign).OnClass(wf.Blocked, bsToDesign).OnClass(wf.Unavailable, bsToDesign))
 	} else {
-		research := addResearchTriage(d, preflight, goalP, nfrP, slugP, design)
-		designRoastR, dossierMerge = addResearchRoast(d, roastChild, preflight, research, designRoastRound, designRoastInput, designExit, designRoastGate)
+		orient := addOrientPhase(d, preflight, goalP, nfrP, slugP, design)
+		designRoastR, dossierMerge = addResearchRoast(d, roastMCP, preflight, orient.compile, designRoastRound, designRoastInput, designExit, designRoastGate)
 		wsToDesign := workspace.To(design, "worktree ready").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
 			linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),
 		)
-		wsToTriage := workspace.To(research.triage, "worktree ready: research triage").With(
+		wsToOrient := workspace.To(orient.scope, "worktree ready: orient").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
 			linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),
 		)
@@ -2175,13 +2242,13 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			if pf.BaselineSuite && strings.TrimSpace(pf.SuiteCommand) != "" {
 				return wsToBaseline
 			}
-			if ResearchMode(pf.ResearchMode).triages() {
-				return wsToTriage
+			if pf.OrientEnabled {
+				return wsToOrient
 			}
 			return wsToDesign
-		}, wsToDesign, wsToTriage, wsToBaseline)
+		}, wsToDesign, wsToOrient, wsToBaseline)
 		baselineSuiteRoute := wf.NewCompute[BaselineSuiteRoute](d, func(c wf.Ctx) (bool, error) {
-			return ResearchMode(wf.ComputedOf(c, preflight).ResearchMode).triages(), nil
+			return wf.ComputedOf(c, preflight).OrientEnabled, nil
 		})
 		bsToRoute := baselineSuite.To(baselineSuiteRoute, "baseline suite captured")
 		baselineSuite.Route(func(_ wf.RunResult, _ wf.Ctx) wf.Edge[BaselineSuite] {
@@ -2191,13 +2258,13 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			OnClass(wf.Blocked, baselineSuite.To(baselineSuiteRoute, "baseline suite blocked: proceed")).
 			OnClass(wf.Unavailable, baselineSuite.To(baselineSuiteRoute, "baseline suite unavailable: proceed")))
 		bsrToDesign := baselineSuiteRoute.To(design, "baseline suite complete")
-		bsrToTriage := baselineSuiteRoute.To(research.triage, "baseline suite complete: research triage")
-		baselineSuiteRoute.Route(func(triages bool, _ wf.Ctx) wf.Edge[BaselineSuiteRoute] {
-			if triages {
-				return bsrToTriage
+		bsrToOrient := baselineSuiteRoute.To(orient.scope, "baseline suite complete: orient")
+		baselineSuiteRoute.Route(func(orientEnabled bool, _ wf.Ctx) wf.Edge[BaselineSuiteRoute] {
+			if orientEnabled {
+				return bsrToOrient
 			}
 			return bsrToDesign
-		}, bsrToDesign, bsrToTriage)
+		}, bsrToDesign, bsrToOrient)
 	}
 	workspace.Retry(wf.Attempts(1, workspace.To(stopHard, "workspace setup failed").Ends(endsEnvironment)).
 		OnClass(wf.Unavailable, workspace.To(stopHard, "workspace unavailable").Ends(endsEnvironment)).
@@ -2208,17 +2275,22 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	}
 
 	// Design
+	designInputs := []wf.Input{
+		wf.Untrusted("GOAL", goalP),
+		wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
+		wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
+		wf.BoundBranch("BASE_BRANCH", "{base}"),
+		wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/super-code/specs/{slug}"),
+		researchDossierInput(preflight),
+	}
+	designInputs = append(designInputs, envFactInputs(preflight)...)
+	designInputs = append(designInputs, commandFactInputs(preflight)...)
+	designInputs = append(designInputs, wf.ModelClass())
 	design.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "Design"),
 			SkillPrompt("super-code/design-prompt.tmpl.md"),
-			wf.Untrusted("GOAL", goalP),
-			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
-			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
-			wf.BoundBranch("BASE_BRANCH", "{base}"),
-			wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/super-code/specs/{slug}"),
-			researchDossierInput(preflight),
-			wf.ModelClass(),
+			designInputs...,
 		).Section("initial"),
 		wf.Attempts(3, design.To(stopHard, "design exhausted").Ends(endsStalled)).
 			OnClass(wf.Blocked, design.To(stopHard, "design blocked").Ends(endsStalled)),
@@ -2295,14 +2367,14 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}, dtToRoast, dtToRoastR, dtToExit)
 	}
 
-	// DesignRoast -> (DesignStepBack -> DesignRefinePrep -> DesignRefine | DesignRefinePrep -> DesignRefine | DesignExit)
+	// DesignRoast -> (DesignStepBackPrep -> DesignStepBack -> DesignRefinePrep -> DesignRefine | DesignRefinePrep -> DesignRefine | DesignExit)
 	designRoast.Exits(
 		wf.OnExit[RoastConverged](designRoast.To(designExit, "design roast converged")),
 		wf.OnExit[RoastDegraded](designRoast.To(designExit, "design roast degraded: advisory")),
 		wf.OnExit[RoastNotConverged](designRoast.To(designRoastGate, "check blocking findings")),
 		wf.OnExit[RoastCapped](designRoast.To(designRoastGate, "check blocking findings")),
 	)
-	drToStepBack := designRoastGate.To(designStepBack, "design roast found actionable issues: step back").With(designStepBackCount.Inc())
+	drToStepBack := designRoastGate.To(designStepBackPrep, "design roast found actionable issues: step back").With(designStepBackCount.Inc())
 	drToRefine := designRoastGate.To(designRefinePrep, "design roast found actionable issues")
 	drToExit := designRoastGate.To(designExit, "design roast advisory only")
 	designRoastGate.Route(func(g designRoastGateOut, _ wf.Ctx) wf.Edge[DesignRoastGate] {
@@ -2314,6 +2386,12 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return drToRefine
 	}, drToStepBack, drToRefine, drToExit)
+
+	designStepBackPrep.ThenTo(designStepBack, "design step-back prebundle ready")
+	dsbpFallback := designStepBackPrep.To(designStepBack, "design step-back prebundle unavailable: continue without prebundle")
+	designStepBackPrep.Retry(wf.Attempts(1, dsbpFallback).
+		OnClass(wf.Blocked, dsbpFallback).
+		OnClass(wf.Unavailable, dsbpFallback))
 
 	wf.MaxVisits(wf.Const(2), designStepBack.To(designRefinePrep, "design step-back limit reached: proceed to design refine"))
 	designStepBack.Spec(
@@ -2327,6 +2405,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRoastGate, "report")),
 			wf.As("PRIOR_PLAN", wf.OutField(designRoastGate, "priorPlan")),
 			researchDossierInput(preflight),
+			wf.OptionalInput(wf.Untrusted("PREBUNDLE", wf.OutField(designStepBackPrep, "bundle"))),
+			wf.OptionalInput(wf.As("PREBUNDLE_TRUNCATED", wf.OutField(designStepBackPrep, "truncated"))),
+			wf.OptionalInput(wf.Untrusted("OMITTED_FILES", wf.OutField(designStepBackPrep, "omittedFiles"))),
 		),
 		wf.Attempts(1, designStepBack.To(designRefinePrep, "design step-back exhausted: proceed to design refine")).
 			OnClass(wf.Blocked, designStepBack.To(designRefinePrep, "design step-back blocked: proceed to design refine")).
@@ -2590,12 +2671,18 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	ptemFallback := postTaskEvalMerge.To(fixDecision, "post-task evaluation merge failed: proceed to fix decision")
 	postTaskEvalMerge.Retry(wf.Attempts(1, ptemFallback).OnClass(wf.Blocked, ptemFallback).OnClass(wf.Unavailable, ptemFallback))
 
-	// RoastCode (Round 2+ delta roast) -> FixDecision
+	// RoastCode / RoastCodeMCP (Round 2+ delta roast) -> FixDecision
 	roastCode.Exits(
 		wf.OnExit[RoastConverged](roastCode.To(fixDecision, "roast converged")),
 		wf.OnExit[RoastNotConverged](roastCode.To(fixDecision, "roast found findings")),
 		wf.OnExit[RoastCapped](roastCode.To(fixDecision, "roast capped")),
 		wf.OnExit[RoastDegraded](roastCode.To(fixDecision, "roast degraded")),
+	)
+	roastCodeMCP.Exits(
+		wf.OnExit[RoastConverged](roastCodeMCP.To(fixDecision, "roast converged")),
+		wf.OnExit[RoastNotConverged](roastCodeMCP.To(fixDecision, "roast found findings")),
+		wf.OnExit[RoastCapped](roastCodeMCP.To(fixDecision, "roast capped")),
+		wf.OnExit[RoastDegraded](roastCodeMCP.To(fixDecision, "roast degraded")),
 	)
 
 	// FixDecision -> (VerifyPrep | StepBack | FixTasks)
@@ -2688,17 +2775,26 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 	ftToVerify := fixPostRoute.To(verifyPrep, "final fix round settled: verify suite").With(fixRound.Inc())
 	ftToRoast := fixPostRoute.To(roastCode, "re-roast after fixes").With(fixRound.Inc(), roastRound.Inc())
+	ftToRoastMCP := fixPostRoute.To(roastCodeMCP, "re-roast after fixes (mcp)").With(fixRound.Inc(), roastRound.Inc())
 	ftToFinal := fixPostRoute.To(finalFixRoast, "review the landed final fix delta").With(fixRound.Inc())
-	fixPostRoute.Route(func(out fixPostRouteOut, _ wf.Ctx) wf.Edge[FixPostRoute] {
+	ftToFinalMCP := fixPostRoute.To(finalFixRoastMCP, "review the landed final fix delta (mcp)").With(fixRound.Inc())
+	fixPostRoute.Route(func(out fixPostRouteOut, c wf.Ctx) wf.Edge[FixPostRoute] {
+		useMCP := wf.ComputedOf(c, preflight).CodeRoastMCP
 		switch out.Route {
 		case "final-roast":
+			if useMCP {
+				return ftToFinalMCP
+			}
 			return ftToFinal
 		case "re-roast":
+			if useMCP {
+				return ftToRoastMCP
+			}
 			return ftToRoast
 		default:
 			return ftToVerify
 		}
-	}, ftToVerify, ftToRoast, ftToFinal)
+	}, ftToVerify, ftToRoast, ftToRoastMCP, ftToFinal, ftToFinalMCP)
 	fprFallback := fixPostRoute.To(verifyPrep, "fix post-route observation failed: proceed to verify suite").With(fixRound.Inc())
 	fixPostRoute.Retry(wf.Attempts(1, fprFallback).OnClass(wf.Blocked, fprFallback).OnClass(wf.Unavailable, fprFallback))
 
@@ -2708,6 +2804,13 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		wf.OnExit[RoastNotConverged](finalToVerify),
 		wf.OnExit[RoastCapped](finalToVerify),
 		wf.OnExit[RoastDegraded](finalToVerify),
+	)
+	finalMCPToVerify := finalFixRoastMCP.To(verifyPrep, "final fix delta review settled: verify suite")
+	finalFixRoastMCP.Exits(
+		wf.OnExit[RoastConverged](finalMCPToVerify),
+		wf.OnExit[RoastNotConverged](finalMCPToVerify),
+		wf.OnExit[RoastCapped](finalMCPToVerify),
+		wf.OnExit[RoastDegraded](finalMCPToVerify),
 	)
 
 	// VerifyPrep -> VerifySuite -> (VerifyBuild -> Assess | Assess | VerifyRecoverPrep -> VerifyRecover -> VerifyPrep)

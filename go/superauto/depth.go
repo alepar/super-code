@@ -12,8 +12,9 @@ import (
 // any unset design-roast / code-roast phase; on superroast it defaults to standard.
 const DepthParam = "depth"
 
-// DesignRoastParam, CodeRoastParam, and ProductCritiqueParam select per-phase depth (off|quick|standard|deep).
+// OrientParam, DesignRoastParam, CodeRoastParam, and ProductCritiqueParam select per-phase depth (off|quick|standard|deep).
 const (
+	OrientParam          = "orient"
 	DesignRoastParam     = "design-roast"
 	CodeRoastParam       = "code-roast"
 	ProductCritiqueParam = "product-critique"
@@ -35,8 +36,9 @@ const (
 // DefaultDepth is the roast depth when superroast names none.
 const DefaultDepth = DepthStandard
 
-// Default phase roast/critique depths for superauto, supercode, and superdesign.
+// Default phase roast/critique/orient depths for superauto, supercode, and superdesign.
 const (
+	DefaultOrient          = DepthStandard
 	DefaultDesignRoast     = DepthStandard
 	DefaultCodeRoast       = DepthQuick
 	DefaultProductCritique = DepthStandard
@@ -61,7 +63,6 @@ type DepthConfig struct {
 	SkipJudging    bool       `json:"skipJudging,omitempty"`
 	StepBack       bool       `json:"stepBack,omitempty"`
 	SingleJudge    bool       `json:"singleJudge"`
-	SingleScout    bool       `json:"singleScout,omitempty"`
 	Off            bool       `json:"off,omitempty"`
 }
 
@@ -74,14 +75,35 @@ var depthParamSpec = wf.ParamSpec{
 var depthShorthandParamSpec = wf.ParamSpec{
 	Name:   DepthParam,
 	Value:  "",
-	Source: "optional shorthand setting unset design-roast/code-roast phases: quick, standard, or deep",
+	Source: "optional shorthand setting unset orient/design-roast/code-roast/product-critique/spec-oracle phases: quick, standard, or deep",
 	Derive: func(wf.RunContext) (string, error) { return "", nil },
+}
+
+// OrientConfig is the resolved configuration for pre-design orientation and prior-art discovery.
+type OrientConfig struct {
+	Depth    RoastDepth `json:"depth"`
+	Enabled  bool       `json:"enabled"`
+	MaxWaves int        `json:"maxWaves"`
+	ItemCap  int        `json:"itemCap"`
+	SpikeCap int        `json:"spikeCap"`
+}
+
+var orientParamSpec = wf.ParamSpec{
+	Name:   OrientParam,
+	Value:  string(DefaultOrient),
+	Source: "pre-design orientation and prior-art discovery depth: off, quick (off), standard (default: OrientScope + up to 1 parallel discovery wave), or deep (OrientScope + up to 6 iterative discovery waves with early saturation exit); inherits --param depth when unset",
+	Derive: func(rc wf.RunContext) (string, error) {
+		if v := strings.TrimSpace(rc.Params[DepthParam]); v != "" {
+			return v, nil
+		}
+		return string(DefaultOrient), nil
+	},
 }
 
 var designRoastParamSpec = wf.ParamSpec{
 	Name:   DesignRoastParam,
 	Value:  string(DefaultDesignRoast),
-	Source: "design roast depth: off, quick (1 round, full lenses + dedupe only, skip judging and DesignStepBack), standard (default: 1 round, full lenses, 1-judge ground + DesignStepBack), or deep (max 2 rounds, 3-judge panel, DesignStepBack each round, round-2 delta spec diff); inherits --param depth when unset",
+	Source: "design roast depth: off, quick (1 round, full lenses + dedupe only, skip judging and DesignStepBack), standard (default: 1 round, full lenses, 1-judge ground-and-refute + DesignStepBack), or deep (max 2 rounds, 3-judge panel, DesignStepBack each round, round-2 delta spec diff); inherits --param depth when unset",
 	Derive: func(rc wf.RunContext) (string, error) {
 		if v := strings.TrimSpace(rc.Params[DepthParam]); v != "" {
 			return v, nil
@@ -159,11 +181,11 @@ func ParseDepth(s string) (DepthConfig, error) {
 	}
 	switch RoastDepth(v) {
 	case DepthQuick:
-		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SkipJudging: true, StepBack: false, SingleJudge: true, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SkipJudging: true, StepBack: false, SingleJudge: true}, nil
 	case DepthStandard:
-		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SkipJudging: false, StepBack: true, SingleJudge: true, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SkipJudging: false, StepBack: true, SingleJudge: true}, nil
 	case DepthDeep:
-		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 2, SkipJudging: false, StepBack: true, SingleJudge: false, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 2, SkipJudging: false, StepBack: true, SingleJudge: false}, nil
 	default:
 		return DepthConfig{}, fmt.Errorf("depth %q: want quick, standard, or deep", s)
 	}
@@ -178,11 +200,11 @@ func parsePhaseRoast(name, s string, def RoastDepth) (DepthConfig, error) {
 	case DepthOff:
 		return DepthConfig{Depth: DepthOff, MaxRoastRounds: 0, SkipJudging: true, SingleJudge: true, Off: true}, nil
 	case DepthQuick:
-		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SkipJudging: true, StepBack: false, SingleJudge: true, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SkipJudging: true, StepBack: false, SingleJudge: true}, nil
 	case DepthStandard:
-		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SkipJudging: false, StepBack: true, SingleJudge: true, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SkipJudging: false, StepBack: true, SingleJudge: true}, nil
 	case DepthDeep:
-		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 2, SkipJudging: false, StepBack: true, SingleJudge: false, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 2, SkipJudging: false, StepBack: true, SingleJudge: false}, nil
 	default:
 		return DepthConfig{}, fmt.Errorf("%s %q: want off, quick, standard, or deep", name, s)
 	}
@@ -385,6 +407,47 @@ func specOraclePreflight() wf.PreflightCheck {
 	return wf.PreflightCheck{Name: SpecOracleParam, Run: func(c wf.PreflightContext) *wf.Refusal {
 		if _, err := ParseSpecOracle(c.Params[SpecOracleParam]); err != nil {
 			return &wf.Refusal{Cause: err.Error(), Remedy: "pass spec-oracle=off|on|quick|standard|deep, for example spec-oracle=standard"}
+		}
+		return nil
+	}}
+}
+
+// ParseOrient reads an orient value; "" is DefaultOrient (standard -> Enabled: true, MaxWaves: 1).
+func ParseOrient(s string) (OrientConfig, error) {
+	v := strings.TrimSpace(s)
+	if v == "" {
+		v = string(DefaultOrient)
+	}
+	switch RoastDepth(v) {
+	case DepthOff:
+		return OrientConfig{Depth: DepthOff, Enabled: false, MaxWaves: 0, ItemCap: 0, SpikeCap: 0}, nil
+	case DepthQuick:
+		return OrientConfig{Depth: DepthQuick, Enabled: false, MaxWaves: 0, ItemCap: 0, SpikeCap: 0}, nil
+	case DepthStandard:
+		return OrientConfig{Depth: DepthStandard, Enabled: true, MaxWaves: 1, ItemCap: 5, SpikeCap: 2}, nil
+	case DepthDeep:
+		return OrientConfig{Depth: DepthDeep, Enabled: true, MaxWaves: 6, ItemCap: 6, SpikeCap: 4}, nil
+	default:
+		return OrientConfig{}, fmt.Errorf("%s %q: want off, quick, standard, or deep", OrientParam, s)
+	}
+}
+
+func resolveOrient(phaseVal, depthVal string) OrientConfig {
+	v := strings.TrimSpace(phaseVal)
+	if v == "" {
+		v = strings.TrimSpace(depthVal)
+	}
+	cfg, err := ParseOrient(v)
+	if err != nil {
+		cfg, _ = ParseOrient("")
+	}
+	return cfg
+}
+
+func orientPreflight() wf.PreflightCheck {
+	return wf.PreflightCheck{Name: OrientParam, Run: func(c wf.PreflightContext) *wf.Refusal {
+		if _, err := ParseOrient(c.Params[OrientParam]); err != nil {
+			return &wf.Refusal{Cause: err.Error(), Remedy: "pass orient=off|quick|standard|deep, for example orient=standard"}
 		}
 		return nil
 	}}

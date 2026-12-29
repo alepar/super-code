@@ -29,7 +29,7 @@ var (
 	}
 	// DesignLenses lists all design-mode scout lenses.
 	DesignLenses = []string{
-		"premortem", "completeness", "yagni", "failure-mode", "feasibility",
+		"premortem", "completeness", "yagni", "failure-mode", "technical-fitness", "feasibility",
 		"security", "maintainer", "regression",
 	}
 	// JudgeSeats lists the three judge seats of judge-seat-prompts.tmpl.md.
@@ -207,6 +207,15 @@ var designLensSpecs = []RoastLaneSpec{
 		Checklist: "1. Partial failures, crash recovery, retries, and clean degradation.",
 	},
 	{
+		Name:  "technical-fitness",
+		Core:  true,
+		Focus: "Are the chosen technologies, libraries, protocols, storage engines, and build-vs-reuse decisions the best match for the problem and environment — or does an existing internal service/library, stdlib primitive, or better-suited technology solve this more cleanly?",
+		Checklist: "1. Reinventing an existing internal service, shared library, or platform capability (check orientation dossier and available read-only discovery tools/MCPs when present).\n" +
+			"2. Technology/workload mismatch (wrong storage engine, concurrency model, serialization format, or framework for stated scale, latency, or operational NFRs).\n" +
+			"3. Dependency weight vs stdlib/existing repo stack (adding a heavyweight dependency or second stack where an existing repo dependency or stdlib fits cleanly).\n" +
+			"4. Unverified technology capability, operational maturity, or licensing risk.",
+	},
+	{
 		Name:  "feasibility",
 		Core:  true,
 		Focus: "Surface every load-bearing assumption and verify environment vs behavioral requirements.",
@@ -215,13 +224,13 @@ var designLensSpecs = []RoastLaneSpec{
 	},
 	{
 		Name:      "security",
-		Core:      false,
+		Core:      true,
 		Focus:     "Security risks, trust boundaries, authN/authZ, injection, and secret handling in the design.",
 		Checklist: "1. Trust boundaries, untrusted input embedding, path traversal, and privilege escalation.",
 	},
 	{
 		Name:      "maintainer",
-		Core:      false,
+		Core:      true,
 		Focus:     "Long-term maintainability, module boundaries, and testability of the design.",
 		Checklist: "1. Tight coupling, hidden global state, and structural testability.",
 	},
@@ -270,16 +279,17 @@ func activeRoastLanes(mode RoastMode, round int) []RoastLaneSpec {
 	return out
 }
 
-// prScoutBundle groups cohesive PR core lanes into one multi-lens scout to cut
-// redundant prefix-rent across parallel PR scouts while preserving full coverage
-// of every defect category. Testing remains standalone so production-code scouts
-// do not need to load *_test.* files.
-type prScoutBundle struct {
+// roastScoutBundle groups cohesive core lanes/lenses into one multi-lens scout
+// to cut redundant prefix-rent across parallel scouts while preserving full
+// coverage of every defect category.
+type roastScoutBundle struct {
 	Name  string
 	Lanes []string
 }
 
-var prScoutBundles = []prScoutBundle{
+type prScoutBundle = roastScoutBundle
+
+var prScoutBundles = []roastScoutBundle{
 	{Name: "correctness-premortem", Lanes: []string{"correctness", "premortem"}},
 	{Name: "concurrency-perf", Lanes: []string{"concurrency-async", "hot-path-perf"}},
 	{Name: "security-formats", Lanes: []string{"security", "text-formats"}},
@@ -287,21 +297,43 @@ var prScoutBundles = []prScoutBundle{
 	{Name: "testing", Lanes: []string{"testing", "test-causality-lifecycle", "test-suite-cost"}},
 }
 
-// bundlePRScoutLanes consolidates active PR lanes into multi-lens scouts per
-// prScoutBundles (9 core PR lanes -> 5 scouts). When only one lane of a bundle
-// is active (e.g. narrowed late rounds), it keeps that individual lane spec;
-// unbundled lanes (such as regression) pass through untouched.
-func bundlePRScoutLanes(specs []RoastLaneSpec) []RoastLaneSpec {
+var designScoutBundles = []roastScoutBundle{
+	{Name: "failure-resilience", Lanes: []string{"premortem", "failure-mode"}},
+	{Name: "completeness-security", Lanes: []string{"completeness", "security"}},
+	{Name: "simplicity-maintainability", Lanes: []string{"yagni", "maintainer"}},
+	{Name: "technical-fitness-feasibility", Lanes: []string{"technical-fitness", "feasibility"}},
+}
+
+func isScoutBundleMember(bundleName, category string) bool {
+	cat := strings.TrimSpace(category)
+	if cat == "" {
+		return false
+	}
+	for _, bundles := range [][]roastScoutBundle{prScoutBundles, designScoutBundles} {
+		for _, b := range bundles {
+			if b.Name == bundleName {
+				for _, m := range b.Lanes {
+					if m == cat {
+						return true
+					}
+				}
+				return false
+			}
+		}
+	}
+	return false
+}
+
+func bundleRoastScoutLanes(specs []RoastLaneSpec, bundles []roastScoutBundle) []RoastLaneSpec {
 	byName := make(map[string]RoastLaneSpec, len(specs))
 	for _, s := range specs {
 		byName[s.Name] = s
 	}
-	bundled := make(map[string]bool, len(specs))
 	var out []RoastLaneSpec
 
-	// Preserve leading non-bundled lanes (e.g. regression in round 2+) in order.
+	// Preserve non-bundled lanes (e.g. regression in round 2+) in leading order.
 	bundleMember := make(map[string]bool)
-	for _, b := range prScoutBundles {
+	for _, b := range bundles {
 		for _, lane := range b.Lanes {
 			bundleMember[lane] = true
 		}
@@ -309,16 +341,14 @@ func bundlePRScoutLanes(specs []RoastLaneSpec) []RoastLaneSpec {
 	for _, s := range specs {
 		if !bundleMember[s.Name] {
 			out = append(out, s)
-			bundled[s.Name] = true
 		}
 	}
 
-	for _, b := range prScoutBundles {
+	for _, b := range bundles {
 		var active []RoastLaneSpec
 		for _, lane := range b.Lanes {
 			if s, ok := byName[lane]; ok {
 				active = append(active, s)
-				bundled[lane] = true
 			}
 		}
 		if len(active) == 0 {
@@ -347,12 +377,80 @@ func bundlePRScoutLanes(specs []RoastLaneSpec) []RoastLaneSpec {
 	return out
 }
 
-// narrowLateRoundLanes narrows PR round >= 2 scouts to lanes that produced
-// findings in the prior round plus regression, correctness, and concurrency-async,
-// always guaranteeing at least 2 lanes while avoiding empty scouts in deep mode.
+// bundlePRScoutLanes consolidates active PR lanes into multi-lens scouts per
+// prScoutBundles (9 core PR lanes -> 5 scouts). When only one lane of a bundle
+// is active (e.g. narrowed late rounds), it keeps that individual lane spec;
+// unbundled lanes (such as regression) pass through untouched.
+func bundlePRScoutLanes(specs []RoastLaneSpec) []RoastLaneSpec {
+	return bundleRoastScoutLanes(specs, prScoutBundles)
+}
+
+// bundleDesignScoutLanes consolidates active design lenses into multi-lens
+// scouts per designScoutBundles (8 core design lenses -> 4 scouts), keeping
+// unbundled lanes (such as regression in round 2+) untouched in leading order.
+func bundleDesignScoutLanes(specs []RoastLaneSpec) []RoastLaneSpec {
+	return bundleRoastScoutLanes(specs, designScoutBundles)
+}
+
+func expandBundleMembers(bundles []roastScoutBundle, name string) ([]string, bool) {
+	for _, b := range bundles {
+		if b.Name == name {
+			return b.Lanes, true
+		}
+		for _, member := range b.Lanes {
+			if member == name {
+				return b.Lanes, true
+			}
+		}
+	}
+	return nil, false
+}
+
+// narrowLateRoundLanes narrows round >= 2 scouts in both PR and design mode to
+// lanes/lenses that produced findings in the prior round (expanding any member
+// lens of a multi-lens bundle to keep the whole bundle intact) plus mandatory
+// safety floors, guaranteeing at least 2 scouts while avoiding empty scouts.
 func narrowLateRoundLanes(mode RoastMode, round int, priorFindingLanes []string) []RoastLaneSpec {
 	all := activeRoastLanes(mode, round)
-	if mode != ModePR || round < 2 {
+	if round < 2 {
+		return all
+	}
+	if mode == ModeDesign {
+		keep := map[string]bool{"regression": true}
+		for _, lane := range priorFindingLanes {
+			name := strings.TrimSpace(lane)
+			if members, ok := expandBundleMembers(designScoutBundles, name); ok {
+				for _, m := range members {
+					keep[m] = true
+				}
+				continue
+			}
+			if name != "" {
+				keep[name] = true
+			}
+		}
+		filter := func() ([]RoastLaneSpec, int) {
+			var res []RoastLaneSpec
+			nonReg := 0
+			for _, s := range all {
+				if keep[s.Name] {
+					res = append(res, s)
+					if s.Name != "regression" {
+						nonReg++
+					}
+				}
+			}
+			return res, nonReg
+		}
+		out, nonReg := filter()
+		if nonReg < 2 || len(bundleDesignScoutLanes(out)) < 2 {
+			keep["completeness"] = true
+			keep["security"] = true
+			out, _ = filter()
+		}
+		return out
+	}
+	if mode != ModePR {
 		return all
 	}
 	keep := map[string]bool{
@@ -360,22 +458,18 @@ func narrowLateRoundLanes(mode RoastMode, round int, priorFindingLanes []string)
 		"correctness":       true,
 		"concurrency-async": true,
 	}
-	bundleByName := make(map[string][]string, len(prScoutBundles))
-	for _, b := range prScoutBundles {
-		bundleByName[b.Name] = b.Lanes
-	}
 	for _, lane := range priorFindingLanes {
 		name := strings.TrimSpace(lane)
 		if name == "concurrency" {
 			name = "concurrency-async"
 		}
-		if members, ok := bundleByName[name]; ok {
+		if members, ok := expandBundleMembers(prScoutBundles, name); ok {
 			for _, m := range members {
 				keep[m] = true
 			}
 			continue
 		}
-		if name != "" && name != "all-lanes" {
+		if name != "" {
 			keep[name] = true
 		}
 	}
@@ -389,26 +483,6 @@ func narrowLateRoundLanes(mode RoastMode, round int, priorFindingLanes []string)
 		return all
 	}
 	return out
-}
-
-// combinedRoastLane merges multiple lane/lens specs into a single scout item
-// for quick mode (SingleScout: true).
-func combinedRoastLane(specs []RoastLaneSpec) RoastLaneSpec {
-	names := make([]string, 0, len(specs))
-	var b strings.Builder
-	for i, s := range specs {
-		names = append(names, s.Name)
-		if i > 0 {
-			b.WriteString("\n\n")
-		}
-		fmt.Fprintf(&b, "### %s\n%s\n%s", s.Name, s.Focus, s.Checklist)
-	}
-	return RoastLaneSpec{
-		Name:      "all-lanes",
-		Core:      true,
-		Focus:     "Combined single-scout review covering all active lanes: " + strings.Join(names, ", ") + ". Set each finding's category to the most relevant lane name.",
-		Checklist: b.String(),
-	}
 }
 
 func isTestFilePath(p string) bool {
@@ -565,16 +639,12 @@ func selectPRLanes(round int, priorFindingLanes, changedFiles []string) []RoastL
 		"correctness":       true,
 		"concurrency-async": true,
 	}
-	bundleByName := make(map[string][]string, len(prScoutBundles))
-	for _, b := range prScoutBundles {
-		bundleByName[b.Name] = b.Lanes
-	}
 	for _, lane := range priorFindingLanes {
 		name := strings.TrimSpace(lane)
 		if name == "concurrency" {
 			name = "concurrency-async"
 		}
-		if members, ok := bundleByName[name]; ok {
+		if members, ok := expandBundleMembers(prScoutBundles, name); ok {
 			for _, m := range members {
 				keep[m] = true
 			}

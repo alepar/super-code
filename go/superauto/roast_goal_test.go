@@ -82,6 +82,10 @@ func TestDesignRoastRendersOriginalGoalInScoutAndJudgePrompts(t *testing.T) {
 						t.Fatalf("unexpected non-agent instruction %v in state %s", in.Kind, in.State)
 					}
 					switch {
+					case in.State == "OrientScope":
+						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil || len(sub.Refusal) > 0 {
+							t.Fatalf("submit OrientScope: err=%v refusal=%v", err, sub.Refusal)
+						}
 					case in.State == "Design":
 						sawDesign = true
 						if !strings.Contains(in.Prompt, "persistent state store, sidecar, or orchestration loop") {
@@ -128,7 +132,8 @@ func TestDesignRoastRendersOriginalGoalInScoutAndJudgePrompts(t *testing.T) {
 							t.Errorf("design scout prompt %s missing rendered GOAL:\n%s", in.State, in.Prompt)
 						}
 						findings := []RoastScoutFinding{}
-						if strings.TrimSpace(in.Inputs["LANE_NAME"]) == "yagni" {
+						lane := strings.TrimSpace(in.Inputs["LANE_NAME"])
+						if lane == "yagni" || lane == "simplicity-maintainability" {
 							sawYagniScout = true
 							if !strings.Contains(in.Prompt, "New persistent state stores, sidecars, or orchestration loops invented by the spec") {
 								t.Errorf("yagni scout prompt missing updated checklist")

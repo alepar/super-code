@@ -56,6 +56,9 @@ fixes cannot resolve. Your role is read-only.
 
 - Read-only: do not edit repository files, commit, push, or run `bd` commands. Use
   {{SCRATCH}} only for temporary notes if needed.
+- Side effects outside the run (hard rule): when MCP tools are available, use
+  read/search/get/list/inspect tools only; never send messages, post comments, create/update
+  external issues or docs, or mutate external state.
 - Finish with the printed engine submission command under Submission.
 
 {{> scratch}}

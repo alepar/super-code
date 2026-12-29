@@ -61,6 +61,10 @@ func TestSpwUjpu_DesignAndDesignRefineRefuseDirtyWorktree(t *testing.T) {
 				}
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+						t.Fatalf("submit OrientScope: %v", err)
+					}
 				case in.State == "Design":
 					specAbs := filepath.Join(intWT, specRel)
 					if err := os.MkdirAll(filepath.Dir(specAbs), 0o755); err != nil {
@@ -215,6 +219,8 @@ func TestSpwUjpu_VerifyRecoverRefusesDirtyWorktree(t *testing.T) {
 				_ = x.Answer(runID, in.State, "coordinator")
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 				case in.State == "Design":
 					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
@@ -361,6 +367,8 @@ func TestSpwUjpu_VerifySuiteFailsFastWhenAlreadyDirty(t *testing.T) {
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")

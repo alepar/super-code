@@ -10,6 +10,7 @@ import (
 
 const (
 	roastPrebundleCapBytes    = 120 * 1024
+	designPrebundleCapBytes   = 144 * 1024
 	roastProdBundleCapBytes   = 80 * 1024
 	roastTestReserveCapBytes  = 40 * 1024
 	roastJudgeBundleCapBytes  = 45 * 1024
@@ -81,6 +82,12 @@ type specExplorePrepOut struct {
 	Bundle     string   `json:"bundle,omitempty"`
 	FilesRead  []string `json:"filesRead,omitempty"`
 	Truncated  bool     `json:"truncated,omitempty"`
+}
+
+type designStepBackPrepOut struct {
+	Bundle       string `json:"bundle,omitempty"`
+	OmittedFiles string `json:"omittedFiles,omitempty"`
+	Truncated    bool   `json:"truncated,omitempty"`
 }
 
 // IMPORTANT: Inline scripts passed in shell.Run argv must NOT contain brace
@@ -209,7 +216,7 @@ if mode == "design":
     omitted = []
     truncated = False
     total = 0
-    total_cap = 120 * 1024
+    total_cap = 144 * 1024
 
     def add_design_doc(path_str, item_cap):
         global total, truncated
@@ -305,7 +312,7 @@ if mode == "design":
                     if h_cut:
                         truncated = True
             if dossier_p and dossier_p != spec_p:
-                add_design_doc(dossier_p, 24 * 1024)
+                add_design_doc(dossier_p, 32 * 1024)
             emit(dict(
                 bundle="\n".join(sections).strip(),
                 filesIncluded=included,
@@ -315,7 +322,7 @@ if mode == "design":
             ))
     add_design_doc(spec_p, 64 * 1024)
     if dossier_p and dossier_p != spec_p:
-        add_design_doc(dossier_p, 32 * 1024)
+        add_design_doc(dossier_p, 48 * 1024)
     idea_p = os.path.join(workdir, "docs/idea.md") if workdir else "docs/idea.md"
     if strip_workdir_prefix(spec_p) != "docs/idea.md":
         add_design_doc(idea_p, 16 * 1024)
@@ -827,6 +834,14 @@ emit(dict(
 func observeRoastPrebundle() wf.Observation[shell.Result] {
 	return shell.Observe(
 		shell.Run("python3", "-c", roastPrebundlePy, "roast-prebundle", wf.PathTemplate("{records}")).
+			WithStdin("{bundleReqJson}").
+			In("."),
+	)
+}
+
+func observeDesignStepBackPrebundle() wf.Observation[shell.Result] {
+	return shell.Observe(
+		shell.Run("python3", "-c", roastPrebundlePy, "design-step-back-prebundle").
 			WithStdin("{bundleReqJson}").
 			In("."),
 	)

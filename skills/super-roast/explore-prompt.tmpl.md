@@ -132,6 +132,9 @@ The engine has already assembled `git diff --stat`, `SPEC_PATH` (when present), 
 ## Boundaries
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands.
+- Side effects outside the run (hard rule): when read-only discovery MCP tools are available,
+  use read/search/get/list/inspect tools only; never send messages, post comments,
+  create/update issues or docs, or mutate external state.
 - Never run unfiltered `rg --files --hidden` (it dumps `.worktrees/`, `.super-code/`, and
   `.git/` paths into context); use `git diff --stat` or `git ls-files`.
 - Finish with the printed engine submission command under Submission.
@@ -247,6 +250,9 @@ This follow-up round reviews the landed fix delta (`BASE_SHA..HEAD_SHA`) since `
 ## Boundaries
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands.
+- Side effects outside the run (hard rule): when read-only discovery MCP tools are available,
+  use read/search/get/list/inspect tools only; never send messages, post comments,
+  create/update issues or docs, or mutate external state.
 - Never run unfiltered `rg --files --hidden`; use `git diff --stat`.
 - Finish with the printed engine submission command under Submission.
 
@@ -336,6 +342,9 @@ or propose fixes.
 ## Boundaries
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands.
+- Side effects outside the run (hard rule): when read-only discovery MCP tools are available,
+  use read/search/get/list/inspect tools only; never send messages, post comments,
+  create/update issues or docs, or mutate external state.
 - Keep your response minimal and finish immediately with the printed submission command.
 
 {{> scratch}}
@@ -475,6 +484,9 @@ contradictions or regressions.
 ## Boundaries
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands.
+- Side effects outside the run (hard rule): when read-only discovery MCP tools are available,
+  use read/search/get/list/inspect tools only; never send messages, post comments,
+  create/update issues or docs, or mutate external state.
 - Never run unfiltered `rg --files --hidden` (it dumps `.worktrees/`, `.super-code/`, and
   `.git/` paths into context); scope any listing to repo docs/source paths or `git ls-files`.
 - Finish with the printed engine submission command under Submission.

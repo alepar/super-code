@@ -703,6 +703,10 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 						}
 					case wf.InstructionAgent:
 						switch {
+						case in.State == "OrientScope":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+								t.Fatalf("submit OrientScope: %v", err)
+							}
 						case in.State == "Design":
 							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
@@ -867,6 +871,8 @@ func TestParallelPostTaskEvalUnifiedFixTasksAndSupersedesReplay(t *testing.T) {
 				_ = x.Answer(runID, in.State, "coordinator")
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 				case in.State == "Design":
 					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitInWorktree(t, intWT, specRel, "# Spec\n--hello -> HI\n--export -> EXPORT_OK\n", "add spec")
@@ -1258,6 +1264,8 @@ func TestProductCritiqueProfilesWiringAndRound1UnverifiedCarryover(t *testing.T)
 				continue
 			}
 			switch {
+			case in.State == "OrientScope":
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 			case in.State == "Design":
 				specRel := "docs/super-code/specs/" + slug + "/design.md"
 				_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)

@@ -495,20 +495,21 @@ func designStepBackCheck() wf.Check[designStepBackAdvice] {
 
 func newDesignStepBackAgent[S any](d *wf.Def) *wf.Agent[S, designStepBackAdvice] {
 	return wf.NewAgent[S, designStepBackAdvice](d).
-		Dispatch(wf.ModelTier(wf.TierStrong), wf.MCPNone()).
+		Dispatch(wf.ModelTier(wf.TierStrong)).
 		Labels("roast", "roast-design")
 }
 
 type designRoastGateOut struct {
-	Actionable bool       `json:"actionable"`
-	StepBack   bool       `json:"stepBack,omitempty"`
-	Round      int        `json:"round"`
-	SpecPath   string     `json:"specPath"`
-	PriorPlan  DesignPlan `json:"priorPlan"`
-	Report     string     `json:"report"`
+	Actionable    bool       `json:"actionable"`
+	StepBack      bool       `json:"stepBack,omitempty"`
+	Round         int        `json:"round"`
+	SpecPath      string     `json:"specPath"`
+	BundleReqJSON string     `json:"bundleReqJson"`
+	PriorPlan     DesignPlan `json:"priorPlan"`
+	Report        string     `json:"report"`
 }
 
-func buildDesignRoastGate(r RoastResult, hasRefuted bool, refutedSummary string, plan DesignPlan, round int, enableStepBack bool, stepBackCount int) designRoastGateOut {
+func buildDesignRoastGate(r RoastResult, hasRefuted bool, refutedSummary string, plan DesignPlan, round int, enableStepBack bool, stepBackCount int, worktreePath, researchDossierPath string) designRoastGateOut {
 	report := r.ReportMarkdown
 	if refutedSummary != "" {
 		if strings.TrimSpace(report) != "" {
@@ -518,13 +519,42 @@ func buildDesignRoastGate(r RoastResult, hasRefuted bool, refutedSummary string,
 		}
 	}
 	actionable := r.Blocking > 0 || r.ShouldFix > 0 || hasRefuted
+	stepBack := actionable && enableStepBack && stepBackCount < round
+	specRel := strings.TrimPrefix(plan.SpecPathString(), "./")
+	workdir := strings.TrimSpace(worktreePath)
+	if workdir == "." {
+		workdir = ""
+	}
+	specFull := specRel
+	if workdir != "" && specFull != "" && !strings.HasPrefix(specFull, workdir+"/") && !strings.HasPrefix(specFull, "/") {
+		specFull = path.Join(workdir, specFull)
+	}
+	dossierPath := strings.TrimSpace(researchDossierPath)
+	if dossierPath == "" && specRel != "" {
+		dossierRel := path.Join(path.Dir(specRel), researchDossierFile)
+		if workdir != "" {
+			dossierPath = path.Join(workdir, dossierRel)
+		} else {
+			dossierPath = dossierRel
+		}
+	}
+	var bundleReqJSON string
+	if stepBack && specFull != "" {
+		bundleReqJSON = buildRoastPrebundleReqJSON(roastPrebundleReq{
+			Mode:                ModeDesign,
+			Workdir:             workdir,
+			SpecPath:            specFull,
+			ResearchDossierPath: dossierPath,
+		})
+	}
 	return designRoastGateOut{
-		Actionable: actionable,
-		StepBack:   actionable && enableStepBack && stepBackCount < round,
-		Round:      round,
-		SpecPath:   plan.SpecPathString(),
-		PriorPlan:  plan,
-		Report:     report,
+		Actionable:    actionable,
+		StepBack:      stepBack,
+		Round:         round,
+		SpecPath:      plan.SpecPathString(),
+		BundleReqJSON: bundleReqJSON,
+		PriorPlan:     plan,
+		Report:        report,
 	}
 }
 

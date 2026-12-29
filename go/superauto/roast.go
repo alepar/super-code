@@ -199,6 +199,7 @@ type RoastSeat struct {
 	Round      int               `json:"round"`
 	Mode       RoastMode         `json:"mode"`
 	InputsText string            `json:"inputsText"`
+	Profile    string            `json:"profile,omitempty"`
 	Goal       string            `json:"goal,omitempty"`
 	NFR        string            `json:"nfr,omitempty"`
 	Finding    RoastBlindFinding `json:"finding"`
@@ -249,10 +250,10 @@ type RoastPlan struct {
 	SkipJudging       bool             `json:"skipJudging,omitempty"`
 	Cap               int              `json:"cap"`
 	SingleJudge       bool             `json:"singleJudge,omitempty"`
-	SingleScout       bool             `json:"singleScout,omitempty"`
 	RegressionOnly    bool             `json:"regressionOnly,omitempty"`
 	ScoutsBoth        bool             `json:"scoutsBoth,omitempty"`
 	MinSeverity       string           `json:"minSeverity,omitempty"`
+	Profile           string           `json:"profile,omitempty"`
 	Goal              string           `json:"goal,omitempty"`
 	NFR               string           `json:"nfr,omitempty"`
 	PriorReport       string           `json:"priorReport,omitempty"`
@@ -285,6 +286,7 @@ type PanelGraphMeta struct {
 	SingleJudge      bool                            `json:"singleJudge,omitempty"`
 	SeatTemplate     string                          `json:"seatTemplate,omitempty"`
 	InputsText       string                          `json:"inputsText"`
+	Profile          string                          `json:"profile,omitempty"`
 	Goal             string                          `json:"goal,omitempty"`
 	NFR              string                          `json:"nfr,omitempty"`
 	Items            map[string]RoastFinding         `json:"items"`
@@ -366,7 +368,14 @@ func checkRoastReport(r RoastReportResult) error {
 	return nil
 }
 
-func scoutChild(name string, forkUpstream wf.State) wf.Child[RoastScoutItem, RoastScoutResult] {
+func roastMCPDispatch(mcpEnabled bool, opts ...wf.DispatchOption) []wf.DispatchOption {
+	if !mcpEnabled {
+		opts = append(opts, wf.MCPNone())
+	}
+	return opts
+}
+
+func scoutChild(name string, forkUpstream wf.State, mcpEnabled bool) wf.Child[RoastScoutItem, RoastScoutResult] {
 	type (
 		RoastScoutFamily   struct{}
 		RoastScoutRun      struct{}
@@ -382,12 +391,12 @@ func scoutChild(name string, forkUpstream wf.State) wf.Child[RoastScoutItem, Roa
 	pick := wf.NewCompute[RoastScoutFamily](d, func(c wf.Ctx) (RoastScoutItem, error) {
 		return wf.InputOf[RoastScoutItem](c), nil
 	})
-	runOpts := []wf.DispatchOption{wf.ModelTier(wf.TierStrong), wf.MCPNone()}
+	runOpts := roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStrong))
 	if forkUpstream != nil {
 		runOpts = append(runOpts, wf.ForkFrom(forkUpstream))
 	}
 	run := wf.NewAgent[RoastScoutRun, RoastScoutAnswer](d).Dispatch(runOpts...).Labels("scout")
-	other := wf.NewAgent[RoastScoutRunOther, RoastScoutAnswer](d).Dispatch(wf.OnFamily(wf.FamilyOther), wf.ModelTier(wf.TierStrong), wf.MCPNone()).Labels("scout")
+	other := wf.NewAgent[RoastScoutRunOther, RoastScoutAnswer](d).Dispatch(roastMCPDispatch(mcpEnabled, wf.OnFamily(wf.FamilyOther), wf.ModelTier(wf.TierStrong))...).Labels("scout")
 	done := wf.NewTerminal[RoastScoutDone](d, wf.Success)
 	dead := wf.NewTerminal[RoastScoutDead](d, wf.Stopped)
 
@@ -475,7 +484,7 @@ func scoutChild(name string, forkUpstream wf.State) wf.Child[RoastScoutItem, Roa
 // CRITICAL: ALL valid votes (CONFIRM, REJECT, UNVERIFIED) end at wf.Success
 // terminals so SpawnGraph marks them GraphNodeCompleted! Only exhausted/blocked
 // RoastSeatDead uses wf.Stopped.
-func seatChild(name string, forkUpstream wf.State) *wf.Def {
+func seatChild(name string, forkUpstream wf.State, mcpEnabled bool) *wf.Def {
 	type (
 		RoastSeatPrep       struct{}
 		RoastSeatPayload    struct{}
@@ -504,7 +513,7 @@ func seatChild(name string, forkUpstream wf.State) *wf.Def {
 			PriorVotes: in.PriorVotes,
 		}, nil
 	})
-	judgeOpts := []wf.DispatchOption{wf.ModelTier(wf.TierStandard), wf.MCPNone()}
+	judgeOpts := roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStandard))
 	if forkUpstream != nil {
 		judgeOpts = append(judgeOpts, wf.ForkFrom(forkUpstream))
 	}
@@ -526,9 +535,10 @@ func seatChild(name string, forkUpstream wf.State) *wf.Def {
 			stateOf(d, "RoastSeatJudge")+"-{mode}-{round}-{finding.id}-{name}",
 			func(s RoastSeat) string { return string(s.Mode) + "-" + s.Name },
 			SkillPrompt("super-roast/judge-seat-prompts.tmpl.md"),
-			[]string{"pr-ground", "pr-reproduce", "pr-reproduce-or-ground", "pr-refute", "design-ground", "design-reproduce", "design-refute"},
+			[]string{"pr-ground", "pr-reproduce", "pr-reproduce-or-ground", "pr-refute", "design-ground", "design-ground-and-refute", "design-reproduce", "design-refute"},
 			wf.As("FINDING_JSON", wf.Out(payload)),
 			wf.Untrusted("INPUTS", wf.OutField(prep, "inputsText")),
+			wf.OptionalInput(wf.Untrusted("PROFILE", wf.OutField(prep, "profile"))),
 			wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(prep, "goal"))),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(prep, "nfr"))),
 			wf.OptionalInput(wf.Label("RESEARCH_MODE", wf.OutField(prep, "researchMode"))),
@@ -627,7 +637,7 @@ func isPanelNodeSettled(st wf.GraphNodeStatus) bool {
 }
 
 func panelFindingIDFromNode(nodeID string) (fid string, ok bool) {
-	for _, suf := range []string{"-reproduce-or-ground", "-ground", "-reproduce", "-refute", "-identity"} {
+	for _, suf := range []string{"-reproduce-or-ground", "-ground-and-refute", "-ground", "-reproduce", "-refute", "-identity"} {
 		if base, cut := strings.CutSuffix(nodeID, suf); cut && base != "" {
 			return base, true
 		}
@@ -648,7 +658,7 @@ func completedSeatVote(v wf.GraphNodeView) (RoastSeatVote, bool) {
 
 func singleJudgeSeat(mode RoastMode) string {
 	if mode == ModeDesign {
-		return "ground"
+		return "ground-and-refute"
 	}
 	return "reproduce-or-ground"
 }
@@ -754,6 +764,7 @@ func onPanelNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.Graph
 					Round:      meta.Round,
 					Mode:       meta.Mode,
 					InputsText: meta.InputsText,
+					Profile:    meta.Profile,
 					Goal:       meta.Goal,
 					NFR:        meta.NFR,
 					Finding:    finding.blind(),
@@ -864,9 +875,18 @@ type (
 	}
 )
 
-// Roast builds the collapsed super-roast sub-definition:
-// RoastPreFlight -> RoastExplore (read-only context loader for ForkFrom) -> Scouts (Map) -> DedupePrep -> Dedupe (Agent) -> [RoastJudgeExplore (PR mode)] -> PerFindingPanels (SpawnGraph) -> RoastReportBuild (Compute) -> Done.
+// Roast builds the collapsed super-roast sub-definition with MCP enabled on
+// exploratory and verification states (MCPModeInherit).
 func Roast() wf.Child[RoastInput, RoastResult] {
+	return RoastWithMCP(true)
+}
+
+// RoastWithMCP builds the collapsed super-roast sub-definition:
+// RoastPreFlight -> RoastExplore (read-only context loader for ForkFrom) -> Scouts (Map) -> DedupePrep -> Dedupe (Agent) -> [RoastJudgeExplore (PR mode)] -> PerFindingPanels (SpawnGraph) -> RoastReportBuild (Compute) -> Done.
+// When mcpEnabled is true, exploratory and judging states inherit MCP while
+// mechanical RoastDedupe and RoastIdentityJudge keep wf.MCPNone(). When
+// mcpEnabled is false, all roast agent states set wf.MCPNone().
+func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
 	type (
 		RoastPreFlight      struct{}
 		RoastExplorePrep    struct{}
@@ -884,7 +904,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		RoastFinalize       struct{}
 	)
 
-	d := wf.New("super-roast").Labels("roast")
+	suffix := ""
+	if !mcpEnabled {
+		suffix = "-nomcp"
+	}
+	d := wf.New("super-roast" + suffix).Labels("roast")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	headObs := git.RevParse("{worktree}", "HEAD")
@@ -992,14 +1016,14 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		specs := narrowLateRoundLanes(in.Mode, round, in.PriorFindingLanes)
 		if in.RegressionOnly {
 			specs = slices.DeleteFunc(specs, func(s RoastLaneSpec) bool { return s.Name != "regression" })
-		} else if in.SingleScout && len(specs) > 1 {
-			specs = []RoastLaneSpec{combinedRoastLane(specs)}
 		} else if in.Mode == ModePR {
 			specs = bundlePRScoutLanes(specs)
+		} else if in.Mode == ModeDesign {
+			specs = bundleDesignScoutLanes(specs)
 		}
 		var researchMode, researchPath, researchIndex string
 		spikeCap := 0
-		if in.Mode == ModeDesign && in.ResearchMode != "" {
+		if in.Mode == ModeDesign && in.ResearchMode != "" && !in.SkipJudging {
 			researchMode = in.ResearchMode
 			researchPath = in.ResearchDossierPath
 			researchIndex = renderDossierIndex(in.ResearchDossier)
@@ -1046,6 +1070,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if in.Worktree != "" && in.Worktree != "." {
 			workdir = in.Worktree
 		}
+		prebundleDossierPath := researchPath
+		if in.Mode == ModeDesign && prebundleDossierPath == "" {
+			prebundleDossierPath = strings.TrimSpace(in.ResearchDossierPath)
+		}
 		bundleReqJSON := buildRoastPrebundleReqJSON(roastPrebundleReq{
 			Mode:                in.Mode,
 			Workdir:             workdir,
@@ -1054,7 +1082,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			DeltaMode:           deltaMode,
 			SpecPath:            specPath,
 			PrevSpecRecord:      strings.TrimSpace(in.PrevSpecRecord),
-			ResearchDossierPath: researchPath,
+			ResearchDossierPath: prebundleDossierPath,
 			PriorFindingPaths:   priorFindingPaths,
 			ReviewExcludes:      ReviewExcludes,
 		})
@@ -1066,10 +1094,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			SkipJudging:       in.SkipJudging,
 			Cap:               capN,
 			SingleJudge:       in.SingleJudge,
-			SingleScout:       in.SingleScout,
 			RegressionOnly:    in.RegressionOnly,
 			ScoutsBoth:        in.Options.Scouts == ScoutsBoth,
 			MinSeverity:       minSev,
+			Profile:           strings.TrimSpace(in.Profile),
 			Goal:              goal,
 			NFR:               nfr,
 			PriorReport:       explorePriorReport,
@@ -1119,12 +1147,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			}
 		}
 		if plan.Mode == ModePR && !plan.RegressionOnly && len(raw.ChangedFiles) > 0 {
-			specs := selectPRLanes(plan.Round, plan.PriorFindingLanes, raw.ChangedFiles)
-			if plan.SingleScout && len(specs) > 1 {
-				specs = []RoastLaneSpec{combinedRoastLane(specs)}
-			} else {
-				specs = bundlePRScoutLanes(specs)
-			}
+			specs := bundlePRScoutLanes(selectPRLanes(plan.Round, plan.PriorFindingLanes, raw.ChangedFiles))
 			var rebuilt []RoastScoutItem
 			addItems := func(other bool) {
 				for _, sp := range specs {
@@ -1211,13 +1234,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}, nil
 	}).Observes(prebundleObs, detAuditObs)
 
-	explore := wf.NewAgent[RoastExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.MCPNone()).Labels("explore")
+	explore := wf.NewAgent[RoastExplore, RoastExploreOut](d).Dispatch(roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStrong))...).Labels("explore")
 
 	scouts := wf.NewMap[RoastScouts, RoastScoutItem, string, RoastScoutResult](
 		d,
 		wf.FromCompute(explorePrep, func(p roastExplorePrepOut) []RoastScoutItem { return p.Lanes }),
 		scoutItemKey,
-		scoutChild("super-roast-scout", explore),
+		scoutChild("super-roast-scout"+suffix, explore, mcpEnabled),
 	).TrackProgress("roast-scouts").Labels("scout")
 	scouts.OnSiblingFailure(wf.ContinueSiblings)
 
@@ -1265,7 +1288,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		rr, byID := buildQuickReport(items, prep.Candidates, plan.MinSeverity)
 		return quickReportOut{Report: rr, ItemsByID: byID}, nil
 	})
-	judgeExplore := wf.NewAgent[RoastJudgeExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("explore")
+	judgeExplore := wf.NewAgent[RoastJudgeExplore, RoastExploreOut](d).Dispatch(roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStandard))...).Labels("explore")
 
 	var panels *wf.SpawnGraph[RoastPanels]
 	panelCollect := wf.NewCompute[RoastPanelCollect](d, func(c wf.Ctx) (panelCollectOut, error) {
@@ -1362,7 +1385,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			} else if failedClusterFinding[f.ID] {
 				lostSeat = true
 			} else {
-				for _, suffix := range []string{"-reproduce-or-ground", "-ground", "-reproduce", "-refute"} {
+				for _, suffix := range []string{"-reproduce-or-ground", "-ground-and-refute", "-ground", "-reproduce", "-refute"} {
 					nodeID := f.ID + suffix
 					if n, ok := completedByID[nodeID]; ok {
 						if sv, err := wf.DecodeNodeResult[RoastSeatVote](n); err == nil {
@@ -1507,6 +1530,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 						Round:      plan.Round,
 						Mode:       plan.Mode,
 						InputsText: plan.InputsText,
+						Profile:    plan.Profile,
 						Goal:       plan.Goal,
 						NFR:        plan.NFR,
 						Finding:    f.blind(),
@@ -1545,6 +1569,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Round:            plan.Round,
 			SingleJudge:      plan.SingleJudge,
 			InputsText:       plan.InputsText,
+			Profile:          plan.Profile,
 			Goal:             plan.Goal,
 			NFR:              plan.NFR,
 			Items:            itemsMap,
@@ -1559,9 +1584,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		return wf.GraphSpec{Nodes: nodes, Meta: metaRaw}, nil
 	}).
-		Template("judge-seat", seatChild("super-roast-judge-seat", explore)).
-		Template("judge-seat-pr", seatChild("super-roast-judge-seat-pr", judgeExplore)).
-		Template("judge-cluster", judgeClusterChild()).
+		Template("judge-seat", seatChild("super-roast-judge-seat"+suffix, explore, mcpEnabled)).
+		Template("judge-seat-pr", seatChild("super-roast-judge-seat-pr"+suffix, judgeExplore, mcpEnabled)).
+		Template("judge-cluster", judgeClusterChild(mcpEnabled)).
 		Template("identity-judge", identityChild()).
 		Bounds(wf.GraphBounds{MaxNodes: 4 * MaxJudgeCap, MaxDepth: 4, MaxExpandRounds: 2}).
 		Parallel(8).
@@ -1571,8 +1596,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		Labels("judge")
 
 	reportBuild := wf.NewCompute[RoastReportBuild](d, func(c wf.Ctx) (RoastReportResult, error) {
+		plan := wf.ComputedOf(c, pre)
 		pc := wf.ComputedOf(c, panelCollect)
-		return buildFallbackReport(pc.Verdicts, pc.ItemsByID, pc.Unjudged, pc.Overflowed, pc.SeatAgreement, false), nil
+		return buildFallbackReportWithDemotion(pc.Verdicts, pc.ItemsByID, pc.Unjudged, pc.Overflowed, pc.SeatAgreement, false, allowPreExistingDemotionForPlan(plan)), nil
 	})
 
 	finalize := wf.NewCompute[RoastFinalize](d, func(c wf.Ctx) (roastFinalOut, error) {
@@ -1587,7 +1613,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		)
 		switch {
 		case len(wf.ComputedOf(c, rawPool).Pool) == 0:
-			rr = buildFallbackReport(nil, nil, nil, nil, "not available", false)
+			rr = buildFallbackReportWithDemotion(nil, nil, nil, nil, "not available", false, allowPreExistingDemotionForPlan(plan))
 		case plan.SkipJudging:
 			qr := wf.ComputedOf(c, quickReport)
 			rr = qr.Report
@@ -1605,8 +1631,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 				degradedReason = "final regression scout did not complete"
 			}
 		}
-		if in.Profile != "" {
-			rr.Profile = in.Profile
+		if prof := strings.TrimSpace(in.Profile); prof != "" {
+			rr.Profile = prof
 			rr.ProfileSource = ProfileSupplied
 		} else if rr.Profile != "" {
 			rr.ProfileSource = ProfileInferred
@@ -1678,7 +1704,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			findingLanes = append(findingLanes, lane)
 		}
 		slices.Sort(findingLanes)
-		md := renderRoastMarkdown(plan.Mode, plan.Round, plan.Target, plan.CapturedHead, rr)
+		seatResearch := collectSeatResearch(verdicts, itemsByID)
+		md := renderRoastMarkdown(plan.Mode, plan.Round, plan.Target, plan.CapturedHead, rr, seatResearch...)
 		res := RoastResult{
 			Verdict:        verdict,
 			Blocking:       blockingN,
@@ -1692,7 +1719,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			LedgerEntries:  ledgerEntries,
 			FindingLanes:   findingLanes,
 			DegradedReason: degradedReason,
-			Research:       collectSeatResearch(verdicts, itemsByID),
+			Research:       seatResearch,
 		}
 		rawJSON, _ := json.MarshalIndent(res, "", "  ")
 		return roastFinalOut{

@@ -1,242 +1,94 @@
-# super-roast Workflow (find → dedupe → verify → report)
+# super-roast Workflow (prebundle → explore → scouts → dedupe → verify → report)
 
-Engine reference for `super-roast`'s dual-mode (design / PR) adversarial review. Full stage
-rationale, the PR lane roster, the severity-floor list, and the report template live in
-the design spec (`docs/superpowers/specs/2026-07-29-super-roast-design.md`) — this doc is
-the **engine contract**: the capability ladder, the `args` contract and the report header
-rules. Don't duplicate the spec's reasoning here; link it.
+Engine reference for `super-roast`'s dual-mode (`design` / `pr`) adversarial review
+implemented in `go/superauto/` (`roast.go`, `roast_lanes.go`, `roast_bundle.go`,
+`roast_facts.go`, `entries.go`).
 
-## Pipeline (compressed reference)
+## Pipeline (`Roast` / `RoastWithMCP`)
 
-| # | Stage | Model | Count | Role |
+| # | Stage | State(s) | Tier / Kind | Role |
 |---|---|---|---|---|
-| 1 | Pre-flight | (inline, main session) | — | mode / inputs / environment profile — see spec §1 |
-| 2 | Triage | sonnet | 1 | design: domains; PR: conditional-lane activation — spec §2. Runs alongside the core scouts; it only adds scouts |
-| 3 | Scouts | opus | 5–8 design / 6–13 PR | high-recall finding — spec §3 |
-| 4 | Dedupe | fable | 0–1 | group raw finding ids, suggest severity, rank (the engine assembles merged findings and applies the caps; skipped when there are no raw findings) — spec §4 |
-| 5 | Judges | sonnet | 3×severe + 1×nit (+2 per promotion) | seat-differentiated verification — spec §5 |
-| 6 | Reporter | fable | 1 | overrules of the engine's default routes (cited seat evidence only), env-aware severity, report file — spec §6 |
-| 7 | Handoff | — | — | report → super-design fix loop — spec §7 |
+| 1 | Context prebundle | `RoastExplorePrep` | Compute (`0` tokens) | Line-numbered (`nl -ba`) spec + research dossier (`ModeDesign`: `64 KB` spec + `48 KB` R1 / `32 KB` delta dossier, `144 KB` cap) or `git diff --stat` + spec + changed files + static audit (`ModePR`) |
+| 2 | Shared exploration | `RoastExplore` | `TierStrong` agent | Loads shared review target once so forked scouts (and design judges) inherit the KV-cached prefix |
+| 3 | Multi-lens scouts | `RoastScoutRun` (+ `RoastScoutRunOther` when `scouts="both"`) | `TierStrong` (`ForkFrom(RoastExplore)`) | Design R1: 4 bundled scouts (`failure-resilience`, `completeness-security`, `simplicity-maintainability`, `technical-fitness-feasibility`); Design R2+: narrowed prior-finding bundles + `regression`. PR R1: 5 bundled scouts + diff-triggered lanes; PR R2+: narrowed lanes + `regression` |
+| 4 | Dedupe | `RoastDedupe` | `TierStandard` (`wf.MCPNone()`) | Groups duplicate raw findings, assigns initial `suggestedSeverity`, matches prior ledger candidates, applies `min-severity` and `judge-cap` (skipped when raw findings are empty) |
+| 5 | Verification panels | `RoastPanels` (`wf.SpawnGraph`: `RoastJudgeExplore` / `RoastJudgeFileExplore` in PR + `RoastSeatJudge` + `RoastIdentityJudge`) | `TierStandard` / `TierStrong` | `quick`: skipped (`SkipJudging: true`). `standard`: 1-judge verification (`design-ground-and-refute` or `pr-reproduce-or-ground`). `deep`: 3-seat 2-then-1 panel (`ground` + `reproduce`, then `refute` tiebreak when split across verdict or must-fix boundary) |
+| 6 | Report assembly | `RoastReportBuild` → `RoastFinalize` | Compute (`0` tokens) | Deterministic aggregation of panel verdicts, report header (`# Super-Roast Report (<mode>, round <N>)`, `verdict:`, `target:`, `head:`, `profile:`, `qualifiers:`), `preExisting: true` → `FYI` demotion on round-1 merge-base PR reviews (`!DeltaMode && !RegressionOnly`), `## Research & Spikes` rendering and dossier merge, and `roast-<mode>-<round>.md` write |
 
 Severity vocabulary throughout (the only one): **Blocking | Should-fix | Nit | FYI**.
-`blocker/major/minor` and `BLOCK/REVISE/PASS` do not appear anywhere in this pipeline.
 
-## Capability ladder (never asked — selects the execution mechanism automatically)
+## Verification seats by depth
 
-The rung actually used ends the
-report's `independence:` line (` · rung: manual fan-out | inline`) and, when a caller
-with a friction log invoked the roast, is appended to that log.
+- **`depth=quick`**: runs bundled scouts, `RoastDedupe`, and deterministic `quickReportOut`
+  without judge panels (`SkipJudging: true`). When `SkipJudging` is true in design mode,
+  roast-time `ResearchMode` and `SpikeCap` are suppressed so scouts do not queue counter-spikes
+  that judging would skip.
+- **`depth=standard` (default)**: dispatches one combined judge per candidate finding:
+  - **Design mode (`design-ground-and-refute`)**: forks from `RoastExplore`, strictly grounds
+    every load-bearing internal/external/MCP premise (and runs a bounded counter-spike in a
+    detached scratch worktree when `SPIKE_ALLOWED` is granted), then applies all four refutation
+    and materiality checks (`Present under another name`, `Within stated contract`,
+    `Out of stated scope`, `Immaterial`), preserving the `yagni` goal-proportionality carve-out
+    and the `technical-fitness` primary-evidence materiality rule.
+  - **PR mode (`pr-reproduce-or-ground`)**: forks from `RoastJudgeExplore` (or
+    `RoastJudgeFileExplore` for clusters with 3+ findings on the same file/package), attempts a
+    dynamic reproducer first (populating `repro` when runnable from the worktree root), and falls
+    back to strict code/caller/doc grounding.
+- **`depth=deep`**: dispatches `ground` and `reproduce` in parallel first. Matching
+  `CONFIRM`/`REJECT` verdicts whose severities stay on the same side of the must-fix
+  (`Blocking`/`Should-fix`) line settle in 2 votes; otherwise `refute` (`design-refute` or
+  `pr-refute`, with `priorVotes` and settled research context) breaks the tie. Two decisive
+  votes settle the panel verdict; two confirming must-fix votes are required for must-fix
+  severity.
 
-- **Subagents available → fan-out.** Build `args` with `bash <this skill's dir>/scripts/assemble-args`
-  (mode, inputs, iteration, the prior report on rounds ≥ 2, the spec or diff range; `--help` for
-  the rest): it assembles every prompt from this skill's files by round and fills the
-  orchestrator-rendered markers; `--report-dir`/`--topic` print the report path. The super-auto
-  engine runs the stages itself; a manual run follows the steps below.
-- **Manual fan-out**, same stage order, same prompts (dispatch the
-  strings `assemble-args` puts in `args.prompts`), **same bounds** as the engine:
-  1. Dispatch the triage subagent (sonnet) and the core scouts (opus) together; when triage
-     returns, dispatch the scouts for its activated PR lanes or named design domains. Drop a
-     lane name with no prompt and record it as an unknown lane (not a dead scout). Count scout
-     non-responses as coverage loss (never silently dropped).
-  2. If there are raw findings, number them (`id` = position) and dispatch one dedupe subagent
-     (fable). It returns groups of ids and any explicit late-round exclusions. Count and skip the
-     excluded ids. Assemble the merged findings and split them into severe
-     (Blocking/Should-fix) and the remainder by the engine's `mergeGroup` and cap rules
-     (`go/superauto/roast.go`). A raw finding no group claims is kept as a Nit, ranked last.
-     Nit/FYI groups remain unjudged. If dedupe fails twice, keep every raw finding without
-     a suggested severity, send it through full judging, and mark coverage degraded.
-  3. Each severe finding gets independent ground and reproduce seats first, without a
-     panel cap. Judges receive the finding without suggestedSeverity, previouslyRejected
-     or lane labels. Ground reads and cites; reproduce runs a scratch test/main in PR
-     mode, or builds a worked scenario in design mode. Apply the evidence contract in
-     judge-seat-prompts.md. Matching CONFIRM/REJECT verdicts with severities on the same
-     side of the must-fix line settle directly. Otherwise dispatch refute with the earlier
-     rows, including when a seat is inconclusive or lost. Two decisive votes are needed
-     for the full-panel verdict; two confirming must-fix votes are needed for must-fix
-     severity. Retry a dead seat once, then retain its absence as unresolved evidence.
-     Nit/FYI groups remain unjudged and counted; they get no seat.
-  4. Compute what the engine computes before the reporter — the coverage object (every field
-     `{{COVERAGE_JSON}}` carries, including `lowCoverage`, `panelCapped`,
-     `converged`, `readinessComplete`), the coverage line, the seat-agreement line, and each packet's
-     `defaultRoute` — by the engine's rules (`go/superauto/roast.go`) over the
-     collected results. Persist the coverage object next to the report. A manual run without it writes
-     `coverage: unavailable — manual run, no coverage object` and `[low coverage]` on the
-     verdict, never an omitted line: the caller reads a missing line as a clean run.
-  5. Dispatch one reporter subagent (fable) with the packets, the profile, the coverage values,
-     the prior report and the punch-listed keys (if any); re-dispatch once on failure, then render
-     the report from the packets' default routes. Write the header lines yourself, keep every
-     escalation, and demote `preExisting` findings to FYI except test-lane findings.
+## MCP policy and read-only boundaries
 
-  When the scouts ran as subagents but the seats could not be dispatched and verification ran
-  inline, the independence label is `partial (subagent scouts, inline verification)`.
-- **No subagents → inline degraded (last resort).** Walk the same steps in one context. This
-  is self-review — the independence label is `none (inline)` so the caller knows the verdict
-  is weak.
+- **`RoastWithMCP(true)` (MCP enabled)**: used for **all design roasts** (`quick`, `standard`,
+  `deep`) and **`deep` PR/code roasts** (both inside `SuperCode` and standalone `SuperRoast`).
+  `RoastExplore`, `RoastScoutRun`, `RoastScoutRunOther`, `RoastJudgeExplore`,
+  `RoastJudgeFileExplore`, and `RoastSeatJudge` inherit session MCP tools so scouts and judges
+  can query read-only org/ecosystem discovery servers (code search, internal RFCs/docs, service
+  catalogs).
+- **`RoastWithMCP(false)` (`wf.MCPNone()`)**: used for **`quick` and `standard` PR/code roasts**.
+- **Mechanical states**: `RoastDedupe` and `RoastIdentityJudge` always run with `wf.MCPNone()`.
+- **`ForkFrom` KV-cache parity**: every `ForkFrom` parent and child shares identical MCP
+  configuration.
+- **Hard side-effect rule**: every MCP-enabled roast prompt restricts MCP usage to
+  read/search/get/list/inspect calls only — never sending messages, posting comments,
+  creating/updating issues or docs, or mutating external state. Scouts and judges never edit
+  the repository, commit, push, or touch `bd`.
 
-On the manual fan-out and inline rungs the orchestrator writes every header line itself (see
-"Report header lines" below), rendering each from the run's facts. A line it cannot compute
-gets an explicit degraded literal, such as `coverage: unavailable — manual run, no coverage
-object`; it is never omitted or left as a raw `{{TOKEN}}`.
+## Standalone `superroast` parameters (`entries.go`)
 
-**The independence label is derived from the seats as actually invoked — never a fixed
-string.** The orchestrator renders `{{INDEPENDENCE}}` in the reporter prompt from the roster it
-dispatched (see "Prompt contract"): `same-family (<family>) — seat-differentiated panel` when
-every seat ran on one model family, `cross-family (<families>) — seat-differentiated panel`
-when the three seats span families, `partial (subagent scouts, inline verification)` for the
-hybrid rung, `none (inline)` for the degraded path — each followed by ` · rung: <rung>`.
-`assemble-args` derives the same-family form and the rung (`manual fan-out`); pass `--independence` for any other case. A caller reads
-this line to weigh the verdict; a wrong family is a false claim about how independent the
-verification was.
+- Required: `--param mode=design|pr`, `--param target=<doc path or branch/range>`.
+- Calibration & proportionality:
+  - `--param goal='<text or @path>'` (design mode): passes `GOAL` into scouts and judges so
+    `yagni` evaluates whether proposed mechanisms are required by the original user goal, stated
+    NFRs, or repo invariants.
+  - `--param profile='<text>'`: passes `PROFILE` into `judge-seat-common.tmpl.md` to calibrate
+    blast-radius severity (preserving `Blocking` floors for exploitable security flaws, real
+    data loss, or core-purpose violations) and renders `profile:` in `roast-<mode>-<round>.md`.
+  - `--param nfr='<text or @path>'`: supplies NFRs for materiality and severity calibration.
+- Roast-time research (design mode):
+  - `--param design-research=on|off` (default `on` when `mode=design` and `depth != quick`,
+    `off` otherwise) and `--param spike-cap=<0..6>` (default `2`) enable `UNVERIFIED-ASSUMPTION`
+    surfacing, `docs-verify` grounding, and detached-worktree counter-spikes.
+- Depth & caps: `--param depth=quick|standard|deep` (default `standard`),
+  `--param min-severity=blocking|should-fix|nit` (default `should-fix`),
+  `--param judge-cap=<1..100>` (default `100`).
 
-**Honest limit:** the three seats differ by *method* (reproduce / refute / ground), which
-reduces correlated error but does not deliver family-level independence — a same-family panel
-carries fewer effective votes than it has members. Use a seat from a second model family for
-one of the three where a harness offers one, and label it so.
+## Active prompt templates (`skills/super-roast/`)
 
-**Report header lines, in order:** `verdict:`, `mode:`/`iteration:`, `profile (assumed):`,
-`inputs:`, `delta vs prior:` (iterations ≥ 2 only), `coverage:`, `independence:`, and
-`seat-agreement:` — a panel-agreement summary (pairwise seat agreement, unanimity,
-leave-one-out ground vs. the reproduce/refute pair, and per-seat C/R/U counts) over the
-full panel/promoted-tier packets, printed immediately after `independence:` and omitted
-entirely when there are none. Every rung writes every applicable line; `delta vs prior:` is
-`<X> new confirmed (<xB> Blocking) · <Y> carried (<yB> Blocking) · <Z> resolved · <W> regressed
-(<wB> Blocking) · <P> punch-listed (open)`, where `punch-listed (open)` counts prior confirmed
-findings on the caller's punch-listed list (`args.punchListed`) or fix-not-landed list (`{{UNLANDED}}`)
-that this round did not re-surface: they are not resolved. The engine renders the `coverage:` and `seat-agreement:` lines
-and re-applies the coverage-derived verdict qualifiers. The reporter copies the lines verbatim,
-and after it returns the engine overwrites the `super-roast verdict:`, `coverage:`,
-`independence:` and `seat-agreement:` lines with its own values anyway (inserting any that are
-missing), so a miscopied header line cannot reach the caller.
-
-## Key constraints
-
-- **The script does no I/O.** It calls only its hooks (`agent()`, `parallel()`, `log()`,
-  `phase()`) — no shell, no filesystem, no web, no repo reads. All I/O (reading the spec or
-  diff, web search, repo greps, writing the report file) happens **inside dispatched agents**
-  or in the orchestrator around the script, never in the script body.
-- **Prompts are rendered by the orchestrator, not the script.** The script receives
-  `args.prompts` fully assembled (prompt files + interpolated context); it never reads a
-  prompt file itself. This keeps the script harness-neutral — the prompt `.md` files it
-  points at carry no Workflow-specific syntax.
-- **Agents can't nest `deep-research`.** Scouts and judges ground external claims with
-  **`WebSearch`/`WebFetch`** directly, not the `deep-research` skill — a dispatched agent
-  generally cannot spawn the sub-agents `deep-research` needs. PR-mode scouts/judges also get
-  direct repo read access (to check pre-existing-vs-introduced, hot-path claims, etc.) — that
-  read access is a tool grant on the dispatched agent, not something the script performs.
-
-## Prompt contract: `args` is pure JSON
-
-`scripts/assemble-args` produces this shape; the contract below is what it implements. The
-Workflow tool's `args` must be plain JSON — **every prompt is a STRING, never a
-function.** Prompts that need runtime data (the raw findings, a single finding, the judged
-packets, the profile, the prior report) carry placeholder tokens instead, which the script
-substitutes with a small `fill(template, vars)` helper (a single pass over all tokens, so an
-inserted value is never re-scanned for later tokens):
-
-| Prompt | Token(s) |
-|---|---|
-| `prompts.scouts.<name>` | `{{PRIOR_REPORT}}`; design-mode scouts also `{{REVIEW_SECTIONS}}` (the whole spec, or the delta sections of a delta amend roast) |
-| `prompts.scoutDomainTemplate` | `{{DOMAIN}}`, `{{PRIOR_REPORT}}`, `{{REVIEW_SECTIONS}}` |
-| `prompts.dedupe` | `{{FINDINGS_JSON}}` (raw findings with numeric IDs), `{{LEDGER_CANDIDATES_JSON}}` (unresolved entries on the raw findings' files, with ID, anchor and claim), `{{MODE}}`, `{{PRIOR_PATH}}`, `{{PRIOR_REPORT}}` (full prior report), `{{AMEND_SCOPE}}` (nonempty for a scoped amendment) |
-| `prompts.seats.reproduce` / `.refute` / `.ground` | `{{FINDING_JSON}}` (without `suggestedSeverity` / `previouslyRejected`), plus `{{COVERAGE_DISPOSITIONS}}` and `{{TASK_COVERAGE_DISPOSITIONS}}` for PR review |
-| `prompts.seatsSafe.<seat>` (optional) | The same tokens as `prompts.seats.<seat>`, with static-review wording. Used for the one re-dispatch of a seat that returned nothing. |
-| `prompts.reporter` | `{{PACKETS_JSON}}`, `{{PROFILE}}`, `{{PRIOR_REPORT}}`, `{{PUNCH_LISTED}}` (`args.punchListed`: the prior round's punch-listed keys, one `[SEV] <location>` per line, or empty), `{{UNLANDED}}` (the caller's `RoastInput.Disposition.Unlanded`: keys of prior confirmed findings whose fix was filed but never landed, one per line, or empty), `{{COVERAGE_JSON}}`, `{{COVERAGE_LINE}}`, `{{SEAT_AGREEMENT}}`, `{{MODE}}`, `{{ITERATION}}`, `{{INPUTS}}` — plus `{{INDEPENDENCE}}`, which the **orchestrator** renders before the script runs (the script never sees model families; the orchestrator chose them), from the seat roster as actually configured: `same-family (<family>) — seat-differentiated panel`, `cross-family (<families>) — seat-differentiated panel`, `partial (subagent scouts, inline verification)`, or `none (inline)`, followed by ` · rung: <rung>`. Left unrendered, the literal token reaches the report — visibly wrong, which is the intended failure over a silently wrong family. The orchestrator also passes the same rendered string as `args.independence`, which the engine's fallback report uses if the reporter fails (it falls back to reading the rendered prompt only when the arg is absent) |
-
-**`prompts.scoutDomainTemplate` is why design-mode domain scouts work at all.** Domain names are
-open-ended free text produced by triage **at runtime**, but `args.prompts` is assembled by the
-orchestrator **before** the script runs — so `prompts.scouts['domain:queueing']` can never be
-pre-populated for a domain nobody knew about yet. The orchestrator therefore supplies **one**
-`scoutDomainTemplate` string (the `Lens: domain:<name>` assembly from
-`./scout-prompts-design.md`, carrying a literal `{{DOMAIN}}` token), and the script `fill()`s it
-per triaged domain exactly as it fills seat and dedupe prompts. A design triage with
-`domains: []` adds no domain scouts. The core lens list still applies.
-
-**`{{MODE}}` / `{{ITERATION}}` / `{{INPUTS}}`** carry the three report-header facts the reporter
-cannot derive from packets: `args.mode`, `args.iteration` rendered as `N of <cap>` for a number
-and passed through verbatim otherwise (a caller running a whole-branch roast after its fix
-loop's cap tripped passes `post-cap audit`), and `args.inputs` (the spec paths, or
-`branch@sha vs base@sha [+dirty]`, or `PR#` string the pre-flight step recorded).
-
-`{{COVERAGE_JSON}}` carries the Go definition's computed coverage before the reporter:
-`qualifiers`, `blocking`, `panelCapped`, `readinessComplete`, `lowCoverage`, `converged`,
-`notVerifiedCount`, `confirmedFindings`, `rejectedFindings`, `overflowedFindings`,
-`unjudgedFindings`, `openConfirmed`, and optional `known` / `readinessGap`.
-Lost seats lower coverage even if the remaining votes recover a majority. Nit/FYI
-are unjudged and counted; they get no spot checks. Convergence requires complete readiness,
-no open confirmed findings, no Blocking findings, no panel cap, no coverage loss and no
-reporter fallback. Iterative callers also require round ≥ 2; the standalone entry marks
-its review `singlePass`, allowing a clean first round to converge without inventing a
-second round or changing its report's iteration number.
-
-`{{COVERAGE_LINE}}` and `{{SEAT_AGREEMENT}}` are engine-rendered header lines. Each packet in
-`{{PACKETS_JSON}}` is `{finding, votes, tier, valid, severity, defaultRoute}`; `severity` is
-the engine-selected confirming severity and is omitted for other routes. `tier` is `panel`
-or `unjudged`; `defaultRoute` is `confirmed`, `rejected`, `unverified` or `unjudged`.
-Votes preserve seat identity, the evidence summary, any `preExisting` flag and `doc`,
-the seat's `vote.md` with its full evidence and reproduction. A merged finding carries its member lanes for the reporter; initial
-judges see a blind finding without lanes or suggested severity. Refute also sees the
-actual initial vote rows. The reporter follows the engine's default route and reports
-every unresolved finding.
-
-`prompts.triage` carries no tokens — it needs no runtime substitution and is used as a plain
-string. Its `lanes` schema is an enum built at runtime from the conditional lane keys in
-`prompts.scouts`, so an invented lane is retried by schema validation; a lane that still has no
-prompt is logged and recorded in `coverage.unknownLanes`, not counted as a dead scout. A function
-anywhere in `args` makes the script unrunnable.
-
-**`args.reviewReadiness`** is source evidence supplied by the caller, separate from execution-stage
-`lowCoverage`. Pass it through `assemble-args --review-readiness <json|@file>`; the assembler
-validates and preserves the same object. Its required fields are `coverage` (`complete`,
-`bounded`, `unknown`), `provenance` (`available`, `unavailable`, `unknown`), and string `basis`.
-Affirmative readiness requires `complete`, `available`, and a nonempty evidence basis tied to
-the captured source and inspected scope. Omission or malformed engine input becomes
-`{coverage:"unknown", provenance:"unknown", basis:""}`. The assembler rejects malformed explicit
-input. Successful scout dispatch, selected paths, zero candidates, and absence of parser gaps do
-not supply this evidence. Manual/reconstructed args use the same gate.
-
-The engine returns this object as `coverage.reviewReadiness`, includes it in `{{COVERAGE_JSON}}`,
-and writes its status and basis on the `coverage:` line. Nonready or unknown readiness adds
-`[review readiness incomplete]` and the existing `[low coverage]` compatibility qualifier to
-the verdict and prevents `[converged]`, without changing stage counts or `coverage.lowCoverage`.
-The low-coverage verdict qualifier keeps existing degradation consumers from resolving absent
-findings or computing absence-based signals from source-incomplete rounds. A reporter's `[low coverage]` or `[review readiness incomplete]`
-on either verdict path is preserved and vetoes convergence, including with affirmative caller
-readiness. Any readiness-incomplete verdict, including a reporter-only veto, also carries the
-`[low coverage]` compatibility qualifier. A differing reporter `coverage:` header is retained as `reporter coverage:` alongside
-the authoritative stage metrics. Bounded-source prose and historical/native holds remain in the report; no
-inspection counts or clearance are inferred from this object.
-
-**`config.effort`** (optional, `{role: effort}`) sets the reasoning effort per stage, for the
-roles `triage`, `scout`, `dedupe`, `judge` (panel seats), `spot` (spot checks) and `reporter`.
-Defaults: triage `low`, spot `medium`, reporter `high`; the rest inherit the session effort.
-`dryRun` forces `low` everywhere.
-
-**`args` may arrive as an object or as a JSON string.** Some harness paths stringify `args`
-before invoking the script; the engine tolerates both — `JSON.parse`s it if it's a string —
-and validates that `{prompts, config}` are present before destructuring, throwing a loud,
-specific error instead of letting a bare property-access-on-undefined surface mid-run (this
-was discovered by an actual failed run, not by inspection — see the engine script's first
-lines).
-
-## Accepted / deferred findings from this branch's own live runs
-
-Recorded so the gaps below read as deliberate choices rather than oversights. super-roast's own
-design was reviewed by super-roast (`docs/superpowers/reviews/2026-07-30-depth-cap-spec-roast-1.md`,
-findings tagged `[super-roast spec]`). Most of its confirmed findings were fixed on this branch —
-the dedupe-liveness Blocking, the `{{COVERAGE_JSON}}` Blocking, unbounded judge fan-out
-(`config.panelCap`), the beyond-remainder-cap reporting gap, the dead-triage signal, and the
-super-design integration direction. These confirmed findings are **knowingly not fixed**:
-
-| Confirmed finding (design run) | Status | Why |
+| Template | Sections | Used by |
 |---|---|---|
-| §6 — floor 3 ("violation of the artifact's own stated core purpose") can't be applied: the reporter never receives the artifact or its stated purpose | **Deferred** | Fixing it means handing the full artifact to the reporter, changing what the gate stage reads and its cost profile. Needs its own design pass, not a patch in a consistency wave. |
-| §3 — design-mode `spike` recommendations survive dedupe and the schema, then have no report section | **Deferred** | The data path exists end-to-end (`FINDINGS` carries `spike` and the engine's group merge keeps it); only the report template lacks a slot. Adding a section is cheap but changes the byte-identical template shared with SKILL.md, so it is queued as its own change. |
-| §5 — an under-graded severe finding is spot-checked only by the refute seat, whose job is to kill findings | **Accepted** | The promotion rule (a spot check returning CONFIRM at Blocking/Should-fix escalates to a full panel) is the deliberate mitigation. It is one-sided by construction, and that residual is the price of the tiering. |
-| §7 — the iteration cap (`config.iterationCap`, default 3) depends on the caller handing back the prior report; nothing discovers existing `-roast-N.md` files | **Accepted** | `super-code` owns the design/code review loops and iteration state. `super-roast` stays report-only; `args.iteration` is caller-supplied by contract. |
-| §1 — in PR mode the report is written into the working tree, which PR-mode inputs include, so a re-roast can review its own prior report | **Deferred** | Real, but only bites from iteration 2 onward and is avoided in practice by committing the report before re-roasting. A proper fix (excluding `docs/superpowers/reviews/` from PR inputs) belongs with the pre-flight input spec. |
-| §1 + §6 — profile inference runs inline in the main session, which on the brainstorming path authored the spec | **Accepted** | Deliberate: the profile is stated in the report header (`profile (assumed):`) precisely so a wrong or biased inference is visible and correctable by re-running, rather than silently applied. |
-
-Any future confirmed finding this branch chooses not to fix belongs in this table, with a reason.
+| `explore-prompt.tmpl.md` | `pr`, `pr-judge`, `pr-judge-file`, `design` | `RoastExplore`, `RoastJudgeExplore`, `RoastJudgeFileExplore` |
+| `scout-prompt.tmpl.md` | `pr`, `design` | `RoastScoutRun`, `RoastScoutRunOther` |
+| `dedupe-prompt.tmpl.md` | (root) | `RoastDedupe` |
+| `judge-seat-prompts.tmpl.md` | `pr-reproduce`, `pr-reproduce-or-ground`, `pr-refute`, `pr-ground`, `design-reproduce`, `design-ground-and-refute`, `design-refute`, `design-ground` | `RoastSeatJudge` |
+| `judge-seat-common.tmpl.md` | `head-shared`, `design-shared`, `research-shared`, `pr-shared`, `tail-shared`, `item-pr`, `item-design` | Partial includes for `judge-seat-prompts.tmpl.md` |
+| `identity-judge-prompt.tmpl.md` | (root) | `RoastIdentityJudge` |
+| `decline-judge-prompt.tmpl.md` | (root) | `DeclineJudgeRun` |
+| `test-diff-audit-prompt.tmpl.md` | (root) | `TestDiffAudit` |
 
 ## Step 2 trigger micro-test (frontmatter description, SKILL.md)
 

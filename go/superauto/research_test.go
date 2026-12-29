@@ -19,9 +19,25 @@ import (
 
 func TestParseResearchModeAndCaps(t *testing.T) {
 	t.Parallel()
-	for in, want := range map[string]ResearchMode{"": ResearchModeRoast, "off": ResearchModeOff, "triage": ResearchModeTriage, " roast ": ResearchModeRoast, "hybrid": ResearchModeHybrid} {
+	for in, want := range map[string]ResearchMode{
+		"":        ResearchModeRoast,
+		"on":      ResearchModeRoast,
+		" on ":    ResearchModeRoast,
+		"roast":   ResearchModeRoast,
+		" roast ": ResearchModeRoast,
+		"off":     ResearchModeOff,
+	} {
 		if got, err := ParseResearchMode(in); err != nil || got != want {
 			t.Errorf("ParseResearchMode(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, retired := range []string{"triage", "hybrid"} {
+		if _, err := ParseResearchMode(retired); err == nil || !strings.Contains(err.Error(), "--param orient=standard|deep") {
+			t.Errorf("ParseResearchMode(%q) err = %v, want retired error pointing to --param orient=standard|deep", retired, err)
+		}
+		ref := researchPreflight().Run(wf.PreflightContext{Params: map[string]string{DesignResearchParam: retired}})
+		if ref == nil || !strings.Contains(ref.Remedy, "--param orient=standard|deep") {
+			t.Errorf("researchPreflight(%q) = %+v, want remedy pointing to --param orient=standard|deep", retired, ref)
 		}
 	}
 	if _, err := ParseResearchMode("deep"); err == nil {
@@ -31,33 +47,31 @@ func TestParseResearchModeAndCaps(t *testing.T) {
 		t.Error("spike-cap 7 accepted")
 	}
 
-	var off preflightInfo
-	applyResearch(&off, "off", "3", "1", "demo")
-	if off.ResearchMode != "" || off.ResearchDossierPath != "" || off.ResearchCap != 0 {
-		t.Errorf("off must leave research fields empty: %+v", off)
+	var bothOff preflightInfo
+	applyResearch(&bothOff, "off", "3", "1", "demo")
+	if bothOff.ResearchMode != "" || bothOff.ResearchDossierPath != "" || bothOff.ResearchCap != 0 {
+		t.Errorf("orient=off + design-research=off must leave research fields empty: %+v", bothOff)
 	}
+
+	orientOnly := preflightInfo{WorktreePath: ".worktrees/super-code/demo", OrientEnabled: true}
+	applyResearch(&orientOnly, "off", "", "", "demo")
+	if orientOnly.ResearchMode != "" || orientOnly.ResearchDossierPath != ".worktrees/super-code/demo/docs/super-code/specs/demo/research-dossier.md" {
+		t.Errorf("orient=on + design-research=off must set ResearchDossierPath: %+v", orientOnly)
+	}
+
 	on := preflightInfo{WorktreePath: ".worktrees/super-code/demo"}
-	applyResearch(&on, "hybrid", "", "", "demo")
-	if on.ResearchMode != "hybrid" || on.ResearchCap != 5 || on.SpikeCap != 2 || on.TriageItemCap != 4 || on.TriageSpikeCap != 1 {
-		t.Errorf("hybrid defaults: %+v", on)
+	applyResearch(&on, "on", "", "", "demo")
+	if on.ResearchMode != "roast" || on.ResearchCap != 5 || on.SpikeCap != 2 {
+		t.Errorf("on defaults: %+v", on)
 	}
 	if on.ResearchDossierPath != ".worktrees/super-code/demo/docs/super-code/specs/demo/research-dossier.md" {
 		t.Errorf("dossier path = %q", on.ResearchDossierPath)
 	}
-	if items, spikes := triageCaps(ResearchModeTriage, 5, 2); items != 5 || spikes != 2 {
-		t.Errorf("triage caps = %d/%d", items, spikes)
-	}
-	if items, spikes := triageCaps(ResearchModeRoast, 5, 2); items != 0 || spikes != 0 {
-		t.Errorf("roast arm must not triage: %d/%d", items, spikes)
-	}
-	if got := roastSpikeBudget(on, 1); got != 1 {
-		t.Errorf("hybrid roast budget after 1 triage spike = %d, want 1", got)
-	}
 	if got := roastSpikeBudget(preflightInfo{ResearchMode: "roast", SpikeCap: 2}, 1); got != 1 {
-		t.Errorf("roast arm budget after 1 round-1 spike = %d, want 1", got)
+		t.Errorf("roast arm budget after 1 round-1 roast spike = %d, want 1", got)
 	}
-	if got := roastSpikeBudget(preflightInfo{ResearchMode: "triage", SpikeCap: 2}, 0); got != 0 {
-		t.Errorf("triage arm roast budget = %d, want 0", got)
+	if got := roastSpikeBudget(preflightInfo{ResearchMode: "", SpikeCap: 2}, 0); got != 0 {
+		t.Errorf("off arm roast budget = %d, want 0", got)
 	}
 }
 
@@ -65,6 +79,13 @@ func TestCheckResearchItemsEnforcesCapsAndFields(t *testing.T) {
 	t.Parallel()
 	spike := exampleResearchItem()
 	spike.ID, spike.Kind, spike.Trigger = "R2", ResearchSpike, TriggerRuntimeSpike
+	srcDisc := ResearchItem{
+		ID: "R3", Kind: ResearchSourceDiscovery, Trigger: TriggerReusableAsset,
+		Question: "Is there an internal rate-limiter package?", CheapestCheck: "Query org-catalog MCP.", KillCriteria: "No matching package.",
+	}
+	if err := checkResearchItems([]ResearchItem{exampleResearchItem(), spike, srcDisc}, 5, 2); err != nil {
+		t.Fatalf("valid orient items refused: %v", err)
+	}
 	cases := []struct {
 		name           string
 		items          []ResearchItem
@@ -131,14 +152,29 @@ func TestCheckResearchFindingEvidenceRules(t *testing.T) {
 
 func TestDossierCompileAndMergeAreDeterministic(t *testing.T) {
 	t.Parallel()
-	items := []ResearchItem{exampleResearchItem(), {ID: "R2", Kind: ResearchSpike, Trigger: TriggerRuntimeSpike, Question: "Does reconnect replay?", CheapestCheck: "probe", KillCriteria: "duplicates"}, {ID: "R3", Kind: ResearchAlternatives, Trigger: TriggerExternalChoice, Question: "Which lib?", CheapestCheck: "docs", KillCriteria: "none fit"}}
+	items := []ResearchItem{
+		exampleResearchItem(),
+		{ID: "R2", Kind: ResearchSpike, Trigger: TriggerRuntimeSpike, Question: "Does reconnect replay?", CheapestCheck: "probe", KillCriteria: "duplicates"},
+		{ID: "R3", Kind: ResearchAlternatives, Trigger: TriggerExternalChoice, Question: "Which lib?", CheapestCheck: "docs", KillCriteria: "none fit"},
+	}
 	doc, _ := json.Marshal(exampleResearchFinding())
 	res := wf.GraphResult{
-		Completed: []wf.SettledNode{{ID: "R1", Template: "research-doc", Result: doc}},
-		Failed:    []wf.SettledNode{{ID: "R2", Template: "research-spike", Class: wf.Blocked}},
+		Completed: []wf.SettledNode{{ID: "R1", Template: "orient-scout-forked", Result: doc}},
+		Failed:    []wf.SettledNode{{ID: "R2", Template: "orient-spike", Class: wf.Blocked}},
 		// R3 was dropped: it must still appear as inconclusive.
 	}
 	d := compileDossier(items, res)
+	d.Version = 2
+	d.Orientation = &OrientationSummary{
+		Summary:           "Reuse pkg/retry and respect RFC-07.",
+		SourcesSurveyed:   []SourceSurveyEntry{{Source: "org-catalog", Used: true, Reason: "Found pkg/retry."}},
+		ReusableParts:     []string{"pkg/retry backoff helper [R1]"},
+		PriorDesigns:      []string{"RFC-07 idempotency envelope"},
+		DesignCorrections: []string{"Avoid unbounded reconnect buffers."},
+		OpenGaps:          []string{"Metrics server unreachable."},
+		WavesCompleted:    1,
+		StopReason:        "scope-settled",
+	}
 	if len(d.Items) != 3 || d.Items[0].ID != "R1" || d.Items[1].ID != "R2" || d.Items[2].ID != "R3" {
 		t.Fatalf("compiled items = %+v", d.Items)
 	}
@@ -152,20 +188,32 @@ func TestDossierCompileAndMergeAreDeterministic(t *testing.T) {
 	if a.DossierJSON != b.DossierJSON || a.DossierMD != b.DossierMD {
 		t.Error("dossier rendering is not deterministic")
 	}
-	if !strings.Contains(a.DossierMD, "## [R1] docs-verify — verified (triage)") || a.Count != 3 {
-		t.Errorf("rendered dossier:\n%s", a.DossierMD)
+	for _, want := range []string{
+		"# Orientation & Research Dossier",
+		"## Orientation Summary",
+		"### Reusable Services, Libraries & Prior Art",
+		"### Prior Designs & Institutional Context",
+		"### Design Guidance & Pitfalls",
+		"### Sources Surveyed",
+		"### Open Gaps & Zero-Hit Searches",
+		"## Research Findings Ledger",
+		"## [R1] docs-verify — verified (orient)",
+	} {
+		if !strings.Contains(a.DossierMD, want) {
+			t.Errorf("rendered dossier missing %q:\n%s", want, a.DossierMD)
+		}
 	}
 
 	roast := []ResearchFinding{{ID: "R1", Kind: ResearchSpike, Status: ResearchRefuted, Conclusion: "replay duplicates input", SpikeCommand: "probe"}}
 	m := mergeDossier(d, roast)
-	if m.SourceStage != "merged" || len(m.Items) != 4 || m.Items[3].ID != "R4" || m.Items[3].Source != "roast" {
+	if m.Version != 2 || m.SourceStage != "merged" || m.Orientation == nil || m.Orientation.Summary != d.Orientation.Summary || len(m.Items) != 4 || m.Items[3].ID != "R4" || m.Items[3].Source != "roast" {
 		t.Errorf("merged = %+v", m)
 	}
-	if only := mergeDossier(ResearchDossier{}, roast); only.SourceStage != "roast" || only.Items[0].ID != "R1" {
+	if only := mergeDossier(ResearchDossier{}, roast); only.Version != 1 || only.SourceStage != "roast" || only.Items[0].ID != "R1" {
 		t.Errorf("roast-only merge = %+v", only)
 	}
-	if out := dossierOut(m, 1); out.Spikes != 1 || out.Added != 1 {
-		t.Errorf("merge out spikes=%d added=%d", out.Spikes, out.Added)
+	if out := dossierOut(m, 1); out.Spikes != 1 || out.Added != 1 || !out.HasContent {
+		t.Errorf("merge out spikes=%d added=%d hasContent=%v", out.Spikes, out.Added, out.HasContent)
 	}
 }
 
@@ -184,7 +232,7 @@ func TestSpikeAllowanceTakesTopRankedSpikes(t *testing.T) {
 	if len(spikeAllowance(judged, 0)) != 0 {
 		t.Error("zero budget allowed a spike")
 	}
-	if spikeSeat(RoastPlan{Mode: ModeDesign, SingleJudge: true}) != "ground" || spikeSeat(RoastPlan{Mode: ModeDesign}) != "reproduce" {
+	if spikeSeat(RoastPlan{Mode: ModeDesign, SingleJudge: true}) != "ground-and-refute" || spikeSeat(RoastPlan{Mode: ModeDesign}) != "reproduce" {
 		t.Error("spike seat selection")
 	}
 }
@@ -207,7 +255,7 @@ func TestAttachResearchDossierPointsWorkersNextToSpec(t *testing.T) {
 	}
 }
 
-// ---- Engine-driven routing tests (SuperDesign) ----
+// ---- Engine-driven routing tests (SuperCode) ----
 
 type researchRun struct {
 	t        *testing.T
@@ -222,6 +270,21 @@ type researchRun struct {
 }
 
 const researchSpecRel = "docs/super-code/specs/research-demo/spec.md"
+
+func passThroughOrientScopeJSON() json.RawMessage {
+	raw, _ := json.Marshal(OrientScopeOut{
+		SourcesSurveyed: []SourceSurveyEntry{{Source: "repo docs", Used: true, Reason: "Checked local docs; no external prior art needed."}},
+		Threads:         []ResearchItem{},
+		QuickSummary: &OrientationSummary{
+			Summary:         "Self-contained repository change; proceed directly to Design.",
+			SourcesSurveyed: []SourceSurveyEntry{{Source: "repo docs", Used: true, Reason: "Checked local docs."}},
+			WavesCompleted:  0,
+			StopReason:      "scope-settled",
+		},
+		Rationale: "Self-contained repository change.",
+	})
+	return raw
+}
 
 func newResearchRun(t *testing.T, mode string, extra map[string]string) *researchRun {
 	t.Helper()
@@ -240,7 +303,8 @@ func newResearchRun(t *testing.T, mode string, extra map[string]string) *researc
 	})
 	params := map[string]string{
 		"slug": "research-demo", "base": "main", "repo": ".", "goal": "Add a --quiet flag.",
-		"design-mode": "autonomous", "design-roast": "standard", DesignResearchParam: mode,
+		"design-mode": "autonomous", "design-roast": "standard",
+		OrientParam: string(DepthOff), DesignResearchParam: mode,
 		"suite-command": "true",
 	}
 	for k, v := range extra {
@@ -336,6 +400,14 @@ func writeVoteDocs(in wf.Instruction) {
 func (r *researchRun) defaultAnswer(in wf.Instruction, key string, t1 TaskSpec) json.RawMessage {
 	t := r.t
 	switch key {
+	case "OrientScope":
+		return passThroughOrientScopeJSON()
+	case "OrientSynthesize":
+		out, _ := json.Marshal(OrientSynthesizeOut{
+			Action:  "done",
+			Summary: exampleOrientationSummary("scope-settled"),
+		})
+		return out
 	case "Design", "DesignRefine":
 		return trimPlanJSON(t, researchSpecRel, strings.ToLower(key), []TaskSpec{t1})
 	case "DesignStepBack":
@@ -343,9 +415,6 @@ func (r *researchRun) defaultAnswer(in wf.Instruction, key string, t1 TaskSpec) 
 		return out
 	case "DesignTrim":
 		return passThroughDesignTrim(t, in)
-	case "ResearchTriage":
-		out, _ := json.Marshal(ResearchTriageOut{Items: []ResearchItem{}, Rationale: "Repository-local change."})
-		return out
 	case "RoastExplore":
 		out, _ := json.Marshal(RoastExploreOut{Loaded: true, FilesRead: []string{"spec.md"}})
 		return out
@@ -416,14 +485,25 @@ func requireSuccess(t *testing.T, end wf.Instruction) {
 	}
 }
 
-// TestResearchOffKeepsBaselinePath: design-research=off never visits a
-// research state, gives no agent a dossier path, and writes no dossier.
+func spikeItem(id string) ResearchItem {
+	return ResearchItem{ID: id, Kind: ResearchSpike, Trigger: TriggerRuntimeSpike, Question: "Does the flag parse?", CheapestCheck: "run a probe", KillCriteria: "parse error"}
+}
+
+func absIn(repo, p string) string {
+	if filepath.IsAbs(p) {
+		return p
+	}
+	return filepath.Join(repo, p)
+}
+
+// TestResearchOffKeepsBaselinePath: orient=off + design-research=off visits no
+// orient/research state, gives no agent a dossier path, and writes no dossier.
 func TestResearchOffKeepsBaselinePath(t *testing.T) {
 	t.Parallel()
-	r := newResearchRun(t, "off", nil)
+	r := newResearchRun(t, "off", map[string]string{OrientParam: string(DepthOff)})
 	requireSuccess(t, r.drive())
-	if r.visits["ResearchTriage"] != 0 {
-		t.Error("off visited ResearchTriage")
+	if r.visits["OrientScope"] != 0 {
+		t.Error("orient=off visited OrientScope")
 	}
 	for state, ins := range r.inputs {
 		for _, in := range ins {
@@ -443,63 +523,27 @@ func TestResearchOffKeepsBaselinePath(t *testing.T) {
 	}
 }
 
-// TestResearchTriageEmptyItemsBypass (N1): items: [] goes straight to Design
-// with no workers, no spikes and no dossier written or committed.
-func TestResearchTriageEmptyItemsBypass(t *testing.T) {
+// TestOrientGraphCompilesDossierAndCleansSpikes: one scout item and one spike
+// succeed in orient=standard; the spike worktree exists while the worker runs
+// and is removed afterwards; the v2 dossier is written, committed, and handed
+// to Design and DesignTrim.
+func TestOrientGraphCompilesDossierAndCleansSpikes(t *testing.T) {
 	t.Parallel()
-	for _, mode := range []string{"triage", "hybrid"} {
-		t.Run(mode, func(t *testing.T) {
-			t.Parallel()
-			r := newResearchRun(t, mode, nil)
-			requireSuccess(t, r.drive())
-			if r.visits["ResearchTriage"] != 1 {
-				t.Errorf("triage visits = %d", r.visits["ResearchTriage"])
-			}
-			if r.visits["ResearchDocWorker"]+r.visits["SpikeWorker"] != 0 {
-				t.Error("empty triage dispatched research workers")
-			}
-			if r.fileExists(filepath.Join(r.records, ResearchDossierJSONPath)) || r.fileExists(filepath.Join(r.worktree(), researchDossierRel("research-demo"))) {
-				t.Error("empty triage wrote a dossier")
-			}
-			if !r.gitClean(r.worktree()) || len(r.spikeDirs()) != 0 {
-				t.Error("integration worktree dirty or spike dirs left")
-			}
+	r := newResearchRun(t, "off", map[string]string{OrientParam: string(DepthStandard)})
+	r.handlers["OrientScope"] = func(wf.Instruction) (json.RawMessage, bool) {
+		out, _ := json.Marshal(OrientScopeOut{
+			SourcesSurveyed: []SourceSurveyEntry{{Source: "cli reference", Used: true, Reason: "Checked CLI docs."}},
+			Threads:         []ResearchItem{exampleResearchItem(), spikeItem("R2")},
+			Rationale:       "External CLI contract and flag spike.",
 		})
-	}
-}
-
-func triageWith(items ...ResearchItem) func(wf.Instruction) (json.RawMessage, bool) {
-	return func(wf.Instruction) (json.RawMessage, bool) {
-		out, _ := json.Marshal(ResearchTriageOut{Items: items, Rationale: "External contracts."})
 		return out, true
 	}
-}
-
-func spikeItem(id string) ResearchItem {
-	return ResearchItem{ID: id, Kind: ResearchSpike, Trigger: TriggerRuntimeSpike, Question: "Does the flag parse?", CheapestCheck: "run a probe", KillCriteria: "parse error"}
-}
-
-func absIn(repo, p string) string {
-	if filepath.IsAbs(p) {
-		return p
-	}
-	return filepath.Join(repo, p)
-}
-
-// TestResearchTriageGraphCompilesDossierAndCleansSpikes: one doc item and
-// one spike that succeeds; the spike worktree exists while the worker runs
-// and is gone afterwards; the dossier is written, committed, and handed to
-// Design and DesignTrim.
-func TestResearchTriageGraphCompilesDossierAndCleansSpikes(t *testing.T) {
-	t.Parallel()
-	r := newResearchRun(t, "triage", nil)
-	r.handlers["ResearchTriage"] = triageWith(exampleResearchItem(), spikeItem("R2"))
-	r.handlers["ResearchDocWorker"] = func(wf.Instruction) (json.RawMessage, bool) {
+	r.handlers["OrientScoutWorker"] = func(wf.Instruction) (json.RawMessage, bool) {
 		out, _ := json.Marshal(exampleResearchFinding())
 		return out, true
 	}
 	sawWorktree := false
-	r.handlers["SpikeWorker"] = func(in wf.Instruction) (json.RawMessage, bool) {
+	r.handlers["OrientSpikeWorker"] = func(in wf.Instruction) (json.RawMessage, bool) {
 		wt := absIn(r.repo, in.Inputs["SPIKE_WORKTREE"])
 		if _, err := os.Stat(filepath.Join(wt, ".git")); err == nil {
 			sawWorktree = true
@@ -521,7 +565,7 @@ func TestResearchTriageGraphCompilesDossierAndCleansSpikes(t *testing.T) {
 		t.Errorf("spike worktree left behind: %v", dirs)
 	}
 	d := r.readDossier()
-	if d.SourceStage != "triage" || len(d.Items) != 2 || d.Items[1].Status != ResearchVerified {
+	if d.Version != 2 || d.SourceStage != "orient" || len(d.Items) != 2 || d.Items[1].Status != ResearchVerified {
 		t.Errorf("dossier = %+v", d)
 	}
 	committed := filepath.Join(r.worktree(), researchDossierRel("research-demo"))
@@ -536,27 +580,27 @@ func TestResearchTriageGraphCompilesDossierAndCleansSpikes(t *testing.T) {
 	if !strings.Contains(r.prompts["DesignTrim"][0], "load-bearing") {
 		t.Error("DesignTrim prompt lacks the dossier guidance")
 	}
-	if !strings.Contains(r.prompts["RoastScoutRun"][0], "Settled research items") {
-		t.Error("triage arm roast is not dossier-aware")
-	}
-	if strings.Contains(strings.Join(r.prompts["RoastSeatJudge"], "\n"), "counter-spike budget") {
-		t.Error("triage arm gave a judge a counter-spike budget")
-	}
 }
 
-// TestResearchSpikeCleanupOnWorkerFailure: a spike worker that fails still
+// TestOrientSpikeCleanupOnWorkerFailure: a spike worker that fails still
 // removes its worktree, and the item becomes inconclusive; the design run
 // continues.
-func TestResearchSpikeCleanupOnWorkerFailure(t *testing.T) {
+func TestOrientSpikeCleanupOnWorkerFailure(t *testing.T) {
 	t.Parallel()
-	r := newResearchRun(t, "triage", nil)
-	r.handlers["ResearchTriage"] = triageWith(spikeItem("R1"))
+	r := newResearchRun(t, "off", map[string]string{OrientParam: string(DepthStandard)})
+	r.handlers["OrientScope"] = func(wf.Instruction) (json.RawMessage, bool) {
+		out, _ := json.Marshal(OrientScopeOut{
+			SourcesSurveyed: []SourceSurveyEntry{{Source: "local probe", Used: true, Reason: "Needs runtime probe."}},
+			Threads:         []ResearchItem{spikeItem("R1")},
+			Rationale:       "Run probe.",
+		})
+		return out, true
+	}
 	sawWorktree := false
-	r.handlers["SpikeWorker"] = func(in wf.Instruction) (json.RawMessage, bool) {
+	r.handlers["OrientSpikeWorker"] = func(in wf.Instruction) (json.RawMessage, bool) {
 		if _, err := os.Stat(filepath.Join(absIn(r.repo, in.Inputs["SPIKE_WORKTREE"]), ".git")); err == nil {
 			sawWorktree = true
 		}
-		// Leave junk in the spike worktree, then fail.
 		_ = os.WriteFile(filepath.Join(absIn(r.repo, in.Inputs["SPIKE_WORKTREE"]), "probe.go"), []byte("package main\n"), 0o644)
 		if _, err := r.x.(*wf.Engine).FailedAs(r.run, in.Name, "probe crashed", wf.FailBlocked); err != nil {
 			t.Fatalf("FailedAs: %v", err)
@@ -582,30 +626,6 @@ func TestResearchSpikeCleanupOnWorkerFailure(t *testing.T) {
 	}
 }
 
-// TestResearchTriageCapRefused: more spikes than the cap are refused and the
-// retry route sends the run on to Design without research.
-func TestResearchTriageCapRefused(t *testing.T) {
-	t.Parallel()
-	r := newResearchRun(t, "triage", map[string]string{SpikeCapParam: "1"})
-	refused := false
-	r.handlers["ResearchTriage"] = func(in wf.Instruction) (json.RawMessage, bool) {
-		out, _ := json.Marshal(ResearchTriageOut{Items: []ResearchItem{spikeItem("R1"), spikeItem("R2")}, Rationale: "two spikes"})
-		sub, err := r.x.Submit(r.run, wf.Submission{Token: in.Token, Output: out})
-		if err != nil {
-			t.Fatal(err)
-		}
-		refused = len(sub.Refusal) > 0 && strings.Contains(strings.Join(sub.Refusal, " "), "cap is 1")
-		return nil, false
-	}
-	requireSuccess(t, r.drive())
-	if !refused {
-		t.Error("triage over the spike cap was not refused")
-	}
-	if r.visits["SpikeWorker"] != 0 || r.visits["Design"] != 1 {
-		t.Errorf("visits = %v", r.visits)
-	}
-}
-
 func roastSpikeScout(in wf.Instruction) (json.RawMessage, bool) {
 	out, _ := json.Marshal(RoastScoutAnswer{Findings: []RoastScoutFinding{{
 		Claim: "The spec assumes --quiet is accepted by the CLI parser", Location: "spec.md: Flags",
@@ -619,7 +639,7 @@ func seatWithResearch(t *testing.T) func(wf.Instruction) (json.RawMessage, bool)
 	return func(in wf.Instruction) (json.RawMessage, bool) {
 		writeVoteDocs(in)
 		ans := RoastSeatAnswer{Verdict: "REJECT", Severity: SeverityFYI, Evidence: "probe shows the parser accepts --quiet"}
-		if strings.Contains(in.Prompt, "counter-spike budget") {
+		if strings.Contains(in.Prompt, "This seat has a counter-spike budget for this finding.") {
 			ans.Research = &ResearchFinding{ID: "R1", Kind: ResearchSpike, Status: ResearchVerified, Conclusion: "parser accepts --quiet",
 				DesignImplications: []string{"no custom parsing needed"}, SpikeCommand: "go run ./probe --quiet",
 				Citations: []ResearchCitation{{Source: "go run ./probe --quiet", Quote: "ok"}}}
@@ -629,17 +649,17 @@ func seatWithResearch(t *testing.T) func(wf.Instruction) (json.RawMessage, bool)
 	}
 }
 
-// TestResearchRoastArmRecordsCounterSpike (P-C): no triage; the scout raises
-// an unverified assumption with a spike, the single judge seat gets the
-// counter-spike budget, and DossierMerge writes and commits a roast dossier.
+// TestResearchRoastArmRecordsCounterSpike: orient=off + design-research=roast;
+// the scout raises an unverified assumption with a spike, the judge seat gets
+// the counter-spike budget, and DossierMerge writes and commits a roast dossier.
 func TestResearchRoastArmRecordsCounterSpike(t *testing.T) {
 	t.Parallel()
-	r := newResearchRun(t, "roast", nil)
+	r := newResearchRun(t, "roast", map[string]string{OrientParam: string(DepthOff)})
 	r.handlers["RoastScoutRun"] = roastSpikeScout
 	r.handlers["RoastSeatJudge"] = seatWithResearch(t)
 	requireSuccess(t, r.drive())
-	if r.visits["ResearchTriage"] != 0 {
-		t.Error("roast arm ran triage")
+	if r.visits["OrientScope"] != 0 {
+		t.Error("orient=off ran OrientScope")
 	}
 	if !strings.Contains(r.prompts["RoastScoutRun"][0], "UNVERIFIED-ASSUMPTION") || !strings.Contains(r.prompts["RoastScoutRun"][0], "Research mode") {
 		t.Error("roast arm scout prompt lacks research guidance")
@@ -648,8 +668,6 @@ func TestResearchRoastArmRecordsCounterSpike(t *testing.T) {
 		t.Error("judge seat got no counter-spike budget")
 	}
 	d := r.readDossier()
-	// Two scout lanes raise the claim and dedupe keeps two groups here; the
-	// spike cap of 2 lets both judged findings counter-spike.
 	if d.SourceStage != "roast" || len(d.Items) != 2 || d.Items[0].Kind != ResearchSpike || d.Items[0].Source != "roast" || d.Items[0].SpikeArtifact == "" || !strings.Contains(d.Items[0].Question, "--quiet") {
 		t.Errorf("roast dossier = %+v", d)
 	}
@@ -658,14 +676,20 @@ func TestResearchRoastArmRecordsCounterSpike(t *testing.T) {
 	}
 }
 
-// TestResearchHybridMergesTriageAndRoast (P-D): a triage doc item plus a
-// roast counter-spike merge into one dossier with renumbered IDs; the roast
-// spike budget is what the triage left.
-func TestResearchHybridMergesTriageAndRoast(t *testing.T) {
+// TestOrientAndRoastMergeIntoSingleDossier: orient=standard + design-research=on
+// merges orient findings + OrientationSummary with roast counter-spikes.
+func TestOrientAndRoastMergeIntoSingleDossier(t *testing.T) {
 	t.Parallel()
-	r := newResearchRun(t, "hybrid", nil)
-	r.handlers["ResearchTriage"] = triageWith(exampleResearchItem())
-	r.handlers["ResearchDocWorker"] = func(wf.Instruction) (json.RawMessage, bool) {
+	r := newResearchRun(t, "on", map[string]string{OrientParam: string(DepthStandard)})
+	r.handlers["OrientScope"] = func(wf.Instruction) (json.RawMessage, bool) {
+		out, _ := json.Marshal(OrientScopeOut{
+			SourcesSurveyed: []SourceSurveyEntry{{Source: "cli docs", Used: true, Reason: "Checked CLI contract."}},
+			Threads:         []ResearchItem{exampleResearchItem()},
+			Rationale:       "Verify CLI flag contract.",
+		})
+		return out, true
+	}
+	r.handlers["OrientScoutWorker"] = func(wf.Instruction) (json.RawMessage, bool) {
 		out, _ := json.Marshal(exampleResearchFinding())
 		return out, true
 	}
@@ -673,10 +697,10 @@ func TestResearchHybridMergesTriageAndRoast(t *testing.T) {
 	r.handlers["RoastSeatJudge"] = seatWithResearch(t)
 	requireSuccess(t, r.drive())
 	if !strings.Contains(r.prompts["RoastScoutRun"][0], "Settled research items") {
-		t.Error("hybrid roast scouts did not get the triage dossier")
+		t.Error("roast scouts did not get the orient dossier index")
 	}
 	d := r.readDossier()
-	if d.SourceStage != "merged" || len(d.Items) != 3 || d.Items[0].Source != "triage" || d.Items[1].ID != "R2" || d.Items[1].Source != "roast" || d.Items[2].ID != "R3" {
+	if d.Version != 2 || d.Orientation == nil || d.SourceStage != "merged" || len(d.Items) != 3 || d.Items[0].Source != "orient" || d.Items[1].ID != "R2" || d.Items[1].Source != "roast" || d.Items[2].ID != "R3" {
 		t.Errorf("merged dossier = %+v", d)
 	}
 	if !r.gitClean(r.worktree()) || len(r.spikeDirs()) != 0 {
@@ -684,31 +708,36 @@ func TestResearchHybridMergesTriageAndRoast(t *testing.T) {
 	}
 }
 
-// TestDesignRoastResearchInputsOnlyForResearchArms checks the RoastInput a
-// research arm builds versus off.
-func TestDesignRoastResearchInputsOnlyForResearchArms(t *testing.T) {
+func TestDesignRoastResearchInputsIncludeOrientationIndex(t *testing.T) {
 	t.Parallel()
 	base := RoastInput{Mode: ModeDesign}
-	pf := preflightInfo{ResearchMode: "hybrid", SpikeCap: 2, ResearchDossierPath: "x/research-dossier.md"}
-	triage := dossierOut(ResearchDossier{Version: 1, SourceStage: "triage", Items: []ResearchFinding{exampleResearchFinding()}}, 1)
-	in := researchRoastInput(base, pf, triage)
-	if in.ResearchMode != "hybrid" || in.ResearchDossier == nil || in.SpikeCap != 2 || in.ResearchDossierPath == "" {
-		t.Errorf("hybrid roast input = %+v", in)
+	pf := preflightInfo{ResearchMode: "roast", SpikeCap: 2, ResearchDossierPath: "x/research-dossier.md"}
+	pre := dossierOut(ResearchDossier{
+		Version:     2,
+		SourceStage: "orient",
+		Orientation: &OrientationSummary{
+			Summary:       "Use shared rate-limiter.",
+			ReusableParts: []string{"pkg/ratelimit token bucket"},
+			PriorDesigns:  []string{"ADR-11 rate limits"},
+			StopReason:    "scope-settled",
+		},
+		Items: []ResearchFinding{exampleResearchFinding()},
+	}, 1)
+	in := researchRoastInput(base, pf, pre)
+	if in.ResearchMode != "roast" || in.ResearchDossier == nil || in.SpikeCap != 2 || in.ResearchDossierPath == "" {
+		t.Errorf("roast input = %+v", in)
 	}
-	if got := renderDossierIndex(in.ResearchDossier); !strings.Contains(got, "[R1] docs-verify, verified") {
-		t.Errorf("index = %q", got)
+	got := renderDossierIndex(in.ResearchDossier)
+	for _, want := range []string{"[Reusable] pkg/ratelimit token bucket", "[Prior design] ADR-11 rate limits", "[R1] docs-verify, verified"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("renderDossierIndex = %q, missing %q", got, want)
+		}
 	}
 }
 
-// TestRoastRefutedResearchForcesDesignRefine verifies that a refuted research
-// verdict from DesignRoastResearch forces DesignRefine even when the roast
-// panel reported zero Blocking findings, passes the refuted summary into
-// DESIGN_FINDINGS, and commits research-dossier.md even when docs/super-code
-// is in .gitignore.
 func TestRoastRefutedResearchForcesDesignRefine(t *testing.T) {
 	t.Parallel()
-	r := newResearchRun(t, "roast", nil)
-	// Ignore docs/super-code in .gitignore to exercise the git add -f path.
+	r := newResearchRun(t, "roast", map[string]string{OrientParam: string(DepthOff)})
 	if err := os.WriteFile(filepath.Join(r.repo, ".gitignore"), []byte("docs/super-code\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -732,9 +761,8 @@ func TestRoastRefutedResearchForcesDesignRefine(t *testing.T) {
 	}
 	r.handlers["RoastSeatJudge"] = func(in wf.Instruction) (json.RawMessage, bool) {
 		writeVoteDocs(in)
-		// Reject the finding itself (0 Blocking, 0 Should-fix) so only the refuted research verdict triggers DesignStepBack -> DesignRefine.
 		ans := RoastSeatAnswer{Verdict: "REJECT", Severity: SeverityFYI, Evidence: "flag rejected by probe"}
-		if strings.Contains(in.Prompt, "counter-spike budget") {
+		if strings.Contains(in.Prompt, "This seat has a counter-spike budget for this finding.") {
 			ans.Research = &ResearchFinding{
 				ID:                 "R1",
 				Kind:               ResearchSpike,
@@ -758,4 +786,78 @@ func TestRoastRefutedResearchForcesDesignRefine(t *testing.T) {
 	if !r.fileExists(filepath.Join(r.worktree(), researchDossierRel("research-demo"))) || !r.gitClean(r.worktree()) {
 		t.Error("roast dossier not committed cleanly despite .gitignore")
 	}
+}
+
+func TestCommitDossierScriptRestoresCleanWorktreeOnHookFailure(t *testing.T) {
+	t.Parallel()
+	repo := preflightReadyRepo(t, "main")
+	rel := researchDossierRel("hook-demo")
+	full := filepath.Join(repo, rel)
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	hookPath := filepath.Join(repo, ".git", "hooks", "pre-commit")
+	if err := os.MkdirAll(filepath.Dir(hookPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	installRejectHook := func() {
+		t.Helper()
+		if err := os.WriteFile(hookPath, []byte("#!/usr/bin/env bash\nexit 1\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertClean := func() {
+		t.Helper()
+		out, err := exec.Command("git", "-C", repo, "status", "--porcelain").CombinedOutput()
+		if err != nil {
+			t.Fatalf("git status: %v: %s", err, out)
+		}
+		if strings.TrimSpace(string(out)) != "" {
+			t.Fatalf("expected clean worktree, got git status --porcelain:\n%s", out)
+		}
+	}
+
+	// 1. New untracked dossier file + rejecting pre-commit hook: exits non-zero, removes file, leaves worktree clean.
+	installRejectHook()
+	if err := os.WriteFile(full, []byte("# Initial Dossier\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := exec.Command("bash", "-c", commitDossierScript, "research-dossier-commit", repo, rel).Run(); err == nil {
+		t.Fatal("expected commitDossierScript to exit non-zero when pre-commit hook rejects")
+	}
+	if _, err := os.Stat(full); !os.IsNotExist(err) {
+		t.Errorf("expected untracked dossier file to be removed on failed commit, stat err = %v", err)
+	}
+	assertClean()
+
+	// 2. Commit v1 cleanly once hook is removed, then re-enable rejecting hook for an update:
+	//    exits non-zero, restores committed v1 content, and leaves worktree clean.
+	if err := os.Remove(hookPath); err != nil {
+		t.Fatal(err)
+	}
+	v1 := "# Committed Dossier v1\n"
+	if err := os.WriteFile(full, []byte(v1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("bash", "-c", commitDossierScript, "research-dossier-commit", repo, rel).CombinedOutput(); err != nil {
+		t.Fatalf("commit v1 failed: %v: %s", err, out)
+	}
+	assertClean()
+
+	installRejectHook()
+	if err := os.WriteFile(full, []byte("# Uncommitted Dossier v2\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := exec.Command("bash", "-c", commitDossierScript, "research-dossier-commit", repo, rel).Run(); err == nil {
+		t.Fatal("expected commitDossierScript update to exit non-zero when pre-commit hook rejects")
+	}
+	gotBytes, err := os.ReadFile(full)
+	if err != nil {
+		t.Fatalf("expected committed v1 dossier to remain after failed update: %v", err)
+	}
+	if string(gotBytes) != v1 {
+		t.Errorf("dossier content after failed update = %q, want %q", string(gotBytes), v1)
+	}
+	assertClean()
 }

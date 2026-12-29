@@ -23,6 +23,17 @@ const runWorktree = ".worktrees/super-code/tinycalc"
 func TinyCalc(exp verify.Expectation) Table {
 	a := tinycalc{exp: exp}
 	ans := map[string]Answer{
+		"OrientScope": a.fixed(map[string]any{
+			"sourcesSurveyed": []map[string]any{{"source": "repo docs", "used": true, "reason": "Checked tinycalc repository layout."}},
+			"threads":         []any{},
+			"quickSummary": map[string]any{
+				"summary":         "Self-contained Go arithmetic package; no external services or prior RFCs apply.",
+				"sourcesSurveyed": []map[string]any{{"source": "repo docs", "used": true, "reason": "Checked tinycalc repository layout."}},
+				"wavesCompleted":  0,
+				"stopReason":      "scope-settled",
+			},
+			"rationale": "Self-contained repository implementation.",
+		}),
 		"Design":                                a.design,
 		"DesignTrim":                            a.designTrim,
 		"DesignStepBack":                        a.stepBack,
@@ -61,10 +72,14 @@ func TinyCalc(exp verify.Expectation) Table {
 		"FixTasks/land-task/RebaseFix":                  a.rebaseFix,
 	}
 	for _, prefix := range []string{
-		"DesignRoast", "RoastCode", "FinalFixRoast", "RoastRun", "super-roast", "",
-		"post-roast-code/RoastCode", "post-roast-code/super-roast",
-		"roast-code/RoastCode", "roast-code/super-roast",
-		"PostTaskEval/roast-code/RoastCode", "PostTaskEval/roast-code/super-roast",
+		"DesignRoast", "DesignRoastResearch", "RoastCode", "RoastCodeMCP", "FinalFixRoast", "FinalFixRoastMCP",
+		"RoastRun", "RoastRunMCP", "super-roast", "super-roast-nomcp", "",
+		"post-roast-code/RoastCode", "post-roast-code/super-roast-nomcp",
+		"post-roast-code-mcp/RoastCode", "post-roast-code-mcp/super-roast",
+		"roast-code/RoastCode", "roast-code/super-roast-nomcp",
+		"roast-code-mcp/RoastCode", "roast-code-mcp/super-roast",
+		"PostTaskEval/roast-code/RoastCode", "PostTaskEval/roast-code/super-roast-nomcp",
+		"PostTaskEval/roast-code-mcp/RoastCode", "PostTaskEval/roast-code-mcp/super-roast",
 	} {
 		a.roast(ans, prefix)
 	}
@@ -81,24 +96,26 @@ func (a tinycalc) roast(ans map[string]Answer, prefix string) {
 	ans[key("RoastExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
 	ans[key("RoastJudgeExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"spec.md"}})
 	ans[key("RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
-	ans[key("super-roast-judge-cluster/RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
-	ans[key("RoastPanels/super-roast-judge-cluster/RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
-	ans[key("super-roast-scout/RoastScoutRun")] = a.scout
-	ans[key("super-roast-scout/RoastScoutRunOther")] = a.scout
-	ans[key("RoastScouts/super-roast-scout/RoastScoutRun")] = a.scout
-	ans[key("RoastScouts/super-roast-scout/RoastScoutRunOther")] = a.scout
+	for _, suf := range []string{"", "-nomcp"} {
+		ans[key("super-roast-judge-cluster"+suf+"/RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
+		ans[key("RoastPanels/super-roast-judge-cluster"+suf+"/RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
+		ans[key("super-roast-scout"+suf+"/RoastScoutRun")] = a.scout
+		ans[key("super-roast-scout"+suf+"/RoastScoutRunOther")] = a.scout
+		ans[key("RoastScouts/super-roast-scout"+suf+"/RoastScoutRun")] = a.scout
+		ans[key("RoastScouts/super-roast-scout"+suf+"/RoastScoutRunOther")] = a.scout
+		ans[key("super-roast-judge-seat"+suf+"/RoastSeatJudge")] = a.seat
+		ans[key("RoastPanels/super-roast-judge-seat"+suf+"/RoastSeatJudge")] = a.seat
+		ans[key("super-roast-judge-seat-pr"+suf+"/RoastSeatJudge")] = a.seat
+		ans[key("RoastPanels/super-roast-judge-seat-pr"+suf+"/RoastSeatJudge")] = a.seat
+		ans[key("super-roast-judge-seat-clustered"+suf+"/RoastSeatJudge")] = a.seat
+		ans[key("RoastClusterPanels/super-roast-judge-seat-clustered"+suf+"/RoastSeatJudge")] = a.seat
+		ans[key("RoastPanels/super-roast-judge-cluster"+suf+"/RoastClusterPanels/super-roast-judge-seat-clustered"+suf+"/RoastSeatJudge")] = a.seat
+		ans[key("RoastPanels/super-roast-judge-cluster"+suf+"/RoastClusterPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
+	}
 	ans[key("RoastDedupe")] = a.dedupe
-	ans[key("super-roast-judge-seat/RoastSeatJudge")] = a.seat
-	ans[key("RoastPanels/super-roast-judge-seat/RoastSeatJudge")] = a.seat
-	ans[key("super-roast-judge-seat-pr/RoastSeatJudge")] = a.seat
-	ans[key("RoastPanels/super-roast-judge-seat-pr/RoastSeatJudge")] = a.seat
-	ans[key("super-roast-judge-seat-clustered/RoastSeatJudge")] = a.seat
-	ans[key("RoastClusterPanels/super-roast-judge-seat-clustered/RoastSeatJudge")] = a.seat
-	ans[key("RoastPanels/super-roast-judge-cluster/RoastClusterPanels/super-roast-judge-seat-clustered/RoastSeatJudge")] = a.seat
 	ans[key("super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastClusterPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
-	ans[key("RoastPanels/super-roast-judge-cluster/RoastClusterPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastReport")] = a.reporter
 }
 

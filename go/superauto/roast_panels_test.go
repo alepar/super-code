@@ -17,7 +17,7 @@ import (
 
 func TestJudgeSeatValidVotesSettleCompletedOnlyDeadStopped(t *testing.T) {
 	t.Parallel()
-	v := wf.Inspect(seatChild("super-roast-judge-seat", nil))
+	v := wf.Inspect(seatChild("super-roast-judge-seat", nil, true))
 	terminals := map[string]string{}
 	for _, s := range v.States {
 		if s.Kind == "terminal" {
@@ -432,12 +432,12 @@ func TestSingleJudgeAndDeepPanelModes(t *testing.T) {
 		wantSeatAgreePref string
 	}{
 		{
-			name:              "single_judge_design_ground_only",
+			name:              "single_judge_design_ground_and_refute_only",
 			mode:              ModeDesign,
 			singleJudge:       true,
-			wantSeats:         []string{"ground"},
+			wantSeats:         []string{"ground-and-refute"},
 			wantRefute:        false,
-			wantSeatAgreePref: "single-judge (ground):",
+			wantSeatAgreePref: "single-judge (ground-and-refute):",
 		},
 		{
 			name:              "single_judge_pr_reproduce_or_ground_only",
@@ -721,7 +721,6 @@ func TestTwoFindingPRFileForksDirectlyFromJudgeExploreWithoutClusterHop(t *testi
 		return RoastInput{
 			SinglePass:  true,
 			SingleJudge: true,
-			SingleScout: true,
 			Mode:        ModePR,
 			Base:        baseSHA,
 			Head:        headSHA,
@@ -758,7 +757,7 @@ func TestTwoFindingPRFileForksDirectlyFromJudgeExploreWithoutClusterHop(t *testi
 		t.Fatalf("start: %v", err)
 	}
 
-	var sawJudgeExplore, sawFileExplore bool
+	var sawJudgeExplore, sawFileExplore, scoutPosted bool
 	var seatForkFroms []string
 	var ended bool
 	for range 100 {
@@ -784,10 +783,14 @@ func TestTwoFindingPRFileForksDirectlyFromJudgeExploreWithoutClusterHop(t *testi
 			case strings.HasSuffix(in.State, "RoastExplore"):
 				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)})
 			case strings.HasSuffix(in.State, "RoastScoutRun"):
-				out := json.RawMessage(`{"findings":[
-					{"claim":"bug 1","location":"pkg/same.go:1","paths":["pkg/same.go"],"category":"all-lanes","external":false,"evidence":"e1","kind":"ISSUE"},
-					{"claim":"bug 2","location":"pkg/same.go:2","paths":["pkg/same.go"],"category":"all-lanes","external":false,"evidence":"e2","kind":"ISSUE"}
-				]}`)
+				out := json.RawMessage(`{"findings":[]}`)
+				if !scoutPosted {
+					scoutPosted = true
+					out = json.RawMessage(`{"findings":[
+						{"claim":"bug 1","location":"pkg/same.go:1","paths":["pkg/same.go"],"category":"correctness","external":false,"evidence":"e1","kind":"ISSUE"},
+						{"claim":"bug 2","location":"pkg/same.go:2","paths":["pkg/same.go"],"category":"correctness","external":false,"evidence":"e2","kind":"ISSUE"}
+					]}`)
+				}
 				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
 			case strings.HasSuffix(in.State, "RoastDedupe"):
 				out := json.RawMessage(`{"groups":[

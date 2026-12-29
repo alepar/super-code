@@ -222,6 +222,10 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 						continue
 					}
 					switch {
+					case in.State == "OrientScope":
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+							t.Fatalf("submit OrientScope: %v", err)
+						}
 					case in.State == "Design":
 						wt := filepath.Join(subRepo, ".worktrees/super-code/hc")
 						specRel := "docs/super-code/specs/hc/design.md"
@@ -414,6 +418,10 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 						}
 					case wf.InstructionAgent:
 						switch {
+						case in.State == "OrientScope":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+								t.Fatalf("submit OrientScope: %v", err)
+							}
 						case in.State == "Design":
 							wt := filepath.Join(repo, ".worktrees/super-code/demo")
 							specRel := "docs/super-code/specs/demo/design.md"
@@ -777,6 +785,10 @@ func TestTaskWorkerConflictStopsDownstreamAndPreservesAssessment(t *testing.T) {
 				}
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+						t.Fatalf("submit OrientScope: %v", err)
+					}
 				case in.State == "Design":
 					wt := filepath.Join(repo, ".worktrees/super-code/conflict-dep")
 					specRel := "docs/super-code/specs/conflict-dep/design.md"
@@ -1068,6 +1080,10 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 					t.Fatalf("PromptFetch(%s, %q): %v", in.State, in.Name, err)
 				}
 				switch {
+				case in.State == "OrientScope":
+					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: passThroughOrientScopeJSON()}); err != nil {
+						t.Fatalf("submit OrientScope: %v", err)
+					}
 				case in.State == "Design":
 					specRel := "docs/super-code/specs/workdir-fix/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(intWtAbs, specRel)), 0o755)
@@ -1362,13 +1378,13 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 	isolate(t)
 
 	// ParseDepth & ParseMinSeverity unit checks.
-	if cfg, err := ParseDepth(""); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || cfg.SkipJudging || !cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseDepth(""); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || cfg.SkipJudging || !cfg.StepBack || !cfg.SingleJudge {
 		t.Errorf("ParseDepth(\"\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseDepth("quick"); err != nil || cfg.MaxRoastRounds != 1 || !cfg.SkipJudging || cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseDepth("quick"); err != nil || cfg.MaxRoastRounds != 1 || !cfg.SkipJudging || cfg.StepBack || !cfg.SingleJudge {
 		t.Errorf("ParseDepth(quick) = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseDepth("deep"); err != nil || cfg.MaxRoastRounds != 2 || cfg.SkipJudging || !cfg.StepBack || cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseDepth("deep"); err != nil || cfg.MaxRoastRounds != 2 || cfg.SkipJudging || !cfg.StepBack || cfg.SingleJudge {
 		t.Errorf("ParseDepth(deep) = (%+v, %v)", cfg, err)
 	}
 	if _, err := ParseDepth("turbo"); err == nil {
@@ -1492,6 +1508,9 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 			}
 			var out json.RawMessage
 			switch {
+			case in.State == "OrientScope":
+				checkNFR("OrientScope")
+				out = passThroughOrientScopeJSON()
 			case in.State == "Design":
 				checkNFR("Design")
 				wt := filepath.Join(repo, ".worktrees/super-code/fast-svc")
@@ -1708,6 +1727,10 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 						}
 					case wf.InstructionAgent:
 						switch {
+						case in.State == "OrientScope":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+								t.Fatalf("submit OrientScope: %v", err)
+							}
 						case in.State == "Design":
 							wt := filepath.Join(repo, ".worktrees/super-code/final-fix")
 							specRel := "docs/super-code/specs/final-fix/design.md"
@@ -2040,6 +2063,10 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 				}
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+						t.Fatalf("submit OrientScope: %v", err)
+					}
 				case in.State == "Design":
 					wt := filepath.Join(repo, ".worktrees/super-code/deep-3r")
 					specRel := "docs/super-code/specs/deep-3r/design.md"
@@ -2214,19 +2241,19 @@ func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
 		t.Error("ParseDesignRoast(turbo) expected error, got nil")
 	}
 
-	if cfg, err := ParseCodeRoast(""); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SkipJudging || cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout || cfg.Off {
+	if cfg, err := ParseCodeRoast(""); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SkipJudging || cfg.StepBack || !cfg.SingleJudge || cfg.Off {
 		t.Errorf("ParseCodeRoast(\"\") = (%+v, %v)", cfg, err)
 	}
 	if cfg, err := ParseCodeRoast("off"); err != nil || cfg.Depth != DepthOff || !cfg.SkipJudging || cfg.StepBack || !cfg.Off {
 		t.Errorf("ParseCodeRoast(\"off\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseCodeRoast("quick"); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SkipJudging || cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseCodeRoast("quick"); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SkipJudging || cfg.StepBack || !cfg.SingleJudge {
 		t.Errorf("ParseCodeRoast(\"quick\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseCodeRoast("standard"); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || cfg.SkipJudging || !cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseCodeRoast("standard"); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || cfg.SkipJudging || !cfg.StepBack || !cfg.SingleJudge {
 		t.Errorf("ParseCodeRoast(\"standard\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseCodeRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.MaxRoastRounds != 2 || cfg.SkipJudging || !cfg.StepBack || cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseCodeRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.MaxRoastRounds != 2 || cfg.SkipJudging || !cfg.StepBack || cfg.SingleJudge {
 		t.Errorf("ParseCodeRoast(\"deep\") = (%+v, %v)", cfg, err)
 	}
 	if _, err := ParseCodeRoast("turbo"); err == nil {
@@ -2386,6 +2413,10 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 						}
 					case wf.InstructionAgent:
 						switch {
+						case in.State == "OrientScope":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+								t.Fatalf("submit OrientScope: %v", err)
+							}
 						case in.State == "Design":
 							wt := filepath.Join(repo, ".worktrees/super-code/roast-toggles")
 							specRel := "docs/super-code/specs/roast-toggles/design.md"
@@ -2526,8 +2557,8 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 			if sawDesignRoast != tc.wantDesignRoast || sawCodeRoast != tc.wantCodeRoast {
 				t.Errorf("roasts ran: design=%v code=%v, want %v/%v", sawDesignRoast, sawCodeRoast, tc.wantDesignRoast, tc.wantCodeRoast)
 			}
-			if tc.wantDesignRoast && (len(designSeats) != 1 || !designSeats["ground"]) {
-				t.Errorf("default design-roast seats = %v, want single-judge ground", designSeats)
+			if tc.wantDesignRoast && (len(designSeats) != 1 || !designSeats["ground-and-refute"]) {
+				t.Errorf("default design-roast seats = %v, want single-judge ground-and-refute", designSeats)
 			}
 			if finalScouts != tc.wantFinalScouts {
 				t.Errorf("final regression scouts = %d, want %d", finalScouts, tc.wantFinalScouts)
@@ -2702,6 +2733,10 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 							}
 						case wf.InstructionAgent:
 							switch {
+							case in.State == "OrientScope":
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+									t.Fatalf("submit OrientScope: %v", err)
+								}
 							case in.State == "Design":
 								wt := filepath.Join(repo, ".worktrees/super-code/dgate")
 								specRel := "docs/super-code/specs/dgate/design.md"
@@ -2944,6 +2979,10 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 							}
 						case wf.InstructionAgent:
 							switch {
+							case in.State == "OrientScope":
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+									t.Fatalf("submit OrientScope: %v", err)
+								}
 							case in.State == "Design":
 								wt := filepath.Join(repo, ".worktrees/super-code/two-rev")
 								specRel := "docs/super-code/specs/two-rev/design.md"
@@ -3092,6 +3131,7 @@ func TestDesignGateBriefWriteFailureStopsAtStopHard(t *testing.T) {
 				"base":           "main",
 				"repo":           ".",
 				DesignModeParam:  string(DesignModeInteractive),
+				OrientParam:      string(DepthOff),
 				DesignRoastParam: string(DepthOff),
 				CodeRoastParam:   string(DepthOff),
 				"suite-command":  "true",
@@ -3187,6 +3227,7 @@ func TestDesignGateFeedbackReadFailureStopsAtStopHard(t *testing.T) {
 				"base":           "main",
 				"repo":           ".",
 				DesignModeParam:  string(DesignModeInteractive),
+				OrientParam:      string(DepthOff),
 				DesignRoastParam: string(DepthOff),
 				CodeRoastParam:   string(DepthOff),
 				"suite-command":  "true",

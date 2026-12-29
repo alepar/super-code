@@ -187,6 +187,7 @@ func TestReservedDesignGateDelivery(t *testing.T) {
 					"suite-command":            "true",
 					"build-command":            "",
 					DesignModeParam:            string(DesignModeInteractive),
+					OrientParam:                string(DepthOff),
 					DesignRoastParam:           string(DepthOff),
 					CodeRoastParam:             string(DepthOff),
 					measurementExecutableParam: "super",

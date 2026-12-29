@@ -216,7 +216,7 @@ func installedSuiteReceiptCLI(t *testing.T, bin string) {
 }
 
 // TestStandaloneSuiteReceiptExternalCLI checks the standalone supercode entry
-// reaches Design using the relocated driver without installing into workspace.
+// reaches OrientScope using the relocated driver without installing into workspace.
 func TestStandaloneSuiteReceiptExternalCLI(t *testing.T) {
 	t.Parallel()
 	first, _ := measurementDrivers(t, setup(t))
@@ -255,7 +255,7 @@ func TestStandaloneSuiteReceiptExternalCLI(t *testing.T) {
 		}
 		for _, instruction := range instructions {
 			if instruction.Kind == wf.InstructionAgent {
-				if instruction.State != "Design" {
+				if instruction.State != "OrientScope" {
 					t.Fatalf("unexpected agent: %+v", instruction)
 				}
 				found = true
@@ -269,7 +269,7 @@ func TestStandaloneSuiteReceiptExternalCLI(t *testing.T) {
 	}
 	if !found {
 		s.dumpTail()
-		t.Fatal("standalone supercode never reached Design")
+		t.Fatal("standalone supercode never reached OrientScope")
 	}
 	if _, err := os.Stat(filepath.Join(s.dir, installBinPath)); !os.IsNotExist(err) {
 		t.Fatalf("unexpected install: %v", err)

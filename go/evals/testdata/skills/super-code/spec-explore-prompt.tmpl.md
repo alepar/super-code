@@ -52,6 +52,9 @@ matching the Output Contract. Do **not** implement tasks, edit files, or write d
 ## Boundaries
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands.
+- Side effects outside the run (hard rule): when MCP tools are available, use
+  read/search/get/list/inspect tools only; never send messages, post comments, create/update
+  external issues or docs, or mutate external state.
 - Finish immediately with the printed engine submission command under Submission.
 
 {{> scratch}}

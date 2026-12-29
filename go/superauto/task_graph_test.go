@@ -879,6 +879,10 @@ func TestTaskGraphEnforcesParallelParam(t *testing.T) {
 						}
 					case wf.InstructionAgent:
 						switch {
+						case in.State == "OrientScope":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+								t.Fatalf("submit OrientScope: %v", err)
+							}
 						case in.State == "Design":
 							wt := filepath.Join(repo, ".worktrees/super-code/par-check")
 							specRel := "docs/super-code/specs/par-check/design.md"

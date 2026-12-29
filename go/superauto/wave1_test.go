@@ -176,6 +176,10 @@ func TestWave1VerifyRecoverFixesRedSuiteAndPreservesReviewedAncestor(t *testing.
 				}
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+						t.Fatalf("submit OrientScope: %v", err)
+					}
 				case in.State == "Design":
 					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
@@ -334,6 +338,8 @@ func TestWave1VerifySuiteUnavailableAndExhaustedBounds(t *testing.T) {
 						_ = x.Answer(runID, in.State, "coordinator")
 					case wf.InstructionAgent:
 						switch {
+						case in.State == "OrientScope":
+							_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 						case in.State == "Design":
 							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
@@ -429,6 +435,8 @@ func TestWave1BaselineSuiteOptInAndPreExistingOnlyEscape(t *testing.T) {
 				_ = x.Answer(runID, in.State, "coordinator")
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 				case in.State == "Design":
 					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
@@ -601,6 +609,8 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
@@ -681,6 +691,8 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)
@@ -1135,6 +1147,8 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 				_ = x.Answer(fRunID, in.State, "coordinator")
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					_, _ = x.Submit(fRunID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 				case in.State == "Design":
 					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = os.MkdirAll(filepath.Dir(filepath.Join(intWT, specRel)), 0o755)

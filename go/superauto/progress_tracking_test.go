@@ -20,7 +20,7 @@ func TestProgressTrackAuditAcrossRegistrations(t *testing.T) {
 	wantTrack := map[string]string{
 		"TaskGraph":            "tasks",
 		"FixTasks":             "fix-tasks",
-		"ResearchGraph":        "research",
+		"OrientGraph":          "orient",
 		"RoastScouts":          "roast-scouts",
 		"RoastPanels":          "roast-panels",
 		"DeclineJudge":         "decline-judge",

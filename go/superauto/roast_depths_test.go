@@ -67,10 +67,10 @@ func TestUnifiedDepthParsingDefaultsAndInheritance(t *testing.T) {
 	}
 
 	wantTable := map[RoastDepth]DepthConfig{
-		DepthOff:      {Depth: DepthOff, MaxRoastRounds: 0, SkipJudging: true, StepBack: false, SingleJudge: true, SingleScout: false, Off: true},
-		DepthQuick:    {Depth: DepthQuick, MaxRoastRounds: 1, SkipJudging: true, StepBack: false, SingleJudge: true, SingleScout: false, Off: false},
-		DepthStandard: {Depth: DepthStandard, MaxRoastRounds: 1, SkipJudging: false, StepBack: true, SingleJudge: true, SingleScout: false, Off: false},
-		DepthDeep:     {Depth: DepthDeep, MaxRoastRounds: 2, SkipJudging: false, StepBack: true, SingleJudge: false, SingleScout: false, Off: false},
+		DepthOff:      {Depth: DepthOff, MaxRoastRounds: 0, SkipJudging: true, StepBack: false, SingleJudge: true, Off: true},
+		DepthQuick:    {Depth: DepthQuick, MaxRoastRounds: 1, SkipJudging: true, StepBack: false, SingleJudge: true, Off: false},
+		DepthStandard: {Depth: DepthStandard, MaxRoastRounds: 1, SkipJudging: false, StepBack: true, SingleJudge: true, Off: false},
+		DepthDeep:     {Depth: DepthDeep, MaxRoastRounds: 2, SkipJudging: false, StepBack: true, SingleJudge: false, Off: false},
 	}
 
 	for _, raw := range []struct {
@@ -406,6 +406,10 @@ func TestQuickModeSkipJudgingEndToEnd(t *testing.T) {
 					key := stateKey(in.State)
 					visits[key]++
 					switch {
+					case in.State == "OrientScope":
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+							t.Fatalf("submit OrientScope: %v", err)
+						}
 					case in.State == "Design":
 						_ = commitInWorktree(t, intWT, specRel, "# Spec v1\n", "add spec v1")
 						raw, _ := json.Marshal(map[string]any{
@@ -871,33 +875,41 @@ func TestDesignMultiRoundStepBackAndDeltaSpecEndToEnd(t *testing.T) {
 		}
 	})
 
-	t.Run("deep_with_roast_and_hybrid_research_accumulates_dossier_and_deducts_spike_budget", func(t *testing.T) {
+	t.Run("deep_with_roast_and_orient_research_accumulates_dossier_and_deducts_spike_budget", func(t *testing.T) {
 		t.Parallel()
-		for _, mode := range []string{"roast", "hybrid"} {
+		for _, mode := range []string{"roast-only", "orient+roast"} {
 			t.Run(mode, func(t *testing.T) {
 				t.Parallel()
-				spikeCap := "1"
+				orientMode := string(DepthOff)
 				wantTotalItems := 2
-				if mode == "hybrid" {
-					spikeCap = "2" // 1 triage spike + 1 round-1 roast counter-spike -> 0 left for round 2!
+				if mode == "orient+roast" {
+					orientMode = string(DepthStandard) // 1 orient spike + 1 round-1 roast counter-spike + 1 round-2 docs-verify = 3
 					wantTotalItems = 3
 				}
-				r := newResearchRun(t, mode, map[string]string{
+				r := newResearchRun(t, "roast", map[string]string{
+					OrientParam:      orientMode,
 					DesignRoastParam: string(DepthDeep),
-					SpikeCapParam:    spikeCap,
+					SpikeCapParam:    "1", // 1 roast counter-spike in round 1 -> 0 left for round 2!
 				})
-				if mode == "hybrid" {
-					r.handlers["ResearchTriage"] = triageWith(spikeItem("R1"))
-					r.handlers["SpikeWorker"] = func(in wf.Instruction) (json.RawMessage, bool) {
+				if mode == "orient+roast" {
+					r.handlers["OrientScope"] = func(wf.Instruction) (json.RawMessage, bool) {
+						out, _ := json.Marshal(OrientScopeOut{
+							SourcesSurveyed: []SourceSurveyEntry{{Source: "local probe", Used: true, Reason: "Run flag probe."}},
+							Threads:         []ResearchItem{spikeItem("R1")},
+							Rationale:       "Verify base flag parsing before design.",
+						})
+						return out, true
+					}
+					r.handlers["OrientSpikeWorker"] = func(in wf.Instruction) (json.RawMessage, bool) {
 						logPath := absIn(r.repo, in.Inputs["SPIKE_LOG_PATH"])
 						_ = os.MkdirAll(filepath.Dir(logPath), 0o755)
-						_ = os.WriteFile(logPath, []byte("triage probe ok\n"), 0o644)
+						_ = os.WriteFile(logPath, []byte("orient probe ok\n"), 0o644)
 						f := ResearchFinding{
 							ID: "R1", Kind: ResearchSpike, Status: ResearchVerified,
-							Conclusion:         "triage spike verified base flag",
+							Conclusion:         "orient spike verified base flag",
 							DesignImplications: []string{"keep flag parsing in main"},
 							SpikeCommand:       "go run ./probe", SpikeArtifact: logPath,
-							Citations: []ResearchCitation{{Source: "go run ./probe", Quote: "triage probe ok"}},
+							Citations: []ResearchCitation{{Source: "go run ./probe", Quote: "orient probe ok"}},
 						}
 						out, _ := json.Marshal(f)
 						return out, true
@@ -1107,6 +1119,8 @@ func TestDesignMultiRoundStepBackAndDeltaSpecEndToEnd(t *testing.T) {
 				case wf.InstructionAgent:
 					key := stateKey(in.State)
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						_ = commitInWorktree(t, intWT, specRel, "# Spec\n", "v1")
 						raw, _ := json.Marshal(map[string]any{
@@ -1239,6 +1253,8 @@ func TestDesignMultiRoundStepBackAndDeltaSpecEndToEnd(t *testing.T) {
 				}
 				key := stateKey(in.State)
 				switch {
+				case in.State == "OrientScope":
+					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 				case in.State == "Design":
 					_ = commitInWorktree(t, intWT, specRel, "# Interactive Spec v1\n", "v1")
 					_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: trimPlanJSON(t, specRel, "v1", []TaskSpec{t1})})
@@ -1381,6 +1397,8 @@ func TestCodeRoastStandardAndDeepStepBackTwoRoundCapEndToEnd(t *testing.T) {
 					key := stateKey(in.State)
 					visits[key]++
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						_ = commitInWorktree(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
@@ -1766,6 +1784,8 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 					key := stateKey(in.State)
 					gotModels[key] = in.Dispatch.Model
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						_ = commitInWorktree(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{

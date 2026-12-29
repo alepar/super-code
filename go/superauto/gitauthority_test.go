@@ -176,11 +176,14 @@ func TestGitWritingInstructionsCarryGitAuthority(t *testing.T) {
 			SuiteParam: "go test ./...", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 		}),
 		wftest.WithOptions(Options{Autonomous: true, SkipPlanRoast: true}),
-	).Run(wftest.SubmitAt("Design", DesignPlan{
-		RequirementConflict: &RequirementConflict{
-			Requirements: []ConflictGuarantee{{Ref: "R1", Guarantee: "always fast"}, {Ref: "R2", Guarantee: "always synchronous"}},
-			Condition:    "stall", SupportedCondition: "normal", ExceptionalLimitation: "cannot both block and return", DirectCheck: "direct check",
-		},
-	}))
+	).Run(
+		wftest.SubmitAt("OrientScope", passThroughOrientScopeJSON()),
+		wftest.SubmitAt("Design", DesignPlan{
+			RequirementConflict: &RequirementConflict{
+				Requirements: []ConflictGuarantee{{Ref: "R1", Guarantee: "always fast"}, {Ref: "R2", Guarantee: "always synchronous"}},
+				Condition:    "stall", SupportedCondition: "normal", ExceptionalLimitation: "cannot both block and return", DirectCheck: "direct check",
+			},
+		}),
+	)
 	checkInst(t, tr, map[string]bool{"Design": true})
 }

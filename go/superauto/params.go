@@ -115,7 +115,40 @@ var (
 	beadIDParam = wf.ParamSpec{Name: BeadIDParam, Value: "", Source: "optional external bead ID to mark at run edges"}
 	epicOptSpec = wf.ParamSpec{Name: EpicParam, Value: "", Source: "optional external epic ID to mark at run edges"}
 	nfrParam    = wf.ParamSpec{Name: NFRParam, Value: "", Source: "optional non-functional requirements; @<path> reads it from a file in the workspace", File: true}
+
+	roastGoalParam = wf.ParamSpec{
+		Name:   "goal",
+		Value:  "",
+		Source: "optional original user goal for design-mode proportionality checks; @<path> reads it from a file in the workspace",
+		File:   true,
+	}
+	roastDesignResearchParamSpec = wf.ParamSpec{
+		Name:   DesignResearchParam,
+		Value:  "on (mode=design, depth!=quick) | off",
+		Source: "optional roast-time design research and counter-spikes (design mode): on or off",
+		Derive: func(rc wf.RunContext) (string, error) {
+			if RoastMode(strings.TrimSpace(rc.Params["mode"])) == ModeDesign &&
+				depthValue(rc.Params[DepthParam]).Depth != DepthQuick {
+				return "on", nil
+			}
+			return string(ResearchModeOff), nil
+		},
+	}
 )
+
+func roastResearchPreflight() wf.PreflightCheck {
+	return wf.PreflightCheck{Name: DesignResearchParam, Run: func(c wf.PreflightContext) *wf.Refusal {
+		if raw := strings.TrimSpace(c.Params[DesignResearchParam]); raw != "" {
+			if _, err := ParseResearchMode(raw); err != nil {
+				return &wf.Refusal{Cause: err.Error(), Remedy: "pass design-research=on|off"}
+			}
+		}
+		if _, err := parseCap(SpikeCapParam, c.Params[SpikeCapParam], DefaultSpikeCap, maxSpikeCap); err != nil {
+			return &wf.Refusal{Cause: err.Error(), Remedy: fmt.Sprintf("pass spike-cap=0..%d", maxSpikeCap)}
+		}
+		return nil
+	}}
+}
 
 func DefaultOptions() Options { return Options{Autonomous: true} }
 
@@ -137,6 +170,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		judgeCapParamSpec,
 		parallelParamSpec,
 		depthShorthandParamSpec,
+		orientParamSpec,
 		designRoastParamSpec,
 		codeRoastParamSpec,
 		productCritiqueParamSpec,
@@ -151,15 +185,18 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr)"},
 		{Name: "worktree", Value: ".", Source: "optional worktree path relative to the workspace"},
 		{Name: "profile", Value: "", Source: "optional environment profile for the report header and severity"},
+		roastGoalParam,
 		nfrParam,
 		judgeCapParamSpec,
 		depthParamSpec,
 		minSeverityParamSpec,
+		roastDesignResearchParamSpec,
+		spikeCapParamSpec,
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), designModePreflight(), baselineSuitePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), orientPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), designModePreflight(), baselineSuitePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), roastResearchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
 	}
 	for i := range registrations {
 		registrations[i].Def.Assets(bc.SkillsDir)

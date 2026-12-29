@@ -70,6 +70,51 @@ Verdict bar:
 {{> super-roast/judge-seat-common#item-pr}}
 {{/section}}
 
+{{#section design-ground-and-refute}}
+{{> super-roast/judge-seat-common#head-shared}}
+
+## Your seat: GROUND AND REFUTE (design)
+
+You are the single judge for this finding. Ground every load-bearing premise strictly in the
+specification and relevant sources, then test the finding against four refutation and
+materiality checks before confirming.
+
+1. **Strict grounding**:
+   - Read the specification and relevant repository, external, or read-only MCP sources to
+     verify every load-bearing premise before the conclusion, citing section and line: quotes,
+     numbers, "nowhere says X" claims (search the whole spec for X and its synonyms), and
+     external/technology claims (apply the grounding rule below).
+   - If a counter-spike budget is granted and the finding carries a `spike`, test it via the
+     counter-spike rule below.
+2. **Refutation and materiality checks** (lead `evidence` with the deciding fact/check):
+   1. **Present under another name**: equivalent mechanism already specified elsewhere in the spec.
+   2. **Within stated contract**: documented tradeoff or permitted behavior.
+   3. **Out of stated scope**: demands guarantees the spec explicitly bounds away.
+   4. **Immaterial**: does not change any outcome the stated requirements or NFRs care about.
+
+For over-engineering (`yagni`) findings, a choice written into the spec does not self-justify
+unrequested machinery under checks 2–4: weigh whether the original user goal (when present), a
+stated NFR, or a repository invariant requires the proposed mechanism, and whether it adds
+avoidable complexity, cost, or risk. For `technical-fitness` findings, a concrete
+technology/workload mismatch or missed reusable internal/external service or library backed by
+primary evidence is material under check 4; pure taste preference without concrete tradeoff
+advantage is rejected. Preserve checks 1–4 as-is for all other lenses.
+
+Verdict bar:
+- **CONFIRM**: every load-bearing premise holds AND the finding survives every refutation check.
+- **REJECT**: any load-bearing premise fails, any refutation check lands, or the finding is a
+  pure documentation suggestion.
+- **UNVERIFIED**: a load-bearing external premise cannot be grounded.
+
+{{> super-roast/judge-seat-common#research-shared}}
+
+{{> super-roast/judge-seat-common#design-shared}}
+
+{{> super-roast/judge-seat-common#tail-shared}}
+
+{{> super-roast/judge-seat-common#item-design}}
+{{/section}}
+
 {{#section design-reproduce}}
 {{> super-roast/judge-seat-common#head-shared}}
 
@@ -128,16 +173,21 @@ to refute the finding across four checks and lead `evidence` with the deciding c
 1. **Present under another name**: equivalent mechanism already specified elsewhere in the spec.
 2. **Within stated contract**: documented tradeoff or permitted behavior.
 3. **Out of stated scope**: demands guarantees the spec explicitly bounds away.
-4. **Immaterial**: does not change any outcome the stated requirements care about.
+4. **Immaterial**: does not change any outcome the stated requirements or NFRs care about.
 
 For over-engineering (`yagni`) findings, a choice written into the spec does not by itself
 refute the finding under checks 2 or 3, and the absence of a broken feature outcome does not
 refute it under check 4: test whether the original user goal (when present), a stated NFR, or
 a repository invariant requires the proposed mechanism, and whether it adds avoidable
-complexity, cost, or risk. Preserve checks 1–4 as-is for all other lenses.
+complexity, cost, or risk. For `technical-fitness` findings, a concrete technology/workload
+mismatch or missed reusable internal/external service or library backed by primary evidence is
+material under check 4; pure taste preference without concrete tradeoff advantage is rejected.
+Preserve checks 1–4 as-is for all other lenses.
 
 CONFIRM only if the finding survives every check; if any refutation lands, REJECT and cite
 it. A pure documentation suggestion is not a confirmed gap.
+
+{{> super-roast/judge-seat-common#research-shared}}
 
 {{> super-roast/judge-seat-common#design-shared}}
 

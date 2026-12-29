@@ -143,6 +143,10 @@ func TestWave2ContractTaskSkeletonAutoCompileRepairAndWave1FanOut(t *testing.T) 
 				}
 			case wf.InstructionAgent:
 				switch {
+				case in.State == "OrientScope":
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+						t.Fatalf("submit OrientScope: %v", err)
+					}
 				case in.State == "Design":
 					specRel := "docs/super-code/specs/" + slug + "/design.md"
 					_ = commitInWorktree(t, intWT, specRel, "# Contract Spec\nShared Op interface.\n", "add spec")
@@ -370,6 +374,10 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 					}
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()}); err != nil {
+							t.Fatalf("submit OrientScope: %v", err)
+						}
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitInWorktree(t, intWT, specRel, "# Greeting Spec\ngreeting.txt=HELLO, farewell.txt=BYE\n", "add spec")
@@ -547,6 +555,8 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 					_ = x.Answer(runID, in.State, "coordinator")
 				case wf.InstructionAgent:
 					switch {
+					case in.State == "OrientScope":
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 					case in.State == "Design":
 						specRel := "docs/super-code/specs/" + slug + "/design.md"
 						_ = commitInWorktree(t, intWT, specRel, "# Spec\n", "add spec")
@@ -748,6 +758,8 @@ func TestWave2FixReproVerifyAndDeclineJudgeEndToEnd(t *testing.T) {
 						_ = x.Answer(runID, in.State, "coordinator")
 					case wf.InstructionAgent:
 						switch {
+						case in.State == "OrientScope":
+							_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 						case in.State == "Design":
 							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = commitInWorktree(t, intWT, specRel, "# Spec\nval.txt must contain 42.\n", "add spec")
@@ -972,6 +984,8 @@ func TestWave2NonAuthorCritiqueVerifyAndScenarioReplay(t *testing.T) {
 						_ = x.Answer(runID, in.State, "coordinator")
 					case wf.InstructionAgent:
 						switch {
+						case in.State == "OrientScope":
+							_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughOrientScopeJSON()})
 						case in.State == "Design":
 							specRel := "docs/super-code/specs/" + slug + "/design.md"
 							_ = commitInWorktree(t, intWT, specRel, "# App Spec\n", "add spec")

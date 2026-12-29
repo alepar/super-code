@@ -35,6 +35,7 @@ type RoastJudgeClusterInput struct {
 	Round            int                             `json:"round"`
 	SingleJudge      bool                            `json:"singleJudge,omitempty"`
 	InputsText       string                          `json:"inputsText"`
+	Profile          string                          `json:"profile,omitempty"`
 	Goal             string                          `json:"goal,omitempty"`
 	NFR              string                          `json:"nfr,omitempty"`
 	Findings         []RoastFinding                  `json:"findings"`
@@ -290,6 +291,7 @@ func newRoastJudgeClusterInput(c roastJudgeCluster, plan RoastPlan, judgeBundle 
 		Round:            plan.Round,
 		SingleJudge:      plan.SingleJudge,
 		InputsText:       plan.InputsText,
+		Profile:          plan.Profile,
 		Goal:             plan.Goal,
 		NFR:              plan.NFR,
 		Findings:         c.Findings,
@@ -297,7 +299,7 @@ func newRoastJudgeClusterInput(c roastJudgeCluster, plan RoastPlan, judgeBundle 
 	}
 }
 
-func judgeClusterChild() *wf.Def {
+func judgeClusterChild(mcpEnabled bool) *wf.Def {
 	type (
 		RoastJudgeFilePrep    struct{}
 		RoastJudgeFileExplore struct{}
@@ -306,7 +308,11 @@ func judgeClusterChild() *wf.Def {
 		RoastClusterDone      struct{}
 		RoastClusterFailed    struct{}
 	)
-	d := wf.New("super-roast-judge-cluster")
+	suffix := ""
+	if !mcpEnabled {
+		suffix = "-nomcp"
+	}
+	d := wf.New("super-roast-judge-cluster" + suffix)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	bundleObs := observeClusterFileBundle()
@@ -316,7 +322,7 @@ func judgeClusterChild() *wf.Def {
 		return decodeClusterFileBundle(in, res, err), nil
 	}).Observes(bundleObs)
 
-	fileExplore := wf.NewAgent[RoastJudgeFileExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("explore")
+	fileExplore := wf.NewAgent[RoastJudgeFileExplore, RoastExploreOut](d).Dispatch(roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStandard))...).Labels("explore")
 
 	clusterPanels := wf.NewSpawnGraph[RoastClusterPanels](d, func(c wf.Ctx) (wf.GraphSpec, error) {
 		in := wf.InputOf[RoastJudgeClusterInput](c)
@@ -341,6 +347,7 @@ func judgeClusterChild() *wf.Def {
 						Round:      in.Round,
 						Mode:       in.Mode,
 						InputsText: in.InputsText,
+						Profile:    in.Profile,
 						Goal:       in.Goal,
 						NFR:        in.NFR,
 						Finding:    f.blind(),
@@ -354,6 +361,7 @@ func judgeClusterChild() *wf.Def {
 			SingleJudge:      in.SingleJudge,
 			SeatTemplate:     "judge-seat-clustered",
 			InputsText:       in.InputsText,
+			Profile:          in.Profile,
 			Goal:             in.Goal,
 			NFR:              in.NFR,
 			Items:            itemsMap,
@@ -364,7 +372,7 @@ func judgeClusterChild() *wf.Def {
 		}
 		return wf.GraphSpec{Nodes: nodes, Meta: metaRaw}, nil
 	}).
-		Template("judge-seat-clustered", seatChild("super-roast-judge-seat-clustered", fileExplore)).
+		Template("judge-seat-clustered", seatChild("super-roast-judge-seat-clustered"+suffix, fileExplore, mcpEnabled)).
 		Template("identity-judge", identityChild()).
 		Bounds(wf.GraphBounds{MaxNodes: 4 * maxJudgeClusterSize, MaxDepth: 4, MaxExpandRounds: 2*maxJudgeClusterSize + 4}).
 		Parallel(8).
@@ -397,7 +405,7 @@ func judgeClusterChild() *wf.Def {
 		for _, f := range in.Findings {
 			var votes []RoastSeatVote
 			lostSeat := false
-			for _, suffix := range []string{"-reproduce-or-ground", "-ground", "-reproduce", "-refute"} {
+			for _, suffix := range []string{"-reproduce-or-ground", "-ground-and-refute", "-ground", "-reproduce", "-refute"} {
 				nodeID := f.ID + suffix
 				if n, ok := completedByID[nodeID]; ok {
 					if sv, err := wf.DecodeNodeResult[RoastSeatVote](n); err == nil {

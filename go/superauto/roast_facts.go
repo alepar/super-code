@@ -26,7 +26,9 @@ func pooledFindings(out []RoastRawFinding, j wf.MapResult[string, RoastScoutResu
 			continue
 		}
 		for _, f := range in.Result.Findings {
-			if in.Result.Lane != "all-lanes" || strings.TrimSpace(f.Category) == "" {
+			if isScoutBundleMember(in.Result.Lane, f.Category) {
+				f.Category = strings.TrimSpace(f.Category)
+			} else if in.Result.Lane != "" {
 				f.Category = in.Result.Lane
 			}
 			raw := RoastRawFinding{
@@ -306,9 +308,17 @@ func bestConfirmingRepro(votes []RoastSeatVote) *FindingRepro {
 	return fallback
 }
 
+func allowPreExistingDemotionForPlan(plan RoastPlan) bool {
+	return plan.Mode == ModePR && !plan.DeltaMode && !plan.RegressionOnly
+}
+
 // buildFallbackReport builds a deterministic RoastReportResult directly from
 // panel verdicts when the RoastReport agent fails or is skipped on empty findings.
 func buildFallbackReport(verdicts []RoastPanelVerdict, itemsByID map[string]RoastFinding, unjudged, overflowed []RoastFinding, seatAgreement string, degraded bool) RoastReportResult {
+	return buildFallbackReportWithDemotion(verdicts, itemsByID, unjudged, overflowed, seatAgreement, degraded, true)
+}
+
+func buildFallbackReportWithDemotion(verdicts []RoastPanelVerdict, itemsByID map[string]RoastFinding, unjudged, overflowed []RoastFinding, seatAgreement string, degraded, allowPreExistingDemotion bool) RoastReportResult {
 	res := RoastReportResult{
 		Verdict:       "clean",
 		Qualifiers:    []string{},
@@ -330,11 +340,28 @@ func buildFallbackReport(verdicts []RoastPanelVerdict, itemsByID map[string]Roas
 		switch {
 		case v.Confirmed:
 			ev := f.Evidence
+			confirmCount := 0
+			allPreExisting := true
+			for _, sv := range v.Votes {
+				if sv.Verdict == "CONFIRM" {
+					confirmCount++
+					if !sv.PreExisting {
+						allPreExisting = false
+					}
+				}
+			}
 			for _, sv := range v.Votes {
 				if sv.Verdict == "CONFIRM" && sv.Evidence != "" {
 					ev = sv.Evidence
 					break
 				}
+			}
+			isTestReliability := f.Category == "test-causality-lifecycle" ||
+				f.Category == "test-isolation-environment" ||
+				f.Category == "test-suite-cost"
+			if allowPreExistingDemotion && confirmCount > 0 && allPreExisting && !isTestReliability {
+				res.Nits = append(res.Nits, fmt.Sprintf("[FYI] %s — %s (pre-existing on base: %s)", f.Location, f.Claim, ev))
+				continue
 			}
 			sev := RoastSeverity(v.Severity)
 			if sev == "" {
@@ -419,6 +446,10 @@ func buildQuickReport(items []RoastFinding, candidates []RoastLedgerCandidate, m
 	itemsByID := make(map[string]RoastFinding)
 	highestRank := len(roastSeverities)
 	for _, f := range items {
+		if strings.EqualFold(strings.TrimSpace(string(f.Kind)), "UNVERIFIED-ASSUMPTION") {
+			res.Escalations = append(res.Escalations, fmt.Sprintf("[unverified-assumption] %s — %s (quick: unverified, judging skipped)", f.Location, f.Claim))
+			continue
+		}
 		if !eligible[f.SuggestedSeverity] {
 			sevLabel := f.SuggestedSeverity
 			if sevLabel == "" {
@@ -460,7 +491,7 @@ func buildQuickReport(items []RoastFinding, candidates []RoastLedgerCandidate, m
 	return res, itemsByID
 }
 
-func renderRoastMarkdown(mode RoastMode, round int, target, head string, r RoastReportResult) string {
+func renderRoastMarkdown(mode RoastMode, round int, target, head string, r RoastReportResult, research ...ResearchFinding) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Super-Roast Report (%s, round %d)\n\n", mode, round)
 	fmt.Fprintf(&b, "verdict: %s (%d confirmed)\n", r.Verdict, len(r.Confirmed))
@@ -469,6 +500,9 @@ func renderRoastMarkdown(mode RoastMode, round int, target, head string, r Roast
 	}
 	if head != "" {
 		fmt.Fprintf(&b, "head: %s\n", head)
+	}
+	if prof := strings.TrimSpace(r.Profile); prof != "" {
+		fmt.Fprintf(&b, "profile: %s\n", prof)
 	}
 	if len(r.Qualifiers) > 0 {
 		fmt.Fprintf(&b, "qualifiers: %s\n", strings.Join(r.Qualifiers, ", "))
@@ -479,6 +513,33 @@ func renderRoastMarkdown(mode RoastMode, round int, target, head string, r Roast
 	} else {
 		for _, f := range r.Confirmed {
 			fmt.Fprintf(&b, "- [%s] %s — %s\n  Evidence: %s\n", f.Severity, f.Location, f.Claim, f.Evidence)
+		}
+	}
+	if len(research) > 0 {
+		b.WriteString("\n## Research & Spikes\n\n")
+		for _, rf := range research {
+			fmt.Fprintf(&b, "- %s — %s\n", oneLine(string(rf.Kind)), oneLine(string(rf.Status)))
+			if q := oneLine(rf.Question); q != "" {
+				fmt.Fprintf(&b, "  Question: %s\n", q)
+			}
+			if c := oneLine(rf.Conclusion); c != "" {
+				fmt.Fprintf(&b, "  Conclusion: %s\n", c)
+			}
+			if cmd := oneLine(rf.SpikeCommand); cmd != "" {
+				fmt.Fprintf(&b, "  Spike command: `%s`\n", cmd)
+			}
+			for _, cit := range rf.Citations {
+				src := oneLine(cit.Source)
+				qt := oneLine(cit.Quote)
+				switch {
+				case src != "" && qt != "":
+					fmt.Fprintf(&b, "  Citation: %s — %q\n", src, qt)
+				case src != "":
+					fmt.Fprintf(&b, "  Citation: %s\n", src)
+				case qt != "":
+					fmt.Fprintf(&b, "  Citation: %q\n", qt)
+				}
+			}
 		}
 	}
 	if len(r.Escalations) > 0 {

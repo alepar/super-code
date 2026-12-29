@@ -548,10 +548,12 @@ var runFiles = []runFile{
 	{path: runDir + superauto.CritiqueScenariosPath, producer: top + "PostTaskEvalMerge", via: "effect", evidence: superauto.CritiqueScenariosPath},
 	{path: runDir + superauto.FixReproVerifyPath, producer: top + "FixReproVerify", via: "effect", evidence: superauto.FixReproVerifyPath},
 	{path: runDir + "{mdPath}", producer: top + "super-roast/RoastFinalize", via: "effect", evidence: "{mdPath}"},
-	{path: runDir + superauto.ResearchDossierJSONPath, producer: top + "DossierCompile", via: "effect", evidence: superauto.ResearchDossierJSONPath},
-	{path: runDir + superauto.ResearchDossierMDPath, producer: top + "DossierCompile", via: "effect", evidence: superauto.ResearchDossierMDPath},
-	{path: "docs/super-code/specs/{slug}/research-dossier.md", producer: top + "DossierCompile", via: "effect", evidence: "research-dossier.md"},
-	{path: runDir + "research/spikes/{itemId}.log", producer: top + "research-spike/SpikeWorker", via: "agent", evidence: "SPIKE_LOG_PATH"},
+	{path: runDir + superauto.OrientStatePath, producer: top + "OrientWaveAccumulate", via: "effect", evidence: superauto.OrientStatePath},
+	{path: runDir + superauto.OrientLedgerPath, producer: top + "OrientWaveAccumulate", via: "effect", evidence: superauto.OrientLedgerPath},
+	{path: runDir + superauto.ResearchDossierJSONPath, producer: top + "OrientCompile", via: "effect", evidence: superauto.ResearchDossierJSONPath},
+	{path: runDir + superauto.ResearchDossierMDPath, producer: top + "OrientCompile", via: "effect", evidence: superauto.ResearchDossierMDPath},
+	{path: "docs/super-code/specs/{slug}/research-dossier.md", producer: top + "OrientCompile", via: "effect", evidence: "research-dossier.md"},
+	{path: runDir + "orient/spikes/{spikeKey}.log", producer: top + "orient-spike/OrientSpikeWorker", via: "agent", evidence: "SPIKE_LOG_PATH"},
 }
 
 func TestRunFilesHaveProducers(t *testing.T) {

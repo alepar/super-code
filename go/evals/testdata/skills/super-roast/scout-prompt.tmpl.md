@@ -133,6 +133,9 @@ directly with `nl -ba <file>`.
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands. Use your
   assigned scratch directory only for temporary files if needed.
+- Side effects outside the run (hard rule): when read-only discovery MCP tools are available,
+  use read/search/get/list/inspect tools only; never send messages, post comments,
+  create/update issues or docs, or mutate external state.
 - Never run unfiltered `rg --files --hidden` (which dumps `.worktrees/`, `.super-code/`,
   and `.git/` paths into context); scope file listings to repo source/docs or `git ls-files`.
 - Finish with the printed engine submission command under Submission.
@@ -257,9 +260,12 @@ an outside API, library behavior, runtime invariant or protocol, or picks one of
 alternatives without comparing them, and neither the spec nor the repository settles it,
 report it with `kind: "UNVERIFIED-ASSUMPTION"`, `external: true`, and a structured `spike`
 (`Question: ... / Cheapest test: ... / Kill criteria: ...`). Report it only when a wrong
-answer would change the design; check repository docs (such as `docs/`) first, and do not
-raise external research findings on pure repository-local goals unless the draft spec itself
-directly calls that external interface or library.
+answer would change the design; check repository docs (such as `docs/`) and any settled
+research dossier first. Scouts (especially `technical-fitness-feasibility`) may inspect
+external documentation or read-only org/ecosystem MCP sources whenever an existing internal
+service, shared library, stdlib primitive, or better-matched technology could replace or
+materially improve the proposed design — cite primary evidence and avoid speculative
+best-practice nits.
 
 {{#if FORKED}}
 When settled research items or a dossier are present in your forked conversation history, do
@@ -320,6 +326,11 @@ new external web searches at **at most 2** per scout.
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands. Use your
   assigned scratch directory only for temporary files if needed.
+- Side effects outside the run (hard rule): when read-only discovery MCP tools are available,
+  use read/search/get/list/inspect tools only; never send messages, post comments,
+  create/update issues or docs, or mutate external state. Never paste private goal/spec text,
+  internal repository code, secrets, or internal MCP content into public web search queries
+  (keep public web queries generic to public technology, library, or protocol names).
 - Never run unfiltered `rg --files --hidden` (which dumps `.worktrees/`, `.super-code/`,
   and `.git/` paths into context); scope file listings to repo source/docs or `git ls-files`.
 - Finish with the printed engine submission command under Submission.

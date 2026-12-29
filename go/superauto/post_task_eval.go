@@ -9,10 +9,11 @@ import (
 )
 
 const (
-	postEvalNodeOracle    = "spec-oracle-eval"
-	postEvalNodeCritique  = "product-critique"
-	postEvalNodeTestAudit = "test-diff-audit"
-	postEvalNodeRoastCode = "roast-code"
+	postEvalNodeOracle       = "spec-oracle-eval"
+	postEvalNodeCritique     = "product-critique"
+	postEvalNodeTestAudit    = "test-diff-audit"
+	postEvalNodeRoastCode    = "roast-code"
+	postEvalNodeRoastCodeMCP = "roast-code-mcp"
 )
 
 // PostOracleEvalInput is the input to the read-only spec-oracle-eval SpawnGraph node.
@@ -369,12 +370,12 @@ func postTestDiffAuditChild() *wf.Def {
 	return wf.Typed[PostTestDiffAuditInput, PostTestDiffAuditResult](d).Def()
 }
 
-func postRoastCodeChild(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
+func postRoastCodeChild(name string, roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 	type (
 		RoastCode         struct{}
 		PostRoastCodeDone struct{}
 	)
-	d := wf.New("post-roast-code")
+	d := wf.New(name)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	sub := wf.NewSub[RoastCode](d, roastChild, func(c wf.Ctx) RoastInput {

@@ -46,12 +46,16 @@ func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 	walk("", wf.Inspect(def))
 
 	wantFork := map[string]string{
-		"super-roast/super-roast-scout/RoastScoutRun":                                           "RoastExplore",
-		"super-roast/super-roast-judge-seat/RoastSeatJudge":                                     "RoastExplore",
-		"super-roast/super-roast-judge-seat-pr/RoastSeatJudge":                                  "RoastJudgeExplore",
-		"super-roast/super-roast-judge-cluster/super-roast-judge-seat-clustered/RoastSeatJudge": "RoastJudgeFileExplore",
-		"research-doc/ResearchDocWorker":                                                        "ResearchTriage",
-		"task-worker-forked/TaskWorker":                                                         "SpecExplore",
+		"super-roast/super-roast-scout/RoastScoutRun":                                                             "RoastExplore",
+		"super-roast/super-roast-judge-seat/RoastSeatJudge":                                                       "RoastExplore",
+		"super-roast/super-roast-judge-seat-pr/RoastSeatJudge":                                                    "RoastJudgeExplore",
+		"super-roast/super-roast-judge-cluster/super-roast-judge-seat-clustered/RoastSeatJudge":                   "RoastJudgeFileExplore",
+		"super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun":                                                 "RoastExplore",
+		"super-roast-nomcp/super-roast-judge-seat-nomcp/RoastSeatJudge":                                           "RoastExplore",
+		"super-roast-nomcp/super-roast-judge-seat-pr-nomcp/RoastSeatJudge":                                        "RoastJudgeExplore",
+		"super-roast-nomcp/super-roast-judge-cluster-nomcp/super-roast-judge-seat-clustered-nomcp/RoastSeatJudge": "RoastJudgeFileExplore",
+		"orient-scout-forked/OrientScoutWorker":                                                                   "OrientScope",
+		"task-worker-forked/TaskWorker":                                                                           "SpecExplore",
 	}
 	for path, want := range wantFork {
 		if got := forkFromByPath[path]; got != want {
@@ -67,7 +71,16 @@ func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 		"super-roast/super-roast-judge-cluster/RoastJudgeFileExplore",
 		"super-roast/super-roast-identity/RoastIdentityJudge",
 		"super-roast/super-roast-judge-cluster/super-roast-identity/RoastIdentityJudge",
-		"research-spike/SpikeWorker",
+		"super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+		"super-roast-nomcp/RoastDedupe",
+		"super-roast-nomcp/RoastJudgeExplore",
+		"super-roast-nomcp/super-roast-judge-cluster-nomcp/RoastJudgeFileExplore",
+		"super-roast-nomcp/super-roast-identity/RoastIdentityJudge",
+		"super-roast-nomcp/super-roast-judge-cluster-nomcp/super-roast-identity/RoastIdentityJudge",
+		"OrientScope",
+		"OrientSynthesize",
+		"orient-scout/OrientScoutWorker",
+		"orient-spike/OrientSpikeWorker",
 		"task-worker/TaskWorker",
 		"task-worker/TaskRecover",
 		"task-worker-forked/TaskRecover",
@@ -137,7 +150,7 @@ func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, forbidden := range []string{"inputsText", "goal", "nfr", "researchMode", "researchDossierPath", "researchIndex"} {
+	for _, forbidden := range []string{"inputsText", "profile", "goal", "nfr", "researchMode", "researchDossierPath", "researchIndex"} {
 		if strings.Contains(string(raw), `"`+forbidden+`"`) {
 			t.Errorf("RoastSeatFindingPayload unexpectedly contains %q: %s", forbidden, raw)
 		}
@@ -155,7 +168,7 @@ func TestForkedTemplatesOmitRedundantContextWhenForkedAndKeepFullFallback(t *tes
 		"super-roast/scout-prompt.tmpl.md",
 		"super-roast/judge-seat-common.tmpl.md",
 		"super-roast/judge-seat-prompts.tmpl.md",
-		"super-code/research-prompt.tmpl.md",
+		"super-code/orient-prompt.tmpl.md",
 	} {
 		raw, err := os.ReadFile(filepath.Join(root, rel))
 		if err != nil {
@@ -238,6 +251,7 @@ func TestForkedTemplatesOmitRedundantContextWhenForkedAndKeepFullFallback(t *tes
 	judgeSchema := prompttmpl.Schema{Inputs: map[string]prompttmpl.Field{
 		"FINDING_JSON":          {Type: &prompttmpl.Type{Kind: prompttmpl.JSON}},
 		"INPUTS":                {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}},
+		"PROFILE":               {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"GOAL":                  {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"NFR":                   {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"RESEARCH_MODE":         {Type: &prompttmpl.Type{Kind: prompttmpl.Label}, Optional: true},
@@ -254,18 +268,20 @@ func TestForkedTemplatesOmitRedundantContextWhenForkedAndKeepFullFallback(t *tes
 		"NFR":          json.RawMessage(`"UNIQUE_NFR_SENTINEL"`),
 		"SCRATCH":      json.RawMessage(`"/tmp/scratch"`),
 	}
-	judgeVals["FORKED"] = json.RawMessage(`false`)
-	freshJudge := render("super-roast/judge-seat-prompts.tmpl.md", "design-ground", judgeSchema, judgeVals)
-	if !strings.Contains(freshJudge, "UNIQUE_GOAL_SENTINEL") || !strings.Contains(freshJudge, "UNIQUE_INPUTS_SENTINEL") {
-		t.Error("fresh judge prompt missing GOAL or INPUTS")
-	}
-	judgeVals["FORKED"] = json.RawMessage(`true`)
-	forkedJudge := render("super-roast/judge-seat-prompts.tmpl.md", "design-ground", judgeSchema, judgeVals)
-	if strings.Contains(forkedJudge, "UNIQUE_GOAL_SENTINEL") || strings.Contains(forkedJudge, "UNIQUE_INPUTS_SENTINEL") || strings.Contains(forkedJudge, "UNIQUE_NFR_SENTINEL") {
-		t.Error("forked judge prompt must omit redundant GOAL/INPUTS/NFR")
-	}
-	if !strings.Contains(forkedJudge, "Forked context") {
-		t.Error("forked judge prompt missing Forked context guidance")
+	for _, section := range []string{"design-ground", "design-ground-and-refute"} {
+		judgeVals["FORKED"] = json.RawMessage(`false`)
+		freshJudge := render("super-roast/judge-seat-prompts.tmpl.md", section, judgeSchema, judgeVals)
+		if !strings.Contains(freshJudge, "UNIQUE_GOAL_SENTINEL") || !strings.Contains(freshJudge, "UNIQUE_INPUTS_SENTINEL") {
+			t.Errorf("%s: fresh judge prompt missing GOAL or INPUTS", section)
+		}
+		judgeVals["FORKED"] = json.RawMessage(`true`)
+		forkedJudge := render("super-roast/judge-seat-prompts.tmpl.md", section, judgeSchema, judgeVals)
+		if strings.Contains(forkedJudge, "UNIQUE_GOAL_SENTINEL") || strings.Contains(forkedJudge, "UNIQUE_INPUTS_SENTINEL") || strings.Contains(forkedJudge, "UNIQUE_NFR_SENTINEL") {
+			t.Errorf("%s: forked judge prompt must omit redundant GOAL/INPUTS/NFR", section)
+		}
+		if !strings.Contains(forkedJudge, "Forked context") {
+			t.Errorf("%s: forked judge prompt missing Forked context guidance", section)
+		}
 	}
 
 	// Verify #1: explore prompts require line-numbered reads (nl -ba) and forked scouts reuse them.
