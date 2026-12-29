@@ -2,7 +2,7 @@
   "name": "super-code",
   "displayName": "super-code",
   "description": "Autonomous software development (/super-code) and adversarial review (/super-roast), powered by the alepar/super workflow engine",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "author": {
     "name": "alepar",
     "url": "https://github.com/alepar"
