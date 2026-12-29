@@ -246,7 +246,7 @@ func postProductCritiqueChild() *wf.Def {
 		}, nil
 	})
 	productCritique := wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).
-		Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell()).
+		Dispatch(wf.ModelTier(wf.TierTop), wf.Shell()).
 		Labels("critique")
 	done := wf.NewTerminal[PostProductCritiqueDone](d, wf.Success)
 

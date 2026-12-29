@@ -201,7 +201,7 @@ type (
 )
 
 // taskWorkerChild builds the "task-worker" (or "task-worker-forked") SpawnGraph template:
-// TaskPrepare (Compute) -> TaskWorker (Agent, TierStandard) -> bounded
+// TaskPrepare (Compute) -> TaskWorker (Agent, TierStrong) -> bounded
 // TaskRecover (Agent, TierStrong, max 1 visit) on worker failure/block.
 // Only TaskWorker carries wf.ForkFrom when configured; TaskRecover is never forked.
 func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWorkerResult] {
@@ -258,7 +258,7 @@ func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWor
 		}, nil
 	}).Observes(tipObs)
 
-	workerDispatch := []wf.DispatchOption{wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.MCPNone()}
+	workerDispatch := []wf.DispatchOption{wf.ModelTier(wf.TierStrong), wf.Writable(), wf.Shell(), wf.MCPNone()}
 	if forkUpstream != nil {
 		workerDispatch = append(workerDispatch, wf.ForkFrom(forkUpstream))
 	}
@@ -643,7 +643,7 @@ fi`
 
 	removeWorktree := wf.NewCompute[RemoveWorktree](d, func(wf.Ctx) (bool, error) { return true, nil })
 
-	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.MCPNone()).GitAuthority(GitAuthorityFor()).Labels("code")
+	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable(), wf.Shell(), wf.MCPNone()).GitAuthority(GitAuthorityFor()).Labels("code")
 	landInfraGate := wf.NewGate[LandInfraGate, LandInfraAnswer](
 		d,
 		"Landing hit a git infrastructure or sandbox error. Fix the repository or sandbox permissions and choose retry, or abort landing this task.",
@@ -927,8 +927,8 @@ func attachOracleVisible(spec *wf.GraphSpec, visibleDir, visibleManifest string)
 }
 
 // buildInitialTaskGraph builds the TaskGraph wf.GraphSpec from DesignPlan.Tasks.
-// NodeSpec.Tier is omitted so TaskWorker runs at TierStandard while TaskRecover
-// retains its declared TierStrong dispatch; wave-1 tasks (len(After) == 0) use
+// NodeSpec.Tier is omitted so TaskWorker and TaskRecover keep their declared
+// TierStrong dispatch; wave-1 tasks (len(After) == 0) use
 // "task-worker-forked" when 2+ wave-1 tasks exist so they inherit SpecExplore.
 func buildInitialTaskGraph(plan DesignPlan, slug, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string) wf.GraphSpec {
 	wave1Count := countWave1Tasks(plan.Tasks)

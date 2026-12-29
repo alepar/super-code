@@ -728,7 +728,7 @@ func orientScoutChild(defName string, forkUpstream wf.State) *wf.Def {
 	prep := wf.NewCompute[OrientScoutPrep](d, func(c wf.Ctx) (orientWorkerPrep, error) {
 		return prepOrientWorker(wf.InputOf[OrientWorkerInput](c)), nil
 	})
-	opts := []wf.DispatchOption{wf.ModelTier(wf.TierStandard), wf.Network(), wf.Shell()}
+	opts := []wf.DispatchOption{wf.ModelTier(wf.TierTop), wf.Network(), wf.Shell()}
 	if forkUpstream != nil {
 		opts = append(opts, wf.ForkFrom(forkUpstream))
 	}
@@ -787,7 +787,7 @@ func orientSpikeChild() *wf.Def {
 		return p, nil
 	})
 	worker := wf.NewAgent[OrientSpikeWorker, ResearchFinding](d).
-		Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.Network()).
+		Dispatch(wf.ModelTier(wf.TierTop), wf.Writable(), wf.Shell(), wf.Network()).
 		Labels("orient", "research")
 	cleanup := wf.NewCompute[OrientSpikeCleanup](d, func(c wf.Ctx) (ResearchFinding, error) {
 		p := prepOrientWorker(wf.InputOf[OrientWorkerInput](c))
@@ -941,7 +941,7 @@ func addOrientPhase[PF any](
 
 	// All Orient agent states omit wf.MCPNone() and wf.MCPDefault() so MCPModeInherit applies.
 	scope := wf.NewAgent[OrientScope, OrientScopeOut](d).
-		Dispatch(wf.ModelTier(wf.TierStrong), wf.Network(), wf.Shell()).
+		Dispatch(wf.ModelTier(wf.TierTop), wf.Network(), wf.Shell()).
 		Labels("design", "orient", "research")
 
 	var prepWave *wf.Compute[OrientPrepWave, orientWavePrepOut]
@@ -1035,7 +1035,7 @@ func addOrientPhase[PF any](
 	})
 
 	synthesize = wf.NewAgent[OrientSynthesize, OrientSynthesizeOut](d).
-		Dispatch(wf.ModelTier(wf.TierStrong), wf.Network(), wf.Shell()).
+		Dispatch(wf.ModelTier(wf.TierTop), wf.Network(), wf.Shell()).
 		Labels("design", "orient", "research")
 
 	compile := wf.NewCompute[OrientCompile](d, func(c wf.Ctx) (researchDossierOut, error) {

@@ -447,9 +447,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			In("{integrationWorktree}")).
 		Key("baseline-suite", "{run}", "{baseCommit}").Idempotent().Detached(60 * time.Minute)
 
-	// 3. Design (Agent, TierStrong) and DesignTrim (independent reverse-coverage pass)
-	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
-	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
+	// 3. Design (Agent, TierTop) and DesignTrim (independent reverse-coverage pass)
+	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierTop), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
+	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierTop), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
 		return buildDesignTrimPrep(wf.OutputOf(c, design), false, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
@@ -754,7 +754,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return decodeSpecExploreBundle(wave1Count, plan.SpecPathString(), res, err), nil
 	}).Observes(specExploreBundleObs)
-	specExplore := wf.NewAgent[SpecExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("code", "explore")
+	specExplore := wf.NewAgent[SpecExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.MCPNone()).Labels("code", "explore")
 	taskWorkerForkedDef := taskWorkerChild(withTaskWorkerFork("task-worker-forked", specExplore)).Def()
 
 	taskGraph := wf.NewSpawnGraph[TaskGraph](d, func(c wf.Ctx) (wf.GraphSpec, error) {
@@ -1425,7 +1425,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	}).Observes(suiteReceiptObs, baselineReceiptObs)
 
 	verifyRecover := wf.NewAgent[VerifyRecover, VerifyRecoverOutput](d).
-		Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.MCPNone()).
+		Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable(), wf.Shell(), wf.MCPNone()).
 		GitAuthority(GitAuthorityFor()).
 		Labels("code", "verify")
 
@@ -1547,7 +1547,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	})
 
 	productCritiqueVerify := wf.NewAgent[ProductCritiqueVerify, ProductCritiqueOutput](d).
-		Dispatch(wf.ModelTier(wf.TierStandard), wf.Shell()).
+		Dispatch(wf.ModelTier(wf.TierTop), wf.Shell()).
 		Labels("critique")
 
 	finalCritiqueReplayPrep := wf.NewCompute[FinalCritiqueReplayPrep](d, func(c wf.Ctx) (finalCritiqueReplayPrepOut, error) {

@@ -879,7 +879,7 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 	}
 
 	// Verify at runtime in wf.Engine that NodeSpec.Effort ("low") reaches TaskWorker instruction AND
-	// TaskRecover runs at wf.TierStrong (no longer downgraded to TierStandard!).
+	// both TaskWorker and TaskRecover run at wf.TierStrong.
 	repo := preflightReadyRepo(t, "main")
 	intTree := ".worktrees/super-code/effort-demo"
 	intBranch := "super-code/effort-demo"
@@ -928,8 +928,8 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 	if err != nil || len(ins) != 1 {
 		t.Fatalf("step 1 Next: ins=%+v err=%v", ins, err)
 	}
-	if ins[0].Dispatch.Effort != "low" || ins[0].Dispatch.Tier != wf.TierStandard {
-		t.Fatalf("TaskWorker Effort=%q Tier=%q, want effort=low tier=standard", ins[0].Dispatch.Effort, ins[0].Dispatch.Tier)
+	if ins[0].Dispatch.Effort != "low" || ins[0].Dispatch.Tier != wf.TierStrong {
+		t.Fatalf("TaskWorker Effort=%q Tier=%q, want effort=low tier=strong", ins[0].Dispatch.Effort, ins[0].Dispatch.Tier)
 	}
 	if ins[0].Tools == nil || ins[0].Tools.MCP.Mode != wf.MCPModeNone {
 		t.Fatalf("TaskWorker Tools = %+v, want MCPModeNone", ins[0].Tools)
@@ -1061,8 +1061,8 @@ func TestProductCritiqueVerifyRunsFreshAtTipWithPriorDefectsAndFixSummary(t *tes
 		t.Fatalf("ProductCritiqueVerify Dispatch.ForkFrom=%q fixUnit=%q, want empty (fresh non-author context)",
 			verifyIns.Dispatch.ForkFrom, fixUnitName)
 	}
-	if verifyIns.Dispatch.Tier != wf.TierStandard {
-		t.Errorf("ProductCritiqueVerify Dispatch.Tier = %q, want %q", verifyIns.Dispatch.Tier, wf.TierStandard)
+	if verifyIns.Dispatch.Tier != wf.TierTop {
+		t.Errorf("ProductCritiqueVerify Dispatch.Tier = %q, want %q", verifyIns.Dispatch.Tier, wf.TierTop)
 	}
 	if verifyIns.Tools != nil && verifyIns.Tools.MCP.Mode == wf.MCPModeNone {
 		t.Errorf("ProductCritiqueVerify unexpectedly set MCP.Mode=none")

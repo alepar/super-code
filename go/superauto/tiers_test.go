@@ -34,8 +34,10 @@ func servedSources(t *testing.T) map[string]string {
 
 // TestModelSitesMapToTiers: the former wf.Model sites map haiku->light,
 // sonnet->standard, opus->strong, fable->top. Roast identity and provenance
-// use standard, and focused fix verification uses strong. Auto-research adds
-// one strong triage and two standard research workers (doc, spike).
+// use standard. Focused fix verification and the coding steps (SpecExplore,
+// TaskWorker, RebaseFix, VerifyRecover) use strong. Orientation (scope,
+// synthesis, scout and spike workers), Design, DesignRefine,
+// ProductCritique and ProductCritiqueVerify use top.
 func TestModelSitesMapToTiers(t *testing.T) {
 	t.Parallel()
 	counts := map[string]int{}
@@ -48,7 +50,7 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			counts[m[1]]++
 		}
 	}
-	want := map[string]int{"TierLight": 1, "TierStandard": 14, "TierStrong": 13}
+	want := map[string]int{"TierLight": 1, "TierStandard": 7, "TierStrong": 12, "TierTop": 8}
 	total := 0
 	for k, n := range counts {
 		total += n

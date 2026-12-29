@@ -214,8 +214,8 @@ func TestWave1VerifyRecoverFixesRedSuiteAndPreservesReviewedAncestor(t *testing.
 				case in.State == "VerifyRecover":
 					recoverVisits++
 					recoverPrompt = in.Prompt
-					if in.Dispatch.Tier != wf.TierStandard {
-						t.Errorf("VerifyRecover tier = %q, want %q", in.Dispatch.Tier, wf.TierStandard)
+					if in.Dispatch.Tier != wf.TierStrong {
+						t.Errorf("VerifyRecover tier = %q, want %q", in.Dispatch.Tier, wf.TierStrong)
 					}
 					// Commit a new commit on top of reviewedHead in integration worktree.
 					fixedHead = commitInWorktree(t, intWT, "app.txt", "FIXED\n", "fix final suite failure")

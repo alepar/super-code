@@ -47,8 +47,9 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 		"@<label>.harness=<harness>",
 		"tiers supercode uses, and the steps each runs:",
 		"  light    TestDiffAudit\n",
-		"  standard DesignTrim, OrientScoutWorker, OrientSpikeWorker, ProductCritiqueVerify, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecExplore, SpecOracle, TaskWorker, VerifyRecover\n",
-		"  strong   DeclineJudgeRun, Design, DesignRefine, DesignStepBack, OrientScope, OrientSynthesize, ProductCritique, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecOracleAdjudicate, StepBack, TaskRecover\n",
+		"  standard DesignTrim, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecOracle\n",
+		"  strong   DeclineJudgeRun, DesignStepBack, RebaseFix, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecExplore, SpecOracleAdjudicate, StepBack, TaskRecover, TaskWorker, VerifyRecover\n",
+		"  top      Design, DesignRefine, OrientScope, OrientScoutWorker, OrientSpikeWorker, OrientSynthesize, ProductCritique, ProductCritiqueVerify\n",
 		"labels supercode uses, and the agent states each covers:",
 		"@verify",
 		"Model discovery by harness:",
@@ -63,13 +64,13 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 	}
 
 	superCodeModels := wf.InspectModels(defByName(t, superauto.EntrySuperCode))
-	if !slices.Contains(superCodeModels.Tiers[wf.TierStandard], "TaskWorker") ||
-		!slices.Contains(superCodeModels.Tiers[wf.TierStandard], "RoastDedupe") ||
-		!slices.Contains(superCodeModels.Tiers[wf.TierStrong], "Design") {
+	if !slices.Contains(superCodeModels.Tiers[wf.TierStrong], "TaskWorker") ||
+		!slices.Contains(superCodeModels.Tiers[wf.TierStandard], "RoastDedupe") {
 		t.Errorf("supercode tiers: %v", superCodeModels.Tiers)
 	}
-	if len(superCodeModels.Tiers[wf.TierTop]) != 0 {
-		t.Errorf("supercode top tier = %v, want empty (RoastReport is deterministic compute, RoastDedupe is standard)", superCodeModels.Tiers[wf.TierTop])
+	wantTop := []string{"Design", "DesignRefine", "OrientScope", "OrientScoutWorker", "OrientSpikeWorker", "OrientSynthesize", "ProductCritique", "ProductCritiqueVerify"}
+	if !slices.Equal(superCodeModels.Tiers[wf.TierTop], wantTop) {
+		t.Errorf("supercode top tier = %v, want %v", superCodeModels.Tiers[wf.TierTop], wantTop)
 	}
 
 	// supercode text + --json + wf models parity.

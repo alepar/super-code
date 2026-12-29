@@ -60,8 +60,8 @@ Follows the exact per-phase depth pattern in `go/superauto/depth.go`:
 - Coordinated with the sibling `design-roast` work: roast-time premise verification and counter-spikes remain governed by `DesignRoast` (retaining `--param spike-cap` / roast verification controls without overlapping pre-design flags).
 
 ### Model Tiers & MCP Policy
-- **Lead states (`OrientScope`, `OrientSynthesize`):** `wf.TierStrong`, read-only, default `MCPModeInherit` (omit `wf.MCPNone()`/`wf.MCPDefault()` so both normal login-home MCPs and `--headless-mcp only:<path>` eval overrides work), `wf.Network()`, `wf.Shell()`.
-- **Worker states (`orient-scout`, `orient-spike`):** `wf.TierStandard`, default `MCPModeInherit`, `wf.Network()`, `wf.Shell()` (`orient-spike` also gets `wf.Writable()` in its detached throwaway worktree).
+- **Lead states (`OrientScope`, `OrientSynthesize`):** `wf.TierTop`, read-only, default `MCPModeInherit` (omit `wf.MCPNone()`/`wf.MCPDefault()` so both normal login-home MCPs and `--headless-mcp only:<path>` eval overrides work), `wf.Network()`, `wf.Shell()`.
+- **Worker states (`orient-scout`, `orient-spike`):** `wf.TierTop`, default `MCPModeInherit`, `wf.Network()`, `wf.Shell()` (`orient-spike` also gets `wf.Writable()` in its detached throwaway worktree).
 - **Labels:** `Labels("design", "orient")` so `--model-map @orient=...` targets orientation cleanly.
 - **Repo-wide MCP policy (aligned with `design-roast`):** Allow MCP by default on all nontrivial exploratory/design/implementation/critique steps (preserving KV-cache prefix parity across every `ForkFrom` pair), keeping `wf.MCPNone()` only on trivial mechanical steps (`RoastDedupe`, `RoastIdentityJudge`, `DeclineJudge`, `TestDiffAudit`, `RebaseFix`, `DesignTrim`) plus PR code roasting in `quick` and `standard` (`deep` code roast enables MCP). Repo-wide `wf.MCPNone()` cleanup outside `Orient` will be coordinated with the `design-roast` implementation pass to avoid merge conflicts in `roast.go`.
 
@@ -75,15 +75,15 @@ Placed between `Workspace` / `BaselineSuiteRoute` and `Design`:
 Workspace / BaselineSuiteRoute
   ├─ (orient=off|quick) ────────────────────────────────────────────────────────► Design
   └─ (orient=standard|deep)
-       └─► OrientScope (TierStrong, read-only, MCP+Network+Shell)
+       └─► OrientScope (TierTop, read-only, MCP+Network+Shell)
              ├─ (threads == []) ────────────────────────────────► OrientCompile ► Design
              ├─ (threads != []) ──► OrientPrepWave ──► OrientGraph (SpawnGraph, parallel 4)
-             │                                             │   ├── orient-scout (TierStandard, ForkFrom OrientScope on wave 1)
-             │                                             │   └── orient-spike (TierStandard, detached worktree)
+             │                                             │   ├── orient-scout (TierTop, ForkFrom OrientScope on wave 1)
+             │                                             │   └── orient-spike (TierTop, detached worktree)
              │                                             ▼
              │                                      OrientWaveAccumulate (Compute -> writes {records}/orient/ledger.md)
              │                                             ▼
-             │                                      OrientSynthesize (TierStrong, read-only, MCP+Network+Shell)
+             │                                      OrientSynthesize (TierTop, read-only, MCP+Network+Shell)
              │                                        ├─ (deep && action=="continue" && wave < maxWaves) ──► OrientPrepWave (loop)
              │                                        └─ (action=="done" || standard || wave == maxWaves) ─► OrientCompile ► Design
              └─ (any failure / block / unavailable) ──────────► OrientCompile (partial/degraded if data exists) or Design
