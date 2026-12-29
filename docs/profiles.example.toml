@@ -25,9 +25,12 @@
 # default = "multi-frontier"
 #
 # Put @label rules under [profiles.<name>.workflows.supercode] (or .superroast): a run is refused when
-# a rule names a label its entry does not have. `super-code models <entry>` lists labels, the steps
-# each covers and the models of each tier. Route a label to a harness and the tiers choose the model;
-# a version you pin here stays pinned when newer models come out.
+# a rule names a label its entry does not have. Combine atomic tags with + (order does not matter), e.g.
+# @roast+design.harness=claude or @roast+design+scout=fable. Among matching rules for a dimension
+# (harness, model, effort), the rule with the most tags wins; ties break by list and layer order.
+# `super-code models <entry>` lists atomic labels, the steps each covers and the models of each tier.
+# Route a selector to a harness and the tiers choose the model; a version you pin stays pinned when
+# newer models come out.
 
 
 # Change multi-frontier in place: at most four children forked from one session at a time.
@@ -38,15 +41,19 @@ base = "multi-frontier"
 max_concurrent_forks = 4
 
 
-# Every step of the design roast on Fable, Claude's largest family (the tiers put its scouts there,
-# and the rest on Opus). A model stays with its label: a profile based on this one that sends
-# @roast-design to another harness has to name that harness's model too.
+# Every step of the design roast on Fable, Claude's largest family (by default the tiers put its scouts
+# there and the rest on Opus). To pin only design-roast scouts and leave judges/dedupe/explore on their
+# tier model, target the 3-tag intersection instead: model_map = ["@roast+design+scout=fable"] (without
+# a matching @roast+design+scout.harness=... rule, a model-only rule stays on the primary harness and
+# does not change the other-family lane under "scouts": "both").
+# A model stays with its selector: a profile based on this one that sends @roast+design to another
+# harness has to name that harness's model too.
 [profiles.multi-frontier-fable]
 base = "multi-frontier"
 description = "multi-frontier with the whole design roast on Fable"
 
 [profiles.multi-frontier-fable.workflows.supercode]
-model_map = ["@roast-design=fable"]
+model_map = ["@roast+design=fable"]
 
 
 # multi-frontier for web deliverables: @critique drives a browser over the Chrome DevTools MCP server.
@@ -69,6 +76,8 @@ min_mcp_tools = { chrome-devtools = 1 }
 
 
 # No Antigravity: Claude designs and codes, Codex roasts and critiques.
+# @roast+code.harness=codex inherited from multi-frontier (2 tags) continues to beat @code.harness=claude
+# (1 tag) on code-roast steps because specificity wins over layer order.
 [profiles.claude-codex]
 base = "multi-frontier"
 description = "Claude designs and codes, Codex roasts the design and the code and critiques the product"
@@ -76,7 +85,7 @@ description = "Claude designs and codes, Codex roasts the design and the code an
 [profiles.claude-codex.workflows.supercode]
 model_map = [
   "@design.harness=claude",
-  "@roast-design.harness=codex",
+  "@roast+design.harness=codex",
   "@code.harness=claude",
 ]
 headless = { harness = "claude" }

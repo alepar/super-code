@@ -170,9 +170,9 @@ func SuperRoast() *wf.Def {
 		}
 	}
 
-	roastRun := wf.NewSub[RoastRun](d, roastNoMCP, roastInput).Labels("roast")
-	roastRunMCP := wf.NewSub[RoastRunMCP](d, roastMCP, roastInput).Labels("roast")
-	roastRunDesign := wf.NewSub[RoastRunDesign](d, DesignModeRoast(), roastInput).Labels("roast")
+	roastRun := wf.NewSub[RoastRun](d, roastNoMCP, roastInput)
+	roastRunMCP := wf.NewSub[RoastRunMCP](d, roastMCP, roastInput)
+	roastRunDesign := wf.NewSub[RoastRunDesign](d, DesignModeRoast(), roastInput)
 
 	done := wf.NewTerminal[Done](d, wf.Success)
 	done.PartialWhen(func(c wf.Ctx) bool {

@@ -732,7 +732,7 @@ func orientScoutChild(defName string, forkUpstream wf.State) *wf.Def {
 	if forkUpstream != nil {
 		opts = append(opts, wf.ForkFrom(forkUpstream))
 	}
-	worker := wf.NewAgent[OrientScoutWorker, ResearchFinding](d).Dispatch(opts...).Labels("orient", "research")
+	worker := wf.NewAgent[OrientScoutWorker, ResearchFinding](d).Dispatch(opts...).Labels("orient")
 	done := wf.NewTerminal[OrientScoutDone](d, wf.Success)
 	failed := wf.NewTerminal[OrientScoutFailed](d, wf.Stopped)
 
@@ -788,7 +788,7 @@ func orientSpikeChild() *wf.Def {
 	})
 	worker := wf.NewAgent[OrientSpikeWorker, ResearchFinding](d).
 		Dispatch(wf.ModelTier(wf.TierTop), wf.Writable(), wf.Shell(), wf.Network()).
-		Labels("orient", "research")
+		Labels("orient")
 	cleanup := wf.NewCompute[OrientSpikeCleanup](d, func(c wf.Ctx) (ResearchFinding, error) {
 		p := prepOrientWorker(wf.InputOf[OrientWorkerInput](c))
 		if f := wf.OutputOf(c, worker); f.ID != "" {
@@ -942,7 +942,7 @@ func addOrientPhase[PF any](
 	// All Orient agent states omit wf.MCPNone() and wf.MCPDefault() so MCPModeInherit applies.
 	scope := wf.NewAgent[OrientScope, OrientScopeOut](d).
 		Dispatch(wf.ModelTier(wf.TierTop), wf.Network(), wf.Shell()).
-		Labels("design", "orient", "research")
+		Labels("design", "orient")
 
 	var prepWave *wf.Compute[OrientPrepWave, orientWavePrepOut]
 	var accum *wf.Compute[OrientWaveAccumulate, orientAccumulateOut]
@@ -1005,7 +1005,7 @@ func addOrientPhase[PF any](
 		Parallel(4).
 		OnSiblingFailure(wf.ContinueSiblings).
 		TrackProgress("orient").
-		Labels("design", "orient", "research")
+		Labels("design", "orient")
 
 	accum = wf.NewCompute[OrientWaveAccumulate](d, func(c wf.Ctx) (orientAccumulateOut, error) {
 		pf := wf.ComputedOf(c, preflight)
@@ -1036,7 +1036,7 @@ func addOrientPhase[PF any](
 
 	synthesize = wf.NewAgent[OrientSynthesize, OrientSynthesizeOut](d).
 		Dispatch(wf.ModelTier(wf.TierTop), wf.Network(), wf.Shell()).
-		Labels("design", "orient", "research")
+		Labels("design", "orient")
 
 	compile := wf.NewCompute[OrientCompile](d, func(c wf.Ctx) (researchDossierOut, error) {
 		dossier := buildCompiledOrientDossier(

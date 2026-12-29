@@ -369,10 +369,12 @@ func checkRoastReport(r RoastReportResult) error {
 }
 
 // roastBuild is what differs between the builds of the one roast graph: its
-// name suffix, whether exploring and judging states get MCP, and the tiers of
-// its scouts and of the steps that group and check their findings.
+// name suffix, its mode label ("code" or "design"), whether exploring and
+// judging states get MCP, and the tiers of its scouts and of the steps that
+// group and check their findings.
 type roastBuild struct {
 	suffix         string
+	modeLabel      string
 	mcp            bool
 	scouts, checks wf.Tier
 }
@@ -916,7 +918,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 //
 // Design roasts use DesignModeRoast.
 func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
-	b := roastBuild{mcp: mcpEnabled, scouts: wf.TierStrong, checks: codeCheckTier}
+	b := roastBuild{modeLabel: "code", mcp: mcpEnabled, scouts: wf.TierStrong, checks: codeCheckTier}
 	if !mcpEnabled {
 		b.suffix = "-nomcp"
 	}
@@ -927,7 +929,7 @@ func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
 // scouts at the top tier and every other agent at strong. The PR-only states
 // are in it too, unreached.
 func DesignModeRoast() wf.Child[RoastInput, RoastResult] {
-	return buildRoast(roastBuild{suffix: "-design", mcp: true, scouts: wf.TierTop, checks: designCheckTier})
+	return buildRoast(roastBuild{suffix: "-design", modeLabel: "design", mcp: true, scouts: wf.TierTop, checks: designCheckTier})
 }
 
 func buildRoast(b roastBuild) wf.Child[RoastInput, RoastResult] {
@@ -948,7 +950,7 @@ func buildRoast(b roastBuild) wf.Child[RoastInput, RoastResult] {
 		RoastFinalize       struct{}
 	)
 
-	d := wf.New("super-roast" + b.suffix).Labels("roast")
+	d := wf.New("super-roast"+b.suffix).Labels("roast", b.modeLabel)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	headObs := git.RevParse("{worktree}", "HEAD")
@@ -1632,8 +1634,7 @@ func buildRoast(b roastBuild) wf.Child[RoastInput, RoastResult] {
 		Parallel(8).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onPanelNodeSettled).
-		TrackProgress("roast-panels").
-		Labels("judge")
+		TrackProgress("roast-panels")
 
 	reportBuild := wf.NewCompute[RoastReportBuild](d, func(c wf.Ctx) (RoastReportResult, error) {
 		plan := wf.ComputedOf(c, pre)

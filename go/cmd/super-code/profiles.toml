@@ -8,7 +8,7 @@
 # names it. Otherwise it stays on the coordinator's harness.
 #
 # Routes name a harness, never a model: the engine's tiers pick the model and keep it current.
-# Rules that name an @label belong under the workflow that declares it: superroast has no @design.
+# Rules that name an @label belong under the workflow that declares it: superroast has no @critique.
 
 [profiles.multi-frontier]
 description = "Antigravity designs and codes, Claude deep-roasts the design, Codex quick-roasts the code and critiques the product; superroast keeps its own defaults"
@@ -16,8 +16,8 @@ description = "Antigravity designs and codes, Claude deep-roasts the design, Cod
 [profiles.multi-frontier.workflows.supercode]
 model_map = [
   "@design.harness=agy",
-  "@roast-design.harness=claude",
-  "@roast-code.harness=codex",
+  "@roast+design.harness=claude",
+  "@roast+code.harness=codex",
   "@critique.harness=codex",
   "@code.harness=agy",
 ]
@@ -33,9 +33,6 @@ harness = "agy"
 subscription_only = true
 
 [profiles.multi-frontier.workflows.supercode.headless.roles.code]
-mcp = "none"
-
-[profiles.multi-frontier.workflows.supercode.headless.roles.roast-code]
 mcp = "none"
 
 

@@ -598,7 +598,9 @@ func TestOrientFailureDegradesGracefullyPreservingCollectedFindings(t *testing.T
 	}
 }
 
-func TestOrientSpikeCapZeroResearchCapAndResearchLabelCompat(t *testing.T) {
+// TestOrientSpikeCapZeroResearchCapAndOrientLabel verifies explicit research-cap
+// and spike-cap=0 overrides alongside @orient model-map routing.
+func TestOrientSpikeCapZeroResearchCapAndOrientLabel(t *testing.T) {
 	t.Parallel()
 
 	// 1. Verify ResolveRunParams preserves orient=deep defaults (itemCap=6, spikeCap=4) when
@@ -654,11 +656,11 @@ func TestOrientSpikeCapZeroResearchCapAndResearchLabelCompat(t *testing.T) {
 		t.Errorf("orient with design-research=off ignored explicit caps: %+v", pfOrientOnly)
 	}
 
-	// 2. Engine E2E check: spike-cap=0 + research-cap=2 + @research model-map label rule:
-	//    - @research model-map rule is accepted by SuperCode() and routes OrientScope & OrientScoutWorker
+	// 2. Engine E2E check: spike-cap=0 + research-cap=2 + @orient model-map label rule:
+	//    - @orient model-map rule is accepted by SuperCode() and routes OrientScope & OrientScoutWorker
 	//    - OrientScope gets ITEM_CAP=2 and SPIKE_CAP=0 (and refuses any spike thread)
 	//    - DesignRoast judge seats get no counter-spike budget
-	x, stateDir := newDepthTestEngine(t, SuperCode(), repo, "@research=claude-sonnet-4-6")
+	x, stateDir := newDepthTestEngine(t, SuperCode(), repo, "@orient=claude-sonnet-4-6")
 	runDir := func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) }
 	runID, err := x.Run(SuperCode(), map[string]string{
 		"slug":              "research-demo",
@@ -674,7 +676,7 @@ func TestOrientSpikeCapZeroResearchCapAndResearchLabelCompat(t *testing.T) {
 		SuiteParam:          "true",
 	}, Options{Autonomous: true})
 	if err != nil {
-		t.Fatalf("start run with @research model-map: %v", err)
+		t.Fatalf("start run with @orient model-map: %v", err)
 	}
 	r := &researchRun{
 		t: t, repo: repo, x: x, run: runID, records: filepath.Join(runDir(runID), "records"),
@@ -726,7 +728,7 @@ func TestOrientSpikeCapZeroResearchCapAndResearchLabelCompat(t *testing.T) {
 		t.Error("expected OrientScope check to refuse spike thread when spike-cap=0")
 	}
 	if scopeModel != "claude-sonnet-4-6" || scoutModel != "claude-sonnet-4-6" {
-		t.Errorf("@research model-map resolved OrientScope=%q OrientScoutWorker=%q, want claude-sonnet-4-6", scopeModel, scoutModel)
+		t.Errorf("@orient model-map resolved OrientScope=%q OrientScoutWorker=%q, want claude-sonnet-4-6", scopeModel, scoutModel)
 	}
 	if strings.Contains(strings.Join(r.prompts["RoastSeatJudge"], "\n"), "This seat has a counter-spike budget for this finding.") {
 		t.Error("DesignRoast judge seat received counter-spike budget despite spike-cap=0")

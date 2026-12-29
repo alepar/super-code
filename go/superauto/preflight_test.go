@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	hn "github.com/alepar/super/harness"
 	"github.com/alepar/super/wf"
 )
 
@@ -391,6 +392,94 @@ func TestGitAuthorityRegistrations(t *testing.T) {
 		}
 		if w, ok := want[reg.Def.Name()]; !ok || has != w {
 			t.Errorf("%s: git-authority registered = %v, want %v", reg.Def.Name(), has, w)
+		}
+	}
+}
+
+func TestRetiredHeadlessRolesPreflight(t *testing.T) {
+	t.Parallel()
+	check := retiredHeadlessRolesPreflight()
+
+	for _, reg := range Registrations() {
+		has := false
+		for _, c := range reg.Preflight {
+			if c.Name == check.Name {
+				has = true
+			}
+		}
+		if !has {
+			t.Errorf("%s: %s preflight not registered", reg.Def.Name(), check.Name)
+		}
+	}
+
+	if r := check.Run(wf.PreflightContext{}); r != nil {
+		t.Fatalf("nil Headless refused: %+v", r)
+	}
+	if r := check.Run(wf.PreflightContext{Headless: &wf.HeadlessConfig{
+		RoleTools: map[string]wf.ToolPolicy{
+			"code":                     {},
+			"design":                   {},
+			"orient":                   {},
+			"roast+code":               {},
+			"code+roast":               {},
+			"roast+design":             {},
+			"design+roast":             {},
+			"design+roast+scout":       {},
+			"TaskWorker":               {},
+			"DesignRoast/RoastExplore": {},
+		},
+		RoleSandbox: map[string]hn.HeadlessSandbox{
+			"code+roast":   hn.SandboxReadOnly,
+			"design+roast": hn.SandboxReadOnly,
+			"orient":       hn.SandboxReadOnly,
+		},
+	}}); r != nil {
+		t.Fatalf("valid headless roles refused: %+v", r)
+	}
+
+	cases := []struct {
+		role       string
+		wantCause  string
+		wantRemedy string
+	}{
+		{"roast-design", `"roast-design"`, `[profiles.<name>.headless.roles."roast+design"]`},
+		{"roast-code", `"roast-code"`, `[profiles.<name>.headless.roles."roast+code"]`},
+		{"research", `"research"`, `[profiles.<name>.headless.roles.orient]`},
+		{"roast-design+scout", `"roast-design"`, `[profiles.<name>.headless.roles."design+roast+scout"]`},
+		{"roast-code+judge", `"roast-code"`, `[profiles.<name>.headless.roles."code+judge+roast"]`},
+		{"research+scout", `"research"`, `[profiles.<name>.headless.roles."orient+scout"]`},
+	}
+	for _, tc := range cases {
+		for _, source := range []string{"tools", "sandbox"} {
+			t.Run(tc.role+"_"+source, func(t *testing.T) {
+				cfg := &wf.HeadlessConfig{}
+				if source == "tools" {
+					cfg.RoleTools = map[string]wf.ToolPolicy{tc.role: {}}
+				} else {
+					cfg.RoleSandbox = map[string]hn.HeadlessSandbox{tc.role: hn.SandboxReadOnly}
+				}
+				r := check.Run(wf.PreflightContext{Headless: cfg})
+				if r == nil {
+					t.Fatalf("%s (%s): accepted, want refusal", tc.role, source)
+				}
+				if !strings.Contains(r.Cause, tc.wantCause) {
+					t.Errorf("%s (%s): cause %q missing %q", tc.role, source, r.Cause, tc.wantCause)
+				}
+				if !strings.Contains(r.Remedy, tc.wantRemedy) || !strings.Contains(r.Remedy, `roles."`) {
+					t.Errorf("%s (%s): remedy %q missing %q or TOML quoting guidance", tc.role, source, r.Remedy, tc.wantRemedy)
+				}
+			})
+		}
+	}
+
+	// Deterministic sorted check order across RoleTools and RoleSandbox.
+	for range 16 {
+		r := check.Run(wf.PreflightContext{Headless: &wf.HeadlessConfig{
+			RoleTools:   map[string]wf.ToolPolicy{"roast-design": {}},
+			RoleSandbox: map[string]hn.HeadlessSandbox{"research": hn.SandboxReadOnly},
+		}})
+		if r == nil || !strings.Contains(r.Cause, `"research"`) {
+			t.Fatalf("expected deterministic earliest key \"research\", got %+v", r)
 		}
 	}
 }

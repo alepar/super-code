@@ -894,7 +894,7 @@ func addResearchRoast[PF any](
 	}
 	roast := wf.NewSub[DesignRoastResearch](d, roastChild, func(c wf.Ctx) RoastInput {
 		return researchRoastInput(base(c), wf.ComputedOf(c, preflight), priorDossier(c))
-	}).Labels("roast", "roast-design")
+	})
 	merge = wf.NewCompute[DossierMerge](d, func(c wf.Ctx) (researchDossierOut, error) {
 		r := wf.ChildResult(c, roast)
 		out := dossierOut(mergeDossier(priorDossier(c).Dossier, r.Research), len(r.Research))

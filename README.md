@@ -107,7 +107,7 @@ base = "multi-frontier"            # without base, this would replace the built-
 max_concurrent_forks = 4
 ```
 
-[`docs/profiles.example.toml`](docs/profiles.example.toml) has more: a Claude and Codex pair, a browser for the critique. Put `@label` rules under `[profiles.<name>.workflows.supercode]`: `superroast` refuses a label it does not have (`super-code models superroast` lists its own). `XDG_CONFIG_HOME` replaces `~/.config` when set.
+[`docs/profiles.example.toml`](docs/profiles.example.toml) has more: a Claude and Codex pair, a browser for the critique, and model pins by tag combination. `@<label>[+<label>...]` rules match steps carrying every listed atomic tag (`design`, `code`, `critique`, `orient`, `roast`, `oracle`, `verify`, `explore`, `scout`, `dedupe`, `judge` — e.g. `@roast+design.harness=claude`, `@roast+code.harness=codex`, `@roast+design+scout=fable`); the matching rule with the most tags wins, breaking ties by list and layer order. Put workflow `@label` rules under `[profiles.<name>.workflows.supercode]` (or `.superroast`): a run refuses any tag or combination its entry does not declare (`super-code models superroast` lists its own). `XDG_CONFIG_HOME` replaces `~/.config` when set.
 
 ## Other harnesses
 

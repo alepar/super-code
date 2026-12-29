@@ -323,7 +323,7 @@ func postTestDiffAuditChild() *wf.Def {
 
 	audit := wf.NewAgent[TestDiffAudit, TestDiffAuditOutput](d).
 		Dispatch(wf.ModelTier(wf.TierLight), wf.MCPNone()).
-		Labels("roast", "roast-code")
+		Labels("roast", "code")
 	done := wf.NewTerminal[PostTestDiffAuditDone](d, wf.Success)
 
 	tdapToAudit := prep.To(audit, "test or harness diff detected: run TierLight audit")
@@ -380,7 +380,7 @@ func postRoastCodeChild(name string, roastChild wf.Child[RoastInput, RoastResult
 
 	sub := wf.NewSub[RoastCode](d, roastChild, func(c wf.Ctx) RoastInput {
 		return wf.InputOf[RoastInput](c)
-	}).Labels("roast", "roast-code")
+	})
 	done := wf.NewTerminal[PostRoastCodeDone](d, wf.Success)
 
 	sub.Exits(

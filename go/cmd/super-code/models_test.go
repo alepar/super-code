@@ -40,9 +40,9 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 	}
 	for _, want := range []string{
 		"--model-map <entry>[,<entry>...] (repeatable)",
-		"@<label>=<model>",
-		"@<label>.effort=<effort>",
-		"@<label>.harness=<harness>",
+		"@<label>[+<label>...]=<model>",
+		"@<label>[+<label>...].effort=<effort>",
+		"@<label>[+<label>...].harness=<harness>",
 		"tiers supercode uses, and the steps each runs:",
 		"  light    TestDiffAudit\n",
 		"  standard DesignTrim, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecOracle\n",
@@ -102,20 +102,44 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 			t.Fatalf("%v JSON = %+v, want %+v", args, parsed, want)
 		}
 		labelsByName := map[string][]string{}
-		for _, row := range parsed.Labels {
+		gotNames := make([]string, len(parsed.Labels))
+		for i, row := range parsed.Labels {
 			labelsByName[row.Label] = row.States
+			gotNames[i] = row.Label
 		}
-		for _, majorLabel := range []string{
-			"design", "orient", "roast-design",
-			"code", "oracle", "critique", "roast-code", "verify",
-		} {
-			if len(labelsByName[majorLabel]) == 0 {
-				t.Errorf("supercode missing major phase label @%s in %v", majorLabel, parsed.Labels)
+		wantSuperCodeLabels := []string{
+			"code", "critique", "dedupe", "design", "explore",
+			"judge", "oracle", "orient", "roast", "scout", "verify",
+		}
+		if !slices.Equal(gotNames, wantSuperCodeLabels) {
+			t.Errorf("supercode labels = %v, want 11 normalized atomic tags %v", gotNames, wantSuperCodeLabels)
+		}
+		for _, retired := range []string{"roast-design", "roast-code", "research"} {
+			if _, ok := labelsByName[retired]; ok {
+				t.Errorf("supercode still exposes retired label @%s", retired)
 			}
 		}
 		if !slices.Equal(labelsByName["verify"], []string{"VerifyRecover"}) {
 			t.Errorf("supercode @verify states = %v, want [VerifyRecover]", labelsByName["verify"])
 		}
+	}
+
+	// superroast exposes exactly 7 normalized atomic tags and zero retired labels.
+	rCode, rJSON, rErr := runSuperCLI("models", superauto.EntrySuperRoast, "--json")
+	if rCode != 0 {
+		t.Fatalf("models superroast --json exit %d: %s", rCode, rErr)
+	}
+	var roastModels wf.DefModels
+	if err := json.Unmarshal([]byte(rJSON), &roastModels); err != nil {
+		t.Fatalf("models superroast --json invalid JSON: %v\n%s", err, rJSON)
+	}
+	roastLabelNames := make([]string, len(roastModels.Labels))
+	for i, row := range roastModels.Labels {
+		roastLabelNames[i] = row.Label
+	}
+	wantSuperRoastLabels := []string{"code", "dedupe", "design", "explore", "judge", "roast", "scout"}
+	if !slices.Equal(roastLabelNames, wantSuperRoastLabels) {
+		t.Errorf("superroast labels = %v, want 7 normalized atomic tags %v", roastLabelNames, wantSuperRoastLabels)
 	}
 
 	// Help lists models once (not shadowed/duplicated under client subcommands).

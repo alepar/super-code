@@ -531,7 +531,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return in
 	}
-	designRoast = wf.NewSub[DesignRoast](d, roastDesign, designRoastInput).Labels("roast", "roast-design")
+	designRoast = wf.NewSub[DesignRoast](d, roastDesign, designRoastInput)
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
 		pf := wf.ComputedOf(c, preflight)
 		round := 1 + c.Count(designRoastRound)
@@ -1081,8 +1081,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			Options:           wf.OptionsOf(c, opts),
 		}
 	}
-	roastCode = wf.NewSub[RoastCode](d, roastNoMCP, roastCodeInput).Labels("roast", "roast-code")
-	roastCodeMCP = wf.NewSub[RoastCodeMCP](d, roastMCP, roastCodeInput).Labels("roast", "roast-code")
+	roastCode = wf.NewSub[RoastCode](d, roastNoMCP, roastCodeInput)
+	roastCodeMCP = wf.NewSub[RoastCodeMCP](d, roastMCP, roastCodeInput)
 
 	// 8. FixDecision (Compute)
 	activeConfirmedFindings := func(c wf.Ctx, fixRoundIdx int) []ReportFinding {
@@ -1257,7 +1257,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		wf.FromCompute(declineJudgePrep, func(p declineJudgePrepOut) []DeclineJudgeItem { return p.Items }),
 		declineJudgeItemKey,
 		declineJudgeDef,
-	).TrackProgress("decline-judge").Labels("roast", "roast-code")
+	).TrackProgress("decline-judge").Labels("roast", "code")
 	declineJudge.OnSiblingFailure(wf.ContinueSiblings)
 
 	postFixTipObs := git.RevParse("{integrationWorktree}", "HEAD")
@@ -1319,8 +1319,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			Options:        o,
 		}
 	}
-	finalFixRoast := wf.NewSub[FinalFixRoast](d, roastNoMCP, finalFixRoastInput).Labels("roast", "roast-code")
-	finalFixRoastMCP := wf.NewSub[FinalFixRoastMCP](d, roastMCP, finalFixRoastInput).Labels("roast", "roast-code")
+	finalFixRoast := wf.NewSub[FinalFixRoast](d, roastNoMCP, finalFixRoastInput)
+	finalFixRoastMCP := wf.NewSub[FinalFixRoastMCP](d, roastMCP, finalFixRoastInput)
 	latestFinalFixRoastResult := func(c wf.Ctx) RoastResult {
 		if wf.ComputedOf(c, preflight).CodeRoastMCP {
 			if r := wf.ChildResult(c, finalFixRoastMCP); r.Verdict != "" {

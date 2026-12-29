@@ -1733,8 +1733,15 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 				t.Errorf("%s @code = %v, must NOT include %s", entry.Name(), byLabel["code"], excluded)
 			}
 		}
-		if !slices.Contains(byLabel["roast-design"], "DesignStepBack") {
-			t.Errorf("%s @roast-design = %v, expected to include DesignStepBack", entry.Name(), byLabel["roast-design"])
+		for _, retired := range []string{"roast-design", "roast-code", "research"} {
+			if _, ok := byLabel[retired]; ok {
+				t.Errorf("%s @%s = %v, expected retired label to be absent", entry.Name(), retired, byLabel[retired])
+			}
+		}
+		for _, tag := range []string{"design", "roast"} {
+			if !slices.Contains(byLabel[tag], "DesignStepBack") {
+				t.Errorf("%s @%s = %v, expected to include DesignStepBack", entry.Name(), tag, byLabel[tag])
+			}
 		}
 	}
 
@@ -1840,6 +1847,154 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 	} {
 		if defaultModels[state] != want {
 			t.Errorf("default routing %s model = %q, want %q (all=%v)", state, defaultModels[state], want, defaultModels)
+		}
+	}
+
+	// @roast+design+scout=fable routes design-roast scouts while leaving design-roast
+	// judges/dedupe/explore/DesignStepBack and code-roast scouts unaffected.
+	repo := preflightReadyRepo(t, "main")
+	def := SuperCode()
+	x, _ := newDepthTestEngine(t, def, repo, "@roast+design=sonnet,@roast+design+scout=fable,@roast+code=haiku")
+	slug := "combo-scout-route"
+	runID, err := x.Run(def, map[string]string{
+		"goal":               "Ship app.txt",
+		"slug":               slug,
+		"base":               "main",
+		"repo":               ".",
+		OrientParam:          string(DepthOff),
+		DesignRoastParam:     string(DepthStandard),
+		DesignResearchParam:  string(ResearchModeOff),
+		CodeRoastParam:       string(DepthQuick),
+		ProductCritiqueParam: string(DepthOff),
+		SpecOracleParam:      string(DepthOff),
+		"suite-command":      "true",
+	}, Options{Autonomous: true, SkipProductCritique: true, SkipSpecOracle: true, Scouts: ScoutsSame})
+	if err != nil {
+		t.Fatalf("run(@roast+design+scout=fable): %v", err)
+	}
+
+	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
+	specRel := "docs/super-code/specs/" + slug + "/design.md"
+	comboModels := map[string]string{}
+	var designScoutSent bool
+
+	for range 200 {
+		ins, err := x.Next(runID, "")
+		if err != nil {
+			t.Fatalf("next: %v", err)
+		}
+		if len(ins) == 0 {
+			continue
+		}
+		if ins[0].Kind == wf.InstructionEnded {
+			break
+		}
+		for _, in := range ins {
+			if in.Kind == wf.InstructionHumanGate {
+				_ = x.Answer(runID, in.State, "coordinator")
+				continue
+			}
+			if in.Kind != wf.InstructionAgent {
+				continue
+			}
+			key := stateKey(in.State)
+			isDesignRoast := strings.HasPrefix(in.Child, "DesignRoast")
+			isCodeRoast := strings.Contains(in.Child, "roast-code") || strings.HasPrefix(in.Child, "RoastCode")
+			switch {
+			case in.State == "Design":
+				comboModels["Design"] = in.Dispatch.Model
+				_ = commitInWorktree(t, intWT, specRel, "# Spec v1\n", "spec v1")
+				raw, _ := json.Marshal(map[string]any{
+					"specPath": specRel,
+					"summary":  "ship app.txt",
+					"tasks":    []map[string]any{{"id": "T1", "title": "t1", "goal": "g1", "paths": []string{"app.txt"}}},
+				})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case in.State == "DesignTrim":
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)})
+			case in.State == "DesignStepBack":
+				comboModels["DesignStepBack"] = in.Dispatch.Model
+				raw, _ := json.Marshal(designStepBackAdvice{Diagnosis: "d", Guidance: "g"})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case in.State == "DesignRefine":
+				_ = commitInWorktree(t, intWT, specRel, "# Spec v2\n", "spec v2")
+				raw, _ := json.Marshal(map[string]any{
+					"specPath": specRel,
+					"summary":  "refined app.txt",
+					"tasks":    []map[string]any{{"id": "T1", "title": "t1", "goal": "g1", "paths": []string{"app.txt"}}},
+				})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case key == "RoastExplore":
+				if isDesignRoast {
+					comboModels["DesignRoast/RoastExplore"] = in.Dispatch.Model
+				} else if isCodeRoast {
+					comboModels["RoastCode/RoastExplore"] = in.Dispatch.Model
+				}
+				raw, _ := json.Marshal(RoastExploreOut{Loaded: true, FilesRead: []string{"app.txt"}})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case key == "RoastScoutRun":
+				findings := []RoastScoutFinding{}
+				if isDesignRoast {
+					comboModels["DesignRoast/RoastScoutRun"] = in.Dispatch.Model
+					if !designScoutSent {
+						designScoutSent = true
+						sp := form.MustParse[form.RepoPath](specRel)
+						findings = []RoastScoutFinding{{
+							Claim: "gap in v1", Location: specRel + ":1",
+							Paths: []form.Of[form.RepoPath]{sp}, Category: "completeness", Evidence: "v1 gap", Kind: "ISSUE",
+						}}
+					}
+				} else if isCodeRoast {
+					comboModels["RoastCode/RoastScoutRun"] = in.Dispatch.Model
+				}
+				raw, _ := json.Marshal(RoastScoutAnswer{Findings: findings})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case key == "RoastDedupe":
+				if isDesignRoast {
+					comboModels["DesignRoast/RoastDedupe"] = in.Dispatch.Model
+				}
+				var pool []struct {
+					ID int `json:"id"`
+				}
+				_ = json.Unmarshal([]byte(in.Inputs["FINDINGS_JSON"]), &pool)
+				groups := make([]RoastDedupeGroup, len(pool))
+				for i, p := range pool {
+					groups[i] = RoastDedupeGroup{IDs: []int{p.ID}, SuggestedSeverity: SeverityShouldFix, Rank: i + 1}
+				}
+				raw, _ := json.Marshal(RoastDedupeGroups{Groups: groups})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case key == "RoastSeatJudge":
+				if isDesignRoast {
+					comboModels["DesignRoast/RoastSeatJudge"] = in.Dispatch.Model
+				}
+				writeAllocatedVoteMD(t, in)
+				raw, _ := json.Marshal(RoastSeatAnswer{Verdict: "CONFIRM", Severity: SeverityShouldFix, Evidence: "confirmed"})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case key == "TaskWorker":
+				tw := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
+				head := commitInWorktree(t, tw, "app.txt", "ok\n", "write app.txt")
+				raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "ok"})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			case key == "TestDiffAudit":
+				raw, _ := json.Marshal(TestDiffAuditOutput{Clean: true, Summary: "clean", Findings: []TestAuditFinding{}})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+			default:
+				t.Fatalf("unexpected state %s", in.State)
+			}
+		}
+	}
+
+	for key, want := range map[string]string{
+		"DesignRoast/RoastScoutRun":  "fable",
+		"DesignRoast/RoastExplore":   "sonnet",
+		"DesignRoast/RoastDedupe":    "sonnet",
+		"DesignRoast/RoastSeatJudge": "sonnet",
+		"DesignStepBack":             "sonnet",
+		"RoastCode/RoastExplore":     "haiku",
+		"RoastCode/RoastScoutRun":    "haiku",
+	} {
+		if comboModels[key] != want {
+			t.Errorf("combo routing %s model = %q, want %q (all=%v)", key, comboModels[key], want, comboModels)
 		}
 	}
 }

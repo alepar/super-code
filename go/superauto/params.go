@@ -2,9 +2,11 @@ package superauto
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/alepar/super/form"
@@ -136,6 +138,85 @@ var (
 	}
 )
 
+var retiredHeadlessRoles = map[string]string{
+	"roast-design": "roast+design",
+	"roast-code":   "roast+code",
+	"research":     "orient",
+}
+
+func retiredHeadlessRolesPreflight() wf.PreflightCheck {
+	return wf.PreflightCheck{Name: "headless-roles", Run: func(c wf.PreflightContext) *wf.Refusal {
+		if c.Headless == nil {
+			return nil
+		}
+		seen := make(map[string]struct{}, len(c.Headless.RoleTools)+len(c.Headless.RoleSandbox))
+		for role := range c.Headless.RoleTools {
+			seen[role] = struct{}{}
+		}
+		for role := range c.Headless.RoleSandbox {
+			seen[role] = struct{}{}
+		}
+		for _, role := range slices.Sorted(maps.Keys(seen)) {
+			if ref := checkRetiredHeadlessRole(role); ref != nil {
+				return ref
+			}
+		}
+		return nil
+	}}
+}
+
+func checkRetiredHeadlessRole(role string) *wf.Refusal {
+	if repl, ok := retiredHeadlessRoles[role]; ok {
+		return retiredHeadlessRoleRefusal(role, "", repl)
+	}
+	labels, isMulti, err := form.ParseRoleLabelSelector(role)
+	if !isMulti || err != nil {
+		return nil
+	}
+	var retiredTag string
+	var updated []string
+	for _, tag := range labels {
+		if repl, ok := retiredHeadlessRoles[tag]; ok {
+			if retiredTag == "" {
+				retiredTag = tag
+			}
+			replTags, _, rErr := form.ParseRoleLabelSelector(repl)
+			if rErr == nil && len(replTags) > 0 {
+				updated = append(updated, replTags...)
+			} else {
+				updated = append(updated, repl)
+			}
+			continue
+		}
+		updated = append(updated, tag)
+	}
+	if retiredTag == "" {
+		return nil
+	}
+	return retiredHeadlessRoleRefusal(role, retiredTag, form.FormatLabelSelector(updated))
+}
+
+func retiredHeadlessRoleRefusal(role, retiredTag, repl string) *wf.Refusal {
+	cause := fmt.Sprintf("headless role %q is retired; use %q", role, repl)
+	if retiredTag != "" {
+		cause = fmt.Sprintf("headless role %q uses retired tag %q (replaced by %q); use %q", role, retiredTag, retiredHeadlessRoles[retiredTag], repl)
+	}
+	if strings.Contains(repl, "+") {
+		roleKey := role
+		if strings.Contains(role, "+") {
+			roleKey = fmt.Sprintf("%q", role)
+		}
+		return &wf.Refusal{
+			Cause:  cause,
+			Remedy: fmt.Sprintf("replace roles.%s with quoted [profiles.<name>.headless.roles.%q] in profiles.toml, or pass --headless-role-* %s=...", roleKey, repl, repl),
+		}
+	}
+	return &wf.Refusal{
+		Cause:  cause,
+		Remedy: fmt.Sprintf("replace roles.%s with [profiles.<name>.headless.roles.%s] in profiles.toml (quote '+' combinations in TOML, for example [profiles.<name>.headless.roles.\"roast+code\"]), or pass --headless-role-* %s=...", role, repl, repl),
+	}
+}
+
 func roastResearchPreflight() wf.PreflightCheck {
 	return wf.PreflightCheck{Name: DesignResearchParam, Run: func(c wf.PreflightContext) *wf.Refusal {
 		if raw := strings.TrimSpace(c.Params[DesignResearchParam]); raw != "" {
@@ -195,8 +276,8 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), orientPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), designModePreflight(), baselineSuitePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), roastResearchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{retiredHeadlessRolesPreflight(), judgeCapPreflight(), parallelPreflight(), depthPreflight(), orientPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), designModePreflight(), baselineSuitePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{retiredHeadlessRolesPreflight(), judgeCapPreflight(), depthPreflight(), roastResearchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
 	}
 	for i := range registrations {
 		registrations[i].Def.Assets(bc.SkillsDir)
