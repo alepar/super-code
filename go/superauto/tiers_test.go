@@ -33,9 +33,10 @@ func servedSources(t *testing.T) map[string]string {
 }
 
 // TestModelSitesMapToTiers: the former wf.Model sites map haiku->light,
-// sonnet->standard, opus->strong, fable->top. Roast identity and provenance
-// use standard. Focused fix verification and the coding steps (SpecExplore,
-// TaskWorker, RebaseFix, VerifyRecover) use strong. Orientation (scope,
+// sonnet->standard, opus->strong, fable->top. The roast's scouts and checks take
+// their tier from its build (TestRoastTiersPerMode). Focused fix verification
+// and the coding steps (SpecExplore, TaskWorker, RebaseFix, VerifyRecover) use
+// strong. Orientation (scope,
 // synthesis, scout and spike workers), Design, DesignRefine,
 // ProductCritique and ProductCritiqueVerify use top.
 func TestModelSitesMapToTiers(t *testing.T) {
@@ -50,7 +51,7 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			counts[m[1]]++
 		}
 	}
-	want := map[string]int{"TierLight": 1, "TierStandard": 7, "TierStrong": 12, "TierTop": 8}
+	want := map[string]int{"TierLight": 1, "TierStandard": 2, "TierStrong": 10, "TierTop": 8}
 	total := 0
 	for k, n := range counts {
 		total += n
@@ -58,8 +59,8 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			t.Errorf("%s sites = %d, want %d", k, n, want[k])
 		}
 	}
-	if total != 28 {
-		t.Errorf("tiered sites = %d, want 28", total)
+	if total != 21 {
+		t.Errorf("tiered sites = %d, want 21", total)
 	}
 	for k := range want {
 		if counts[k] == 0 {

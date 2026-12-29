@@ -805,7 +805,7 @@ func TestStandaloneSuperRoastParityParamsAndMCPRouting(t *testing.T) {
 	}
 
 	// 2. E2E routing across mode x depth:
-	//    - mode=design (standard) -> RoastRunMCP (NoMCP=false), forwards GOAL, PROFILE, RESEARCH_MODE, SPIKE_ALLOWED, emits profile: in markdown.
+	//    - mode=design (standard) -> RoastRunDesign (NoMCP=false), forwards GOAL, PROFILE, RESEARCH_MODE, SPIKE_ALLOWED, emits profile: in markdown.
 	//    - mode=pr depth=standard -> RoastRun (NoMCP=true).
 	//    - mode=pr depth=deep     -> RoastRunMCP (NoMCP=false).
 	for _, tc := range []struct {
@@ -818,7 +818,7 @@ func TestStandaloneSuperRoastParityParamsAndMCPRouting(t *testing.T) {
 		wantResearch bool
 	}{
 		{
-			name: "design_standard_uses_roastMCP_and_forwards_goal_profile_and_research",
+			name: "design_standard_uses_design_roast_and_forwards_goal_profile_and_research",
 			params: map[string]string{
 				"mode":              "design",
 				"target":            specRel,
@@ -832,7 +832,7 @@ func TestStandaloneSuperRoastParityParamsAndMCPRouting(t *testing.T) {
 				SpikeCapParam:       "2",
 			},
 			wantNoMCP:    false,
-			wantSub:      "RoastRunMCP",
+			wantSub:      "RoastRunDesign",
 			wantGoal:     "STANDALONE_GOAL_SENTINEL",
 			wantProfile:  "STANDALONE_PROFILE_SENTINEL",
 			wantResearch: true,
@@ -876,6 +876,7 @@ func TestStandaloneSuperRoastParityParamsAndMCPRouting(t *testing.T) {
 			var sawExplore, sawScout, sawJudge, scoutPosted, ended bool
 			var exploreInputs, judgeInputs map[string]string
 			var judgePrompt string
+			handed := dispatches{}
 
 			for range 120 {
 				ins, err := x.Next(runID, "")
@@ -894,6 +895,7 @@ func TestStandaloneSuperRoastParityParamsAndMCPRouting(t *testing.T) {
 						continue
 					}
 					key := stateKey(in.State)
+					handed[key] = append(handed[key], in.Dispatch)
 					isNoMCP := func(inst wf.Instruction) bool {
 						return inst.Tools != nil && inst.Tools.MCP.Mode == wf.MCPModeNone
 					}
@@ -968,6 +970,11 @@ func TestStandaloneSuperRoastParityParamsAndMCPRouting(t *testing.T) {
 			if !ended || !sawExplore || !sawScout || !sawJudge {
 				t.Fatalf("ended=%v explore=%v scout=%v judge=%v", ended, sawExplore, sawScout, sawJudge)
 			}
+			tiers := codeRoastTiers
+			if tc.params["mode"] == string(ModeDesign) {
+				tiers = designRoastTiers
+			}
+			handed.check(t, tiers, "RoastExplore", "RoastScoutRun", "RoastDedupe", "RoastSeatJudge")
 			if exploreNoMCP != tc.wantNoMCP || scoutNoMCP != tc.wantNoMCP || judgeNoMCP != tc.wantNoMCP {
 				t.Errorf("MCPModeNone: explore=%v scout=%v judge=%v, want all %v",
 					exploreNoMCP, scoutNoMCP, judgeNoMCP, tc.wantNoMCP)
@@ -995,7 +1002,7 @@ func TestStandaloneSuperRoastParityParamsAndMCPRouting(t *testing.T) {
 			var settledState string
 			for _, rec := range recs {
 				var cs wf.ChildSettledData
-				if rec.Kind == wf.JournalChildSettled && json.Unmarshal(rec.Data, &cs) == nil && (cs.State == "RoastRun" || cs.State == "RoastRunMCP") {
+				if rec.Kind == wf.JournalChildSettled && json.Unmarshal(rec.Data, &cs) == nil && strings.HasPrefix(cs.State, "RoastRun") {
 					settledState = cs.State
 					_ = json.Unmarshal(cs.Result, &rr)
 				}

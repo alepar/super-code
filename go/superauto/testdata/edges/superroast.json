@@ -1,33 +1,33 @@
 {
  "definition": "superroast",
- "hash": "sha256:105254b8f87b1851",
+ "hash": "sha256:901ccc1d49fec06a",
  "sources": {},
  "summary": {
-  "states": 117,
-  "edges": 207,
-  "denominator": 179,
+  "states": 174,
+  "edges": 310,
+  "denominator": 268,
   "triggers": {
-   "derived": 155,
-   "n/a": 28,
-   "unknown": 24
+   "derived": 231,
+   "n/a": 42,
+   "unknown": 37
   },
   "drivers": {
-   "child-exit": 12,
-   "failure-class": 34,
-   "observation": 66,
-   "retry-exhausted": 29,
-   "unit-result": 38
+   "child-exit": 18,
+   "failure-class": 51,
+   "observation": 99,
+   "retry-exhausted": 43,
+   "unit-result": 57
   },
   "covered": {},
   "tiers": {
    "engine": {
-    "edges": 97,
-    "known": 73,
+    "edges": 145,
+    "known": 108,
     "covered": 0
    },
    "model": {
-    "edges": 82,
-    "known": 82,
+    "edges": 123,
+    "known": 123,
     "covered": 0
    }
   }
@@ -117,9 +117,28 @@
     {
      "id": "superroast/Preflight/edge[2]",
      "from": "superroast/Preflight",
+     "to": "RoastRunDesign",
+     "label": "start standalone design roast",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:192"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/Preflight/edge[3]",
+     "from": "superroast/Preflight",
      "to": "StopHard",
      "label": "preflight failed",
-     "index": 2,
+     "index": 3,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -326,6 +345,104 @@
       "step": {
        "op": "child",
        "state": "superroast/RoastRunMCP",
+       "marker": "RoastDegraded"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/RoastRunDesign",
+   "kind": "sub",
+   "child": "super-roast-design",
+   "default": {
+    "op": "child",
+    "state": "superroast/RoastRunDesign",
+    "marker": "RoastConverged"
+   },
+   "defaultEdge": "superroast/RoastRunDesign/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/RoastRunDesign/edge[0]",
+     "from": "superroast/RoastRunDesign",
+     "to": "Done",
+     "label": "roast converged",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastConverged",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superroast/RoastRunDesign",
+       "marker": "RoastConverged"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/RoastRunDesign/edge[1]",
+     "from": "superroast/RoastRunDesign",
+     "to": "Done",
+     "label": "roast not converged",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastNotConverged",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superroast/RoastRunDesign",
+       "marker": "RoastNotConverged"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/RoastRunDesign/edge[2]",
+     "from": "superroast/RoastRunDesign",
+     "to": "Done",
+     "label": "roast capped",
+     "index": 2,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastCapped",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superroast/RoastRunDesign",
+       "marker": "RoastCapped"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/RoastRunDesign/edge[3]",
+     "from": "superroast/RoastRunDesign",
+     "to": "Done",
+     "label": "roast degraded",
+     "index": 3,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastDegraded",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superroast/RoastRunDesign",
        "marker": "RoastDegraded"
       }
      },
@@ -1463,7 +1580,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1899"
+      "source": "go/superauto/roast.go:1939"
      },
      "coverage": {
       "checker": false
@@ -1482,7 +1599,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1900"
+      "source": "go/superauto/roast.go:1940"
      },
      "coverage": {
       "checker": false
@@ -1508,7 +1625,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1897"
+      "source": "go/superauto/roast.go:1937"
      },
      "coverage": {
       "checker": false
@@ -1527,7 +1644,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1897"
+      "source": "go/superauto/roast.go:1937"
      },
      "coverage": {
       "checker": false
@@ -1702,7 +1819,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:403"
+      "source": "go/superauto/roast.go:429"
      },
      "coverage": {
       "checker": false
@@ -1721,7 +1838,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:404"
+      "source": "go/superauto/roast.go:430"
      },
      "coverage": {
       "checker": false
@@ -2501,7 +2618,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast_cluster.go:476"
+      "source": "go/superauto/roast_cluster.go:472"
      },
      "coverage": {
       "checker": false
@@ -2520,7 +2637,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast_cluster.go:476"
+      "source": "go/superauto/roast_cluster.go:472"
      },
      "coverage": {
       "checker": false
@@ -4718,7 +4835,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1899"
+      "source": "go/superauto/roast.go:1939"
      },
      "coverage": {
       "checker": false
@@ -4737,7 +4854,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1900"
+      "source": "go/superauto/roast.go:1940"
      },
      "coverage": {
       "checker": false
@@ -4763,7 +4880,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1897"
+      "source": "go/superauto/roast.go:1937"
      },
      "coverage": {
       "checker": false
@@ -4782,7 +4899,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1897"
+      "source": "go/superauto/roast.go:1937"
      },
      "coverage": {
       "checker": false
@@ -4957,7 +5074,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:403"
+      "source": "go/superauto/roast.go:429"
      },
      "coverage": {
       "checker": false
@@ -4976,7 +5093,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:404"
+      "source": "go/superauto/roast.go:430"
      },
      "coverage": {
       "checker": false
@@ -5756,7 +5873,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast_cluster.go:476"
+      "source": "go/superauto/roast_cluster.go:472"
      },
      "coverage": {
       "checker": false
@@ -5775,7 +5892,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast_cluster.go:476"
+      "source": "go/superauto/roast_cluster.go:472"
      },
      "coverage": {
       "checker": false
@@ -6851,6 +6968,3261 @@
   },
   {
    "path": "superroast/super-roast/super-roast-judge-seat-pr/RoastSeatDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/RoastPreFlight",
+   "kind": "compute",
+   "output": "RoastPlan",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/RoastPreFlight",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastPreFlight/edge[3]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastPreFlight/edge[0]",
+     "from": "superroast/super-roast-design/RoastPreFlight",
+     "to": "RoastDegraded",
+     "label": "preflight failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastPreFlight",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastPreFlight/edge[1]",
+     "from": "superroast/super-roast-design/RoastPreFlight",
+     "to": "RoastDegraded",
+     "label": "preflight blocked",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastPreFlight",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastPreFlight/edge[2]",
+     "from": "superroast/super-roast-design/RoastPreFlight",
+     "to": "RoastDegraded",
+     "label": "preflight unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastPreFlight",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastPreFlight/edge[3]",
+     "from": "superroast/super-roast-design/RoastPreFlight",
+     "to": "RoastExplorePrep",
+     "label": "prepare deterministic roast bundle",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastPreFlight",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastPreFlight/edge[4]",
+     "from": "superroast/super-roast-design/RoastPreFlight",
+     "to": "RoastDegraded",
+     "label": "uncertain as blocked: preflight blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastExplorePrep",
+   "kind": "compute",
+   "output": "roastExplorePrepOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/RoastExplorePrep",
+    "output": {
+     "skipExplore": false
+    },
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastExplorePrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastExplorePrep/edge[0]",
+     "from": "superroast/super-roast-design/RoastExplorePrep",
+     "to": "RoastExplore",
+     "label": "load shared roast context",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "!skipExplore",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast explorePrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastExplorePrep",
+       "output": {
+        "skipExplore": false
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastExplorePrep/edge[1]",
+     "from": "superroast/super-roast-design/RoastExplorePrep",
+     "to": "RoastScouts",
+     "label": "regression-only: skip explore",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "skipExplore",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast explorePrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastExplorePrep",
+       "output": {
+        "skipExplore": true
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastExplorePrep/edge[2]",
+     "from": "superroast/super-roast-design/RoastExplorePrep",
+     "to": "RoastScouts",
+     "label": "roast prebundle unavailable: continue without prebundle",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastExplorePrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastExplorePrep/edge[3]",
+     "from": "superroast/super-roast-design/RoastExplorePrep",
+     "to": "RoastScouts",
+     "label": "uncertain as blocked: roast prebundle unavailable: continue without prebundle",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastExplore",
+   "kind": "agent",
+   "output": "RoastExploreOut",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/RoastExplore",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastExplore/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/RoastExplore",
+      "output": {
+       "loaded": false
+      },
+      "refusal": "loaded must be true once shared context has been read"
+     },
+     "note": "check roast-explore refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/RoastExplore",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/RoastExplore",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/RoastExplore/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/RoastExplore",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/RoastExplore/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastExplore/edge[0]",
+     "from": "superroast/super-roast-design/RoastExplore",
+     "to": "RoastScouts",
+     "label": "explore exhausted: continue without fork",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastExplore",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastExplore/edge[1]",
+     "from": "superroast/super-roast-design/RoastExplore",
+     "to": "RoastScouts",
+     "label": "explore blocked: continue without fork",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastExplore",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastExplore/edge[2]",
+     "from": "superroast/super-roast-design/RoastExplore",
+     "to": "RoastScouts",
+     "label": "run scouts",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/RoastExplore",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastExplore/edge[3]",
+     "from": "superroast/super-roast-design/RoastExplore",
+     "to": "RoastScouts",
+     "label": "uncertain as blocked: explore blocked: continue without fork",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastScouts",
+   "kind": "map",
+   "child": "super-roast-scout-design",
+   "default": {
+    "op": "child",
+    "state": "superroast/super-roast-design/RoastScouts",
+    "marker": "join"
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastScouts/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastScouts/edge[0]",
+     "from": "superroast/super-roast-design/RoastScouts",
+     "to": "RoastRawPool",
+     "label": "pool raw findings",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast-design/RoastScouts",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastScouts/edge[1]",
+     "from": "superroast/super-roast-design/RoastScouts",
+     "to": "RoastRawPool",
+     "label": "scouts partial",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast-design/RoastScouts",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastRawPool",
+   "kind": "compute",
+   "output": "dedupePrepared",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/RoastRawPool",
+    "output": {
+     "pool": [
+      {
+       "id": 1,
+       "claim": "c",
+       "location": "a.go:1",
+       "category": "correctness",
+       "evidence": "e"
+      }
+     ]
+    },
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastRawPool/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastRawPool/edge[0]",
+     "from": "superroast/super-roast-design/RoastRawPool",
+     "to": "RoastDedupePrep",
+     "label": "prepare compact dedupe payload",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "len(pool) \u003e 0",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast rawPool.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastRawPool",
+       "output": {
+        "pool": [
+         {
+          "id": 1,
+          "claim": "c",
+          "location": "a.go:1",
+          "category": "correctness",
+          "evidence": "e"
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastRawPool/edge[1]",
+     "from": "superroast/super-roast-design/RoastRawPool",
+     "to": "RoastPanels",
+     "label": "empty pool: skip dedupe and panels",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "len(pool) == 0 \u0026\u0026 !skipJudging",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast rawPool.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastRawPool",
+       "output": {
+        "pool": []
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastRawPool/edge[2]",
+     "from": "superroast/super-roast-design/RoastRawPool",
+     "to": "RoastFinalize",
+     "label": "empty pool (quick): finalize clean report",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "len(pool) == 0 \u0026\u0026 skipJudging",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast rawPool.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastRawPool",
+       "output": {
+        "pool": [],
+        "skipJudging": true
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastDedupePrep",
+   "kind": "compute",
+   "output": "RoastDedupeFinding",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/RoastDedupePrep",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastDedupePrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastDedupePrep/edge[0]",
+     "from": "superroast/super-roast-design/RoastDedupePrep",
+     "to": "RoastDedupe",
+     "label": "dedupe pooled findings",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastDedupePrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastDedupe",
+   "kind": "agent",
+   "output": "RoastDedupeGroups",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/RoastDedupe",
+    "output": {
+     "groups": [
+      {
+       "ids": [
+        1
+       ],
+       "suggestedSeverity": "Blocking",
+       "rank": 1
+      }
+     ]
+    },
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastDedupe/edge[4]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/RoastDedupe",
+      "output": {
+       "groups": null
+      },
+      "refusal": "groups is required (use [] for none)"
+     },
+     "note": "check dedupe-groups refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/RoastDedupe",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/RoastDedupe",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superroast/super-roast-design/RoastDedupe/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/RoastDedupe",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/RoastDedupe/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastDedupe/edge[0]",
+     "from": "superroast/super-roast-design/RoastDedupe",
+     "to": "RoastDedupeFallback",
+     "label": "dedupe exhausted: fallback",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastDedupe",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastDedupe/edge[1]",
+     "from": "superroast/super-roast-design/RoastDedupe",
+     "to": "RoastDedupeFallback",
+     "label": "dedupe blocked: fallback",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastDedupe",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastDedupe/edge[2]",
+     "from": "superroast/super-roast-design/RoastDedupe",
+     "to": "RoastQuickReport",
+     "label": "quick mode: promote deduped findings without judging",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "skipJudging",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupe.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/RoastDedupe",
+       "output": {
+        "groups": [
+         {
+          "ids": [
+           1
+          ],
+          "suggestedSeverity": "Blocking",
+          "rank": 1
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastDedupe/edge[3]",
+     "from": "superroast/super-roast-design/RoastDedupe",
+     "to": "RoastJudgeExplore",
+     "label": "load compact PR judge context",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "!skipJudging \u0026\u0026 mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupe.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/RoastDedupe",
+       "output": {
+        "groups": [
+         {
+          "ids": [
+           1
+          ],
+          "suggestedSeverity": "Blocking",
+          "rank": 1
+         },
+         {
+          "ids": [
+           2
+          ],
+          "suggestedSeverity": "Blocking",
+          "rank": 2
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastDedupe/edge[4]",
+     "from": "superroast/super-roast-design/RoastDedupe",
+     "to": "RoastPanels",
+     "label": "spawn per-finding judge panels",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "usual": true,
+     "guard": "!skipJudging \u0026\u0026 not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupe.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/RoastDedupe",
+       "output": {
+        "groups": [
+         {
+          "ids": [
+           1
+          ],
+          "suggestedSeverity": "Blocking",
+          "rank": 1
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastDedupe/edge[5]",
+     "from": "superroast/super-roast-design/RoastDedupe",
+     "to": "RoastDedupeFallback",
+     "label": "uncertain as blocked: dedupe blocked: fallback",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastDedupeFallback",
+   "kind": "compute",
+   "output": "dedupedOut",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/RoastDedupeFallback",
+    "output": {},
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastDedupeFallback/edge[2]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastDedupeFallback/edge[0]",
+     "from": "superroast/super-roast-design/RoastDedupeFallback",
+     "to": "RoastQuickReport",
+     "label": "quick mode fallback: promote raw findings without judging",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "skipJudging",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupeFallback.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastDedupeFallback",
+       "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastDedupeFallback/edge[1]",
+     "from": "superroast/super-roast-design/RoastDedupeFallback",
+     "to": "RoastJudgeExplore",
+     "label": "load compact PR judge context from fallback",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "!skipJudging \u0026\u0026 mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupeFallback.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastDedupeFallback",
+       "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastDedupeFallback/edge[2]",
+     "from": "superroast/super-roast-design/RoastDedupeFallback",
+     "to": "RoastPanels",
+     "label": "spawn panels from fallback",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "!skipJudging \u0026\u0026 not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupeFallback.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastDedupeFallback",
+       "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastQuickReport",
+   "kind": "compute",
+   "output": "quickReportOut",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/RoastQuickReport",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastQuickReport/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastQuickReport/edge[0]",
+     "from": "superroast/super-roast-design/RoastQuickReport",
+     "to": "RoastFinalize",
+     "label": "quick report ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastQuickReport",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastJudgeExplore",
+   "kind": "agent",
+   "output": "RoastExploreOut",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/RoastJudgeExplore",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastJudgeExplore/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/RoastJudgeExplore",
+      "output": {
+       "loaded": false
+      },
+      "refusal": "loaded must be true once shared context has been read"
+     },
+     "note": "check roast-judge-explore refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/RoastJudgeExplore",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/RoastJudgeExplore",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/RoastJudgeExplore/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/RoastJudgeExplore",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/RoastJudgeExplore/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastJudgeExplore/edge[0]",
+     "from": "superroast/super-roast-design/RoastJudgeExplore",
+     "to": "RoastPanels",
+     "label": "judge explore exhausted: continue without fork",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastJudgeExplore",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastJudgeExplore/edge[1]",
+     "from": "superroast/super-roast-design/RoastJudgeExplore",
+     "to": "RoastPanels",
+     "label": "judge explore blocked: continue without fork",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/RoastJudgeExplore",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastJudgeExplore/edge[2]",
+     "from": "superroast/super-roast-design/RoastJudgeExplore",
+     "to": "RoastPanels",
+     "label": "spawn per-finding judge panels",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/RoastJudgeExplore",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastJudgeExplore/edge[3]",
+     "from": "superroast/super-roast-design/RoastJudgeExplore",
+     "to": "RoastPanels",
+     "label": "uncertain as blocked: judge explore blocked: continue without fork",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastPanelCollect",
+   "kind": "compute",
+   "output": "panelCollectOut",
+   "defaultEdge": "superroast/super-roast-design/RoastPanelCollect/edge[0]",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastPanelCollect/edge[0]",
+     "from": "superroast/super-roast-design/RoastPanelCollect",
+     "to": "RoastReportBuild",
+     "label": "build deterministic roast report",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1939"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastPanelCollect/edge[1]",
+     "from": "superroast/super-roast-design/RoastPanelCollect",
+     "to": "RoastFinalize",
+     "label": "empty findings: finalize clean report",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1940"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastPanels",
+   "kind": "spawn_graph",
+   "defaultEdge": "superroast/super-roast-design/RoastPanels/edge[0]",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastPanels/edge[0]",
+     "from": "superroast/super-roast-design/RoastPanels",
+     "to": "RoastPanelCollect",
+     "label": "panels settled",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "undeclared",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "no case row, exit, predicate or route candidate names this edge",
+      "source": "go/superauto/roast.go:1937"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastPanels/edge[1]",
+     "from": "superroast/super-roast-design/RoastPanels",
+     "to": "RoastPanelCollect",
+     "label": "panels partial",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "undeclared",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "no case row, exit, predicate or route candidate names this edge",
+      "source": "go/superauto/roast.go:1937"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastReportBuild",
+   "kind": "compute",
+   "output": "RoastReportResult",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/RoastReportBuild",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/RoastReportBuild/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastReportBuild/edge[0]",
+     "from": "superroast/super-roast-design/RoastReportBuild",
+     "to": "RoastFinalize",
+     "label": "finalize report",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/RoastReportBuild",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastFinalize",
+   "kind": "compute",
+   "output": "roastFinalOut",
+   "defaultEdge": "superroast/super-roast-design/RoastFinalize/edge[0]",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/RoastFinalize/edge[0]",
+     "from": "superroast/super-roast-design/RoastFinalize",
+     "to": "RoastConverged",
+     "label": "converged",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=roast-write/{mode}/{round} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"roast-write\", \"{records}/{mdPath}\"] dir=\"\" stdin=\"{reportMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{mdPath}\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{reportMd}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/contracts.go:239"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastFinalize/edge[1]",
+     "from": "superroast/super-roast-design/RoastFinalize",
+     "to": "RoastNotConverged",
+     "label": "not-converged",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=roast-write/{mode}/{round} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"roast-write\", \"{records}/{mdPath}\"] dir=\"\" stdin=\"{reportMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{mdPath}\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{reportMd}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/contracts.go:240"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastFinalize/edge[2]",
+     "from": "superroast/super-roast-design/RoastFinalize",
+     "to": "RoastCapped",
+     "label": "capped",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=roast-write/{mode}/{round} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"roast-write\", \"{records}/{mdPath}\"] dir=\"\" stdin=\"{reportMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{mdPath}\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{reportMd}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/contracts.go:241"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/RoastFinalize/edge[3]",
+     "from": "superroast/super-roast-design/RoastFinalize",
+     "to": "RoastDegraded",
+     "label": "degraded",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=roast-write/{mode}/{round} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"roast-write\", \"{records}/{mdPath}\"] dir=\"\" stdin=\"{reportMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{mdPath}\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{reportMd}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/contracts.go:242"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/RoastConverged",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/RoastNotConverged",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/RoastCapped",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/RoastDegraded",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-scout-design/RoastScoutFamily",
+   "kind": "compute",
+   "output": "RoastScoutItem",
+   "defaultEdge": "superroast/super-roast-design/super-roast-scout-design/RoastScoutFamily/edge[0]",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutFamily/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutFamily",
+     "to": "RoastScoutRun",
+     "label": "home family",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:429"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutFamily/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutFamily",
+     "to": "RoastScoutRunOther",
+     "label": "other family",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:430"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+   "kind": "agent",
+   "output": "RoastScoutAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+      "output": {
+       "findings": null
+      },
+      "refusal": "findings is required (use [] for none)"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun/edge[2]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+     "to": "RoastScoutDone",
+     "label": "findings returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun/edge[3]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: scout blocked: lane lost",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+   "kind": "agent",
+   "output": "RoastScoutAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+      "output": {
+       "findings": null
+      },
+      "refusal": "findings is required (use [] for none)"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout dead: lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family scout blocked: lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther/edge[2]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "other-family unavailable: lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther/edge[3]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther/edge[4]",
+     "from": "superroast/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: other-family scout blocked: lane lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-scout-design/RoastScoutDone",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-scout-design/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+   "kind": "agent",
+   "output": "RoastIdentityVote",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+      "output": {
+       "sameDefect": ""
+      },
+      "refusal": "sameDefect must be yes, no, or uncertain"
+     },
+     "note": "check identity-vote refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "identity judge lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "identity judge blocked",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge/edge[2]",
+     "from": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+     "to": "RoastIdentitySettled",
+     "label": "identity vote returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge/edge[3]",
+     "from": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "uncertain as blocked: identity judge blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-identity-design/RoastIdentitySettled",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-identity-design/RoastIdentityLost",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+   "kind": "compute",
+   "output": "roastJudgeFilePrepOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep/edge[3]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+     "to": "RoastClusterFailed",
+     "label": "cluster file prep failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+     "to": "RoastClusterFailed",
+     "label": "cluster file prep blocked",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep/edge[2]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+     "to": "RoastClusterFailed",
+     "label": "cluster file prep unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep/edge[3]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+     "to": "RoastJudgeFileExplore",
+     "label": "cluster file bundle ready",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep/edge[4]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFilePrep",
+     "to": "RoastClusterFailed",
+     "label": "uncertain as blocked: cluster file prep blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+   "kind": "agent",
+   "output": "RoastExploreOut",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+      "output": {
+       "loaded": false
+      },
+      "refusal": "loaded must be true once cluster file context has been read"
+     },
+     "note": "check roast-judge-file-explore refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+     "to": "RoastClusterPanels",
+     "label": "file explore exhausted: continue without file fork",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+     "to": "RoastClusterPanels",
+     "label": "file explore blocked: continue without file fork",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore/edge[2]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+     "to": "RoastClusterPanels",
+     "label": "file explore unavailable: continue without file fork",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore/edge[3]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+     "to": "RoastClusterPanels",
+     "label": "spawn clustered per-finding judge seats",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore/edge[4]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+     "to": "RoastClusterPanels",
+     "label": "uncertain as blocked: file explore blocked: continue without file fork",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterPanels",
+   "kind": "spawn_graph",
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterPanels/edge[0]",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterPanels/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterPanels",
+     "to": "RoastClusterCollect",
+     "label": "cluster panels settled",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "undeclared",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "no case row, exit, predicate or route candidate names this edge",
+      "source": "go/superauto/roast_cluster.go:472"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterPanels/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterPanels",
+     "to": "RoastClusterCollect",
+     "label": "cluster panels partial",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "undeclared",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "no case row, exit, predicate or route candidate names this edge",
+      "source": "go/superauto/roast_cluster.go:472"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterCollect",
+   "kind": "compute",
+   "output": "RoastJudgeClusterResult",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterCollect",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterCollect/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterCollect/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterCollect",
+     "to": "RoastClusterDone",
+     "label": "cluster outcomes collected",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterCollect",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterDone",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/RoastClusterFailed",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+   "kind": "agent",
+   "output": "RoastIdentityVote",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+      "output": {
+       "sameDefect": ""
+      },
+      "refusal": "sameDefect must be yes, no, or uncertain"
+     },
+     "note": "check identity-vote refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "identity judge lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "identity judge blocked",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge/edge[2]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+     "to": "RoastIdentitySettled",
+     "label": "identity vote returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge/edge[3]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "uncertain as blocked: identity judge blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentitySettled",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityLost",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPrep",
+   "kind": "compute",
+   "output": "RoastSeat",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPrep",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPrep/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPrep",
+     "to": "RoastSeatPayload",
+     "label": "seat prepared",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPayload",
+   "kind": "compute",
+   "output": "RoastSeatFindingPayload",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPayload",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPayload/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPayload/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPayload",
+     "to": "RoastSeatJudge",
+     "label": "finding payload ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatPayload",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+   "kind": "agent",
+   "output": "RoastSeatAnswer",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+    "output": {
+     "verdict": "CONFIRM"
+    },
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge/edge[0]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+      "output": {
+       "verdict": "CONFIRM",
+       "severity": "Blocking",
+       "evidence": ""
+      },
+      "refusal": "vote has no evidence"
+     },
+     "note": "check vote-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge/edge[3]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge/edge[4]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+     "to": "RoastSeatConfirmed",
+     "label": "confirm",
+     "index": 0,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict = CONFIRM",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+       "output": {
+        "verdict": "CONFIRM"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+     "to": "RoastSeatRefuted",
+     "label": "refute",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict is neither CONFIRM nor UNVERIFIED",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+       "output": {
+        "verdict": "REJECT"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge/edge[2]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+     "to": "RoastSeatUnverified",
+     "label": "unverified",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict = UNVERIFIED",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+       "output": {
+        "verdict": "UNVERIFIED"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge/edge[3]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "seat dead twice: judge lost",
+     "index": 3,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge/edge[4]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "seat blocked: judge lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge/edge[5]",
+     "from": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "uncertain as blocked: seat blocked: judge lost",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatConfirmed",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatRefuted",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatUnverified",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPrep",
+   "kind": "compute",
+   "output": "RoastSeat",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPrep",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPrep/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPrep",
+     "to": "RoastSeatPayload",
+     "label": "seat prepared",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPayload",
+   "kind": "compute",
+   "output": "RoastSeatFindingPayload",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPayload",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPayload/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPayload/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPayload",
+     "to": "RoastSeatJudge",
+     "label": "finding payload ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatPayload",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+   "kind": "agent",
+   "output": "RoastSeatAnswer",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+    "output": {
+     "verdict": "CONFIRM"
+    },
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge/edge[0]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+      "output": {
+       "verdict": "CONFIRM",
+       "severity": "Blocking",
+       "evidence": ""
+      },
+      "refusal": "vote has no evidence"
+     },
+     "note": "check vote-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge/edge[3]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge/edge[4]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+     "to": "RoastSeatConfirmed",
+     "label": "confirm",
+     "index": 0,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict = CONFIRM",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+       "output": {
+        "verdict": "CONFIRM"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+     "to": "RoastSeatRefuted",
+     "label": "refute",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict is neither CONFIRM nor UNVERIFIED",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+       "output": {
+        "verdict": "REJECT"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge/edge[2]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+     "to": "RoastSeatUnverified",
+     "label": "unverified",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict = UNVERIFIED",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+       "output": {
+        "verdict": "UNVERIFIED"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge/edge[3]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "seat dead twice: judge lost",
+     "index": 3,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge/edge[4]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "seat blocked: judge lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge/edge[5]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "uncertain as blocked: seat blocked: judge lost",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatConfirmed",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatRefuted",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatUnverified",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-design/RoastSeatDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPrep",
+   "kind": "compute",
+   "output": "RoastSeat",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPrep",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPrep/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPrep",
+     "to": "RoastSeatPayload",
+     "label": "seat prepared",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPayload",
+   "kind": "compute",
+   "output": "RoastSeatFindingPayload",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPayload",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPayload/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPayload/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPayload",
+     "to": "RoastSeatJudge",
+     "label": "finding payload ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatPayload",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+   "kind": "agent",
+   "output": "RoastSeatAnswer",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+    "output": {
+     "verdict": "CONFIRM"
+    },
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge/edge[0]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+      "output": {
+       "verdict": "CONFIRM",
+       "severity": "Blocking",
+       "evidence": ""
+      },
+      "refusal": "vote has no evidence"
+     },
+     "note": "check vote-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge/edge[3]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge/edge[4]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge/edge[0]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+     "to": "RoastSeatConfirmed",
+     "label": "confirm",
+     "index": 0,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict = CONFIRM",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+       "output": {
+        "verdict": "CONFIRM"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge/edge[1]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+     "to": "RoastSeatRefuted",
+     "label": "refute",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict is neither CONFIRM nor UNVERIFIED",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+       "output": {
+        "verdict": "REJECT"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge/edge[2]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+     "to": "RoastSeatUnverified",
+     "label": "unverified",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict = UNVERIFIED",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+       "output": {
+        "verdict": "UNVERIFIED"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge/edge[3]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "seat dead twice: judge lost",
+     "index": 3,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge/edge[4]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "seat blocked: judge lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge/edge[5]",
+     "from": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "uncertain as blocked: seat blocked: judge lost",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatConfirmed",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatRefuted",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatUnverified",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatDead",
    "kind": "terminal"
   }
  ]

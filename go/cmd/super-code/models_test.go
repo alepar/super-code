@@ -3,8 +3,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -48,8 +46,8 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 		"tiers supercode uses, and the steps each runs:",
 		"  light    TestDiffAudit\n",
 		"  standard DesignTrim, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecOracle\n",
-		"  strong   DeclineJudgeRun, DesignStepBack, RebaseFix, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecExplore, SpecOracleAdjudicate, StepBack, TaskRecover, TaskWorker, VerifyRecover\n",
-		"  top      Design, DesignRefine, OrientScope, OrientScoutWorker, OrientSpikeWorker, OrientSynthesize, ProductCritique, ProductCritiqueVerify\n",
+		"  strong   DeclineJudgeRun, DesignStepBack, RebaseFix, RoastDedupe, RoastExplore, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastScoutRun, RoastScoutRunOther, RoastSeatJudge, SpecExplore, SpecOracleAdjudicate, StepBack, TaskRecover, TaskWorker, VerifyRecover\n",
+		"  top      Design, DesignRefine, OrientScope, OrientScoutWorker, OrientSpikeWorker, OrientSynthesize, ProductCritique, ProductCritiqueVerify, RoastScoutRun, RoastScoutRunOther\n",
 		"labels supercode uses, and the agent states each covers:",
 		"@verify",
 		"Model discovery by harness:",
@@ -68,7 +66,7 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 		!slices.Contains(superCodeModels.Tiers[wf.TierStandard], "RoastDedupe") {
 		t.Errorf("supercode tiers: %v", superCodeModels.Tiers)
 	}
-	wantTop := []string{"Design", "DesignRefine", "OrientScope", "OrientScoutWorker", "OrientSpikeWorker", "OrientSynthesize", "ProductCritique", "ProductCritiqueVerify"}
+	wantTop := []string{"Design", "DesignRefine", "OrientScope", "OrientScoutWorker", "OrientSpikeWorker", "OrientSynthesize", "ProductCritique", "ProductCritiqueVerify", "RoastScoutRun", "RoastScoutRunOther"}
 	if !slices.Equal(superCodeModels.Tiers[wf.TierTop], wantTop) {
 		t.Errorf("supercode top tier = %v, want %v", superCodeModels.Tiers[wf.TierTop], wantTop)
 	}
@@ -157,8 +155,8 @@ func TestModelsListsEntrySpecificSteps(t *testing.T) {
 			if code != 0 {
 				t.Fatalf("exit %d: %s", code, errText)
 			}
-			if has := strings.Contains(out, "Design"); has != tc.wantDesign {
-				t.Errorf("Design listed for %s: %t, want %t\n%s", tc.entry, has, tc.wantDesign, out)
+			if has := strings.Contains(out, "DesignRefine"); has != tc.wantDesign {
+				t.Errorf("DesignRefine listed for %s: %t, want %t\n%s", tc.entry, has, tc.wantDesign, out)
 			}
 			if has := strings.Contains(out, "TaskWorker"); has != tc.wantWorker {
 				t.Errorf("TaskWorker listed for %s: %t, want %t\n%s", tc.entry, has, tc.wantWorker, out)
@@ -170,108 +168,5 @@ func TestModelsListsEntrySpecificSteps(t *testing.T) {
 				t.Errorf("Model discovery section missing for %s:\n%s", tc.entry, out)
 			}
 		})
-	}
-}
-
-func TestProfilesVerbParsesExampleTomlAndDiscoversRepoProfilePath(t *testing.T) {
-	examplePath, err := filepath.Abs(filepath.Join("..", "..", "..", "docs", "profiles.example.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for _, args := range [][]string{
-		{"profiles", "--profile-file", examplePath, "--json"},
-		{"wf", "profiles", "--profile-file", examplePath, "--json"},
-	} {
-		code, out, errText := runSuperCLI(args...)
-		if code != 0 {
-			t.Fatalf("%v exit %d: %s", args, code, errText)
-		}
-		var cat wf.ProfileCatalog
-		if err := json.Unmarshal([]byte(out), &cat); err != nil {
-			t.Fatalf("%v invalid ProfileCatalog JSON: %v\n%s", args, err, out)
-		}
-		if cat.Default != "multi-frontier" {
-			t.Errorf("cat.Default = %q, want \"multi-frontier\"", cat.Default)
-		}
-		byName := map[string]wf.ProfileSummary{}
-		for _, p := range cat.Profiles {
-			byName[p.Name] = p
-		}
-		if !byName["multi-frontier"].ActiveDefault {
-			t.Errorf("multi-frontier is not the active default: %+v", cat.Profiles)
-		}
-		for _, name := range []string{"multi-frontier", "multi-frontier-web", "multi-frontier-standard"} {
-			p, ok := byName[name]
-			if !ok {
-				t.Fatalf("missing %s profile in %+v", name, cat.Profiles)
-			}
-			// The summary counts only the settings that apply to every entry.
-			if !slices.Equal(p.Workflows, []string{superauto.EntrySuperCode}) || p.HeadlessHarness != "" || p.ModelMapCount != 0 || p.ParamCount != 0 {
-				t.Errorf("%s is not scoped to supercode: %+v", name, p)
-			}
-		}
-	}
-
-	// Text rendering also succeeds cleanly.
-	tCode, tOut, tErr := runSuperCLI("profiles", "--profile-file", examplePath)
-	if tCode != 0 || !strings.Contains(tOut, "multi-frontier") || !strings.Contains(tOut, "multi-frontier-web") || !strings.Contains(tOut, "multi-frontier-standard") {
-		t.Fatalf("profiles text = (%d, %q, stderr=%q)", tCode, tOut, tErr)
-	}
-
-	// Resolve all three profiles against supercode to guard label names, params, and headless schema against drift.
-	codeLabels := map[string]bool{}
-	for _, row := range wf.InspectModels(defByName(t, superauto.EntrySuperCode)).Labels {
-		codeLabels[row.Label] = true
-	}
-	for _, profName := range []string{"multi-frontier", "multi-frontier-web", "multi-frontier-standard"} {
-		rp, err := wf.ResolveProfile(profName, superauto.EntrySuperCode, wf.ProfileLookupOptions{
-			ProfileFile: examplePath,
-		})
-		if err != nil {
-			t.Fatalf("ResolveProfile(%q): %v", profName, err)
-		}
-		if rp == nil || len(rp.LabelRules) == 0 {
-			t.Fatalf("ResolveProfile(%q) returned empty rules: %+v", profName, rp)
-		}
-		for _, rule := range rp.LabelRules {
-			if !codeLabels[rule.Label] {
-				t.Errorf("profile %q references unknown supercode label @%s", profName, rule.Label)
-			}
-		}
-	}
-
-	// Verify MainConfig.RepoProfilePath = ".super-code/profiles.toml" is discovered in workspaces.
-	ws := t.TempDir()
-	repoProfile := filepath.Join(ws, ".super-code", "profiles.toml")
-	if err := os.MkdirAll(filepath.Dir(repoProfile), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	rawExample, err := os.ReadFile(examplePath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(repoProfile, rawExample, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	wsCode, wsOut, wsErr := runSuperCLI("profiles", "--workspace", ws, "--json")
-	if wsCode != 0 {
-		t.Fatalf("profiles --workspace exit %d: %s", wsCode, wsErr)
-	}
-	var wsCat wf.ProfileCatalog
-	if err := json.Unmarshal([]byte(wsOut), &wsCat); err != nil {
-		t.Fatalf("unmarshal workspace ProfileCatalog: %v\n%s", err, wsOut)
-	}
-	foundRepoSource := false
-	for _, src := range wsCat.Searched {
-		if src.Kind == "repo" {
-			foundRepoSource = src.Exists && strings.HasSuffix(filepath.ToSlash(src.Path), "/.super-code/profiles.toml")
-		}
-		if src.Kind == "user" && src.Exists {
-			t.Errorf("expected isolated XDG_CONFIG_HOME in tests (no user profiles.toml loaded), got %+v", src)
-		}
-	}
-	if !foundRepoSource {
-		t.Errorf("expected repo source at .super-code/profiles.toml to exist, searched=%+v", wsCat.Searched)
 	}
 }

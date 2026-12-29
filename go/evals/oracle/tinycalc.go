@@ -73,7 +73,7 @@ func TinyCalc(exp verify.Expectation) Table {
 	}
 	for _, prefix := range []string{
 		"DesignRoast", "DesignRoastResearch", "RoastCode", "RoastCodeMCP", "FinalFixRoast", "FinalFixRoastMCP",
-		"RoastRun", "RoastRunMCP", "super-roast", "super-roast-nomcp", "",
+		"RoastRun", "RoastRunMCP", "RoastRunDesign", "super-roast", "super-roast-nomcp", "super-roast-design", "",
 		"post-roast-code/RoastCode", "post-roast-code/super-roast-nomcp",
 		"post-roast-code-mcp/RoastCode", "post-roast-code-mcp/super-roast",
 		"roast-code/RoastCode", "roast-code/super-roast-nomcp",
@@ -96,7 +96,7 @@ func (a tinycalc) roast(ans map[string]Answer, prefix string) {
 	ans[key("RoastExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
 	ans[key("RoastJudgeExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"spec.md"}})
 	ans[key("RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
-	for _, suf := range []string{"", "-nomcp"} {
+	for _, suf := range []string{"", "-nomcp", "-design"} {
 		ans[key("super-roast-judge-cluster"+suf+"/RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
 		ans[key("RoastPanels/super-roast-judge-cluster"+suf+"/RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
 		ans[key("super-roast-scout"+suf+"/RoastScoutRun")] = a.scout
@@ -113,8 +113,10 @@ func (a tinycalc) roast(ans map[string]Answer, prefix string) {
 		ans[key("RoastPanels/super-roast-judge-cluster"+suf+"/RoastClusterPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	}
 	ans[key("RoastDedupe")] = a.dedupe
-	ans[key("super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
-	ans[key("RoastPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
+	for _, id := range []string{"super-roast-identity", "super-roast-identity-design"} {
+		ans[key(id+"/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
+		ans[key("RoastPanels/"+id+"/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
+	}
 	ans[key("RoastClusterPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastReport")] = a.reporter
 }

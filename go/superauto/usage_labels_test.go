@@ -199,6 +199,12 @@ func TestUsageLabelsLintAndEffectiveIntersections(t *testing.T) {
 				"superroast/RoastRunMCP/RoastPanels/judge-cluster/RoastClusterPanels/judge-seat-clustered/RoastSeatJudge": {"judge", "roast"},
 				"superroast/RoastRunMCP/RoastPanels/judge-cluster/RoastClusterPanels/identity-judge/RoastIdentityJudge":   {"judge", "roast"},
 				"superroast/RoastRunMCP/RoastPanels/identity-judge/RoastIdentityJudge":                                    {"judge", "roast"},
+				"superroast/RoastRunDesign/RoastExplore":                                                                  {"explore", "roast"},
+				"superroast/RoastRunDesign/RoastScouts/RoastScoutRun":                                                     {"roast", "scout"},
+				"superroast/RoastRunDesign/RoastScouts/RoastScoutRunOther":                                                {"roast", "scout"},
+				"superroast/RoastRunDesign/RoastDedupe":                                                                   {"dedupe", "roast"},
+				"superroast/RoastRunDesign/RoastPanels/judge-seat/RoastSeatJudge":                                         {"judge", "roast"},
+				"superroast/RoastRunDesign/RoastPanels/identity-judge/RoastIdentityJudge":                                 {"judge", "roast"},
 			},
 		},
 	}

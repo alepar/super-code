@@ -73,7 +73,7 @@ var describedRoastStates = []string{
 }
 
 func isDescribedRoastState(statePath string) bool {
-	if !strings.Contains(statePath, "super-roast/") {
+	if !strings.Contains(statePath, "super-roast/") && !strings.Contains(statePath, "super-roast-design/") {
 		return false
 	}
 	leaf := path.Base(statePath)

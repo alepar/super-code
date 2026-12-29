@@ -54,6 +54,8 @@ func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 		"super-roast-nomcp/super-roast-judge-seat-nomcp/RoastSeatJudge":                                           "RoastExplore",
 		"super-roast-nomcp/super-roast-judge-seat-pr-nomcp/RoastSeatJudge":                                        "RoastJudgeExplore",
 		"super-roast-nomcp/super-roast-judge-cluster-nomcp/super-roast-judge-seat-clustered-nomcp/RoastSeatJudge": "RoastJudgeFileExplore",
+		"super-roast-design/super-roast-scout-design/RoastScoutRun":                                               "RoastExplore",
+		"super-roast-design/super-roast-judge-seat-design/RoastSeatJudge":                                         "RoastExplore",
 		"orient-scout-forked/OrientScoutWorker":                                                                   "OrientScope",
 		"task-worker-forked/TaskWorker":                                                                           "SpecExplore",
 	}
@@ -77,6 +79,9 @@ func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 		"super-roast-nomcp/super-roast-judge-cluster-nomcp/RoastJudgeFileExplore",
 		"super-roast-nomcp/super-roast-identity/RoastIdentityJudge",
 		"super-roast-nomcp/super-roast-judge-cluster-nomcp/super-roast-identity/RoastIdentityJudge",
+		"super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+		"super-roast-design/RoastDedupe",
+		"super-roast-design/super-roast-identity-design/RoastIdentityJudge",
 		"OrientScope",
 		"OrientSynthesize",
 		"orient-scout/OrientScoutWorker",

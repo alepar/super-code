@@ -53,7 +53,8 @@ func config() wf.MainConfig {
 		DefaultStateDir: stateDirFor(defs[0].Def.Name()),
 		StateDirFor:     stateDirFor,
 		UserProfilePath: "super/super-code/profiles.toml",
-		RepoProfilePath: ".super-code/profiles.toml",
+		RepoProfilePath: ".super/super-code/profiles.toml",
+		BuiltinProfiles: builtinProfiles,
 		// A snapshot fork (dev rewind --out, dev restore, fanout) installs the
 		// running binary here when the restored world lacks it: git leaves the
 		// ignored .super-code/bin/ out.

@@ -148,7 +148,7 @@ func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 	// - Context-dependent roast exploratory/judging states (RoastExplore,
 	//   RoastScoutRun, RoastScoutRunOther, RoastJudgeExplore,
 	//   RoastJudgeFileExplore, RoastSeatJudge): MCP enabled inside super-roast
-	//   (roastMCP: all design roasts + deep PR/code roasts), wf.MCPNone() inside
+	//   (deep PR/code roasts) and super-roast-design (design roasts), wf.MCPNone() inside
 	//   super-roast-nomcp (roastNoMCP: quick and standard PR/code roasts).
 	alwaysNoMCP := map[string]bool{
 		"DesignTrim":           true,

@@ -4,15 +4,15 @@ Engine reference for `super-roast`'s dual-mode (`design` / `pr`) adversarial rev
 implemented in `go/superauto/` (`roast.go`, `roast_lanes.go`, `roast_bundle.go`,
 `roast_facts.go`, `entries.go`).
 
-## Pipeline (`Roast` / `RoastWithMCP`)
+## Pipeline (`DesignModeRoast` / `RoastWithMCP`)
 
 | # | Stage | State(s) | Tier / Kind | Role |
 |---|---|---|---|---|
 | 1 | Context prebundle | `RoastExplorePrep` | Compute (`0` tokens) | Line-numbered (`nl -ba`) spec + research dossier (`ModeDesign`: `64 KB` spec + `48 KB` R1 / `32 KB` delta dossier, `144 KB` cap) or `git diff --stat` + spec + changed files + static audit (`ModePR`) |
 | 2 | Shared exploration | `RoastExplore` | `TierStrong` agent | Loads shared review target once so forked scouts (and design judges) inherit the KV-cached prefix |
-| 3 | Multi-lens scouts | `RoastScoutRun` (+ `RoastScoutRunOther` when `scouts="both"`) | `TierStrong` (`ForkFrom(RoastExplore)`) | Design R1: 4 bundled scouts (`failure-resilience`, `completeness-security`, `simplicity-maintainability`, `technical-fitness-feasibility`); Design R2+: narrowed prior-finding bundles + `regression`. PR R1: 5 bundled scouts + diff-triggered lanes; PR R2+: narrowed lanes + `regression` |
-| 4 | Dedupe | `RoastDedupe` | `TierStandard` (`wf.MCPNone()`) | Groups duplicate raw findings, assigns initial `suggestedSeverity`, matches prior ledger candidates, applies `min-severity` and `judge-cap` (skipped when raw findings are empty) |
-| 5 | Verification panels | `RoastPanels` (`wf.SpawnGraph`: `RoastJudgeExplore` / `RoastJudgeFileExplore` in PR + `RoastSeatJudge` + `RoastIdentityJudge`) | `TierStandard` / `TierStrong` | `quick`: skipped (`SkipJudging: true`). `standard`: 1-judge verification (`design-ground-and-refute` or `pr-reproduce-or-ground`). `deep`: 3-seat 2-then-1 panel (`ground` + `reproduce`, then `refute` tiebreak when split across verdict or must-fix boundary) |
+| 3 | Multi-lens scouts | `RoastScoutRun` (+ `RoastScoutRunOther` when `scouts="both"`) | Design `TierTop`, PR `TierStrong` (`ForkFrom(RoastExplore)`) | Design R1: 4 bundled scouts (`failure-resilience`, `completeness-security`, `simplicity-maintainability`, `technical-fitness-feasibility`); Design R2+: narrowed prior-finding bundles + `regression`. PR R1: 5 bundled scouts + diff-triggered lanes; PR R2+: narrowed lanes + `regression` |
+| 4 | Dedupe | `RoastDedupe` | Design `TierStrong`, PR `TierStandard` (`wf.MCPNone()`) | Groups duplicate raw findings, assigns initial `suggestedSeverity`, matches prior ledger candidates, applies `min-severity` and `judge-cap` (skipped when raw findings are empty) |
+| 5 | Verification panels | `RoastPanels` (`wf.SpawnGraph`: `RoastJudgeExplore` / `RoastJudgeFileExplore` in PR + `RoastSeatJudge` + `RoastIdentityJudge`) | Design `TierStrong`; PR `TierStandard`, with `refute` at `TierStrong` | `quick`: skipped (`SkipJudging: true`). `standard`: 1-judge verification (`design-ground-and-refute` or `pr-reproduce-or-ground`). `deep`: 3-seat 2-then-1 panel (`ground` + `reproduce`, then `refute` tiebreak when split across verdict or must-fix boundary) |
 | 6 | Report assembly | `RoastReportBuild` → `RoastFinalize` | Compute (`0` tokens) | Deterministic aggregation of panel verdicts, report header (`# Super-Roast Report (<mode>, round <N>)`, `verdict:`, `target:`, `head:`, `profile:`, `qualifiers:`), `preExisting: true` → `FYI` demotion on round-1 merge-base PR reviews (`!DeltaMode && !RegressionOnly`), `## Research & Spikes` rendering and dossier merge, and `roast-<mode>-<round>.md` write |
 
 Severity vocabulary throughout (the only one): **Blocking | Should-fix | Nit | FYI**.
@@ -43,8 +43,9 @@ Severity vocabulary throughout (the only one): **Blocking | Should-fix | Nit | F
 
 ## MCP policy and read-only boundaries
 
-- **`RoastWithMCP(true)` (MCP enabled)**: used for **all design roasts** (`quick`, `standard`,
-  `deep`) and **`deep` PR/code roasts** (both inside `SuperCode` and standalone `SuperRoast`).
+- **`DesignModeRoast()` (MCP enabled)**: used for **all design roasts** (`quick`, `standard`,
+  `deep`), and **`RoastWithMCP(true)`** for **`deep` PR/code roasts** (both inside `SuperCode` and
+  standalone `SuperRoast`). The two are one graph and differ only in the tiers above.
   `RoastExplore`, `RoastScoutRun`, `RoastScoutRunOther`, `RoastJudgeExplore`,
   `RoastJudgeFileExplore`, and `RoastSeatJudge` inherit session MCP tools so scouts and judges
   can query read-only org/ecosystem discovery servers (code search, internal RFCs/docs, service

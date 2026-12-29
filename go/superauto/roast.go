@@ -368,6 +368,32 @@ func checkRoastReport(r RoastReportResult) error {
 	return nil
 }
 
+// roastBuild is what differs between the builds of the one roast graph: its
+// name suffix, whether exploring and judging states get MCP, and the tiers of
+// its scouts and of the steps that group and check their findings.
+type roastBuild struct {
+	suffix         string
+	mcp            bool
+	scouts, checks wf.Tier
+}
+
+// The tier of the steps that group and check a roast's findings: dedupe, the
+// ground, reproduce and identity judges, and the PR-only judge explorers. (The
+// refute judge breaks ties at strong in both.)
+const (
+	designCheckTier = wf.TierStrong
+	codeCheckTier   = wf.TierStandard
+)
+
+// checkTier is that tier for a panel's graph nodes, where it overrides the
+// dispatch the judge itself declares.
+func checkTier(m RoastMode) wf.Tier {
+	if m == ModeDesign {
+		return designCheckTier
+	}
+	return codeCheckTier
+}
+
 func roastMCPDispatch(mcpEnabled bool, opts ...wf.DispatchOption) []wf.DispatchOption {
 	if !mcpEnabled {
 		opts = append(opts, wf.MCPNone())
@@ -375,7 +401,7 @@ func roastMCPDispatch(mcpEnabled bool, opts ...wf.DispatchOption) []wf.DispatchO
 	return opts
 }
 
-func scoutChild(name string, forkUpstream wf.State, mcpEnabled bool) wf.Child[RoastScoutItem, RoastScoutResult] {
+func scoutChild(b roastBuild, forkUpstream wf.State) wf.Child[RoastScoutItem, RoastScoutResult] {
 	type (
 		RoastScoutFamily   struct{}
 		RoastScoutRun      struct{}
@@ -383,7 +409,7 @@ func scoutChild(name string, forkUpstream wf.State, mcpEnabled bool) wf.Child[Ro
 		RoastScoutDone     struct{}
 		RoastScoutDead     struct{}
 	)
-	d := wf.New(name)
+	d := wf.New("super-roast-scout" + b.suffix)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 	enum := wf.NewEnum(d, "roast-scout-kind", append(slices.Clone(roastKinds), "")...)
 	_ = enum
@@ -391,12 +417,12 @@ func scoutChild(name string, forkUpstream wf.State, mcpEnabled bool) wf.Child[Ro
 	pick := wf.NewCompute[RoastScoutFamily](d, func(c wf.Ctx) (RoastScoutItem, error) {
 		return wf.InputOf[RoastScoutItem](c), nil
 	})
-	runOpts := roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStrong))
+	runOpts := roastMCPDispatch(b.mcp, wf.ModelTier(b.scouts))
 	if forkUpstream != nil {
 		runOpts = append(runOpts, wf.ForkFrom(forkUpstream))
 	}
 	run := wf.NewAgent[RoastScoutRun, RoastScoutAnswer](d).Dispatch(runOpts...).Labels("scout")
-	other := wf.NewAgent[RoastScoutRunOther, RoastScoutAnswer](d).Dispatch(roastMCPDispatch(mcpEnabled, wf.OnFamily(wf.FamilyOther), wf.ModelTier(wf.TierStrong))...).Labels("scout")
+	other := wf.NewAgent[RoastScoutRunOther, RoastScoutAnswer](d).Dispatch(roastMCPDispatch(b.mcp, wf.OnFamily(wf.FamilyOther), wf.ModelTier(b.scouts))...).Labels("scout")
 	done := wf.NewTerminal[RoastScoutDone](d, wf.Success)
 	dead := wf.NewTerminal[RoastScoutDead](d, wf.Stopped)
 
@@ -484,7 +510,7 @@ func scoutChild(name string, forkUpstream wf.State, mcpEnabled bool) wf.Child[Ro
 // CRITICAL: ALL valid votes (CONFIRM, REJECT, UNVERIFIED) end at wf.Success
 // terminals so SpawnGraph marks them GraphNodeCompleted! Only exhausted/blocked
 // RoastSeatDead uses wf.Stopped.
-func seatChild(name string, forkUpstream wf.State, mcpEnabled bool) *wf.Def {
+func seatChild(name string, forkUpstream wf.State, b roastBuild) *wf.Def {
 	type (
 		RoastSeatPrep       struct{}
 		RoastSeatPayload    struct{}
@@ -494,7 +520,7 @@ func seatChild(name string, forkUpstream wf.State, mcpEnabled bool) *wf.Def {
 		RoastSeatUnverified struct{}
 		RoastSeatDead       struct{}
 	)
-	d := wf.New(name)
+	d := wf.New(name + b.suffix)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	wf.NewEnum(d, "roast-seat-verdict", RoastSeatVerdict("CONFIRM"), RoastSeatVerdict("REJECT"), RoastSeatVerdict("UNVERIFIED"))
@@ -513,7 +539,7 @@ func seatChild(name string, forkUpstream wf.State, mcpEnabled bool) *wf.Def {
 			PriorVotes: in.PriorVotes,
 		}, nil
 	})
-	judgeOpts := roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStandard))
+	judgeOpts := roastMCPDispatch(b.mcp, wf.ModelTier(b.checks))
 	if forkUpstream != nil {
 		judgeOpts = append(judgeOpts, wf.ForkFrom(forkUpstream))
 	}
@@ -593,17 +619,18 @@ func seatChild(name string, forkUpstream wf.State, mcpEnabled bool) *wf.Def {
 	return wf.Typed[RoastSeat, RoastSeatVote](d).Def()
 }
 
-func identityChild() *wf.Def {
+func identityChild(b roastBuild) *wf.Def {
 	type (
 		RoastIdentityJudge   struct{}
 		RoastIdentitySettled struct{}
 		RoastIdentityLost    struct{}
 	)
-	d := wf.New("super-roast-identity")
+	// Never with MCP, so the builds with and without it share this one.
+	d := wf.New("super-roast-identity" + strings.TrimSuffix(b.suffix, "-nomcp"))
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 	wf.NewEnum(d, "roast-identity-answer", sameDefectYes, sameDefectNo, sameDefectUncertain)
 
-	judge := wf.NewAgent[RoastIdentityJudge, RoastIdentityVote](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("judge")
+	judge := wf.NewAgent[RoastIdentityJudge, RoastIdentityVote](d).Dispatch(wf.ModelTier(b.checks), wf.MCPNone()).Labels("judge")
 	settled := wf.NewTerminal[RoastIdentitySettled](d, wf.Success)
 	lost := wf.NewTerminal[RoastIdentityLost](d, wf.Stopped)
 
@@ -808,7 +835,7 @@ func emitIdentityDelta(fid string, meta PanelGraphMeta, finding RoastFinding, ca
 		Nodes: []wf.NodeSpec{{
 			ID:       idNode,
 			Template: "identity-judge",
-			Tier:     wf.TierStandard,
+			Tier:     checkTier(meta.Mode),
 			Input: RoastIdentityPair{
 				Key:     fid,
 				Round:   meta.Round,
@@ -886,7 +913,24 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 // When mcpEnabled is true, exploratory and judging states inherit MCP while
 // mechanical RoastDedupe and RoastIdentityJudge keep wf.MCPNone(). When
 // mcpEnabled is false, all roast agent states set wf.MCPNone().
+//
+// Design roasts use DesignModeRoast.
 func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
+	b := roastBuild{mcp: mcpEnabled, scouts: wf.TierStrong, checks: codeCheckTier}
+	if !mcpEnabled {
+		b.suffix = "-nomcp"
+	}
+	return buildRoast(b)
+}
+
+// DesignModeRoast builds the graph for design roasts: RoastWithMCP(true) with
+// scouts at the top tier and every other agent at strong. The PR-only states
+// are in it too, unreached.
+func DesignModeRoast() wf.Child[RoastInput, RoastResult] {
+	return buildRoast(roastBuild{suffix: "-design", mcp: true, scouts: wf.TierTop, checks: designCheckTier})
+}
+
+func buildRoast(b roastBuild) wf.Child[RoastInput, RoastResult] {
 	type (
 		RoastPreFlight      struct{}
 		RoastExplorePrep    struct{}
@@ -904,11 +948,7 @@ func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
 		RoastFinalize       struct{}
 	)
 
-	suffix := ""
-	if !mcpEnabled {
-		suffix = "-nomcp"
-	}
-	d := wf.New("super-roast" + suffix).Labels("roast")
+	d := wf.New("super-roast" + b.suffix).Labels("roast")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	headObs := git.RevParse("{worktree}", "HEAD")
@@ -1234,13 +1274,13 @@ func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
 		}, nil
 	}).Observes(prebundleObs, detAuditObs)
 
-	explore := wf.NewAgent[RoastExplore, RoastExploreOut](d).Dispatch(roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStrong))...).Labels("explore")
+	explore := wf.NewAgent[RoastExplore, RoastExploreOut](d).Dispatch(roastMCPDispatch(b.mcp, wf.ModelTier(wf.TierStrong))...).Labels("explore")
 
 	scouts := wf.NewMap[RoastScouts, RoastScoutItem, string, RoastScoutResult](
 		d,
 		wf.FromCompute(explorePrep, func(p roastExplorePrepOut) []RoastScoutItem { return p.Lanes }),
 		scoutItemKey,
-		scoutChild("super-roast-scout"+suffix, explore, mcpEnabled),
+		scoutChild(b, explore),
 	).TrackProgress("roast-scouts").Labels("scout")
 	scouts.OnSiblingFailure(wf.ContinueSiblings)
 
@@ -1268,7 +1308,7 @@ func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
 	dedupePrep := wf.NewCompute[RoastDedupePrep](d, func(c wf.Ctx) ([]RoastDedupeFinding, error) {
 		return compactDedupeFindings(wf.ComputedOf(c, rawPool).Pool), nil
 	})
-	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.MCPNone()).Labels("dedupe")
+	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d).Dispatch(wf.ModelTier(b.checks), wf.MCPNone()).Labels("dedupe")
 	dedupeFallback := wf.NewCompute[RoastDedupeFallback](d, func(c wf.Ctx) (dedupedOut, error) {
 		plan := wf.ComputedOf(c, pre)
 		prep := wf.ComputedOf(c, rawPool)
@@ -1288,7 +1328,7 @@ func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
 		rr, byID := buildQuickReport(items, prep.Candidates, plan.MinSeverity)
 		return quickReportOut{Report: rr, ItemsByID: byID}, nil
 	})
-	judgeExplore := wf.NewAgent[RoastJudgeExplore, RoastExploreOut](d).Dispatch(roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStandard))...).Labels("explore")
+	judgeExplore := wf.NewAgent[RoastJudgeExplore, RoastExploreOut](d).Dispatch(roastMCPDispatch(b.mcp, wf.ModelTier(b.checks))...).Labels("explore")
 
 	var panels *wf.SpawnGraph[RoastPanels]
 	panelCollect := wf.NewCompute[RoastPanelCollect](d, func(c wf.Ctx) (panelCollectOut, error) {
@@ -1524,7 +1564,7 @@ func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
 				nodes = append(nodes, wf.NodeSpec{
 					ID:       f.ID + "-" + seat,
 					Template: judgeSeatTemplate(plan.Mode),
-					Tier:     wf.TierStandard,
+					Tier:     checkTier(plan.Mode),
 					Input: RoastSeat{
 						Name:       seat,
 						Round:      plan.Round,
@@ -1584,10 +1624,10 @@ func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
 		}
 		return wf.GraphSpec{Nodes: nodes, Meta: metaRaw}, nil
 	}).
-		Template("judge-seat", seatChild("super-roast-judge-seat"+suffix, explore, mcpEnabled)).
-		Template("judge-seat-pr", seatChild("super-roast-judge-seat-pr"+suffix, judgeExplore, mcpEnabled)).
-		Template("judge-cluster", judgeClusterChild(mcpEnabled)).
-		Template("identity-judge", identityChild()).
+		Template("judge-seat", seatChild("super-roast-judge-seat", explore, b)).
+		Template("judge-seat-pr", seatChild("super-roast-judge-seat-pr", judgeExplore, b)).
+		Template("judge-cluster", judgeClusterChild(b)).
+		Template("identity-judge", identityChild(b)).
 		Bounds(wf.GraphBounds{MaxNodes: 4 * MaxJudgeCap, MaxDepth: 4, MaxExpandRounds: 2}).
 		Parallel(8).
 		OnSiblingFailure(wf.ContinueSiblings).

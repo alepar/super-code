@@ -1,17 +1,17 @@
 {
  "definition": "supercode",
- "hash": "sha256:98560fc5246ba0f5",
+ "hash": "sha256:9ea7593e3ff01b78",
  "agents": {
-  "total": 67,
+  "total": 78,
   "noStub": 0,
-  "withStubs": 25,
+  "withStubs": 30,
   "unreachable": [
-   "supercode/super-roast/super-roast-identity/RoastIdentityJudge",
-   "supercode/super-roast/super-roast-judge-cluster/RoastJudgeFileExplore",
-   "supercode/super-roast/super-roast-judge-cluster/super-roast-identity/RoastIdentityJudge",
-   "supercode/super-roast/super-roast-judge-cluster/super-roast-judge-seat-clustered/RoastSeatJudge",
-   "supercode/super-roast/super-roast-judge-seat/RoastSeatJudge",
-   "supercode/super-roast/super-roast-judge-seat-pr/RoastSeatJudge",
+   "supercode/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
+   "supercode/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
+   "supercode/super-roast-design/super-roast-judge-cluster-design/super-roast-identity-design/RoastIdentityJudge",
+   "supercode/super-roast-design/super-roast-judge-cluster-design/super-roast-judge-seat-clustered-design/RoastSeatJudge",
+   "supercode/super-roast-design/super-roast-judge-seat-design/RoastSeatJudge",
+   "supercode/super-roast-design/super-roast-judge-seat-pr-design/RoastSeatJudge",
    "supercode/task-worker-forked/TaskWorker",
    "supercode/task-worker-forked/TaskRecover",
    "supercode/product-critique/ProductCritique",
@@ -45,6 +45,12 @@
    "supercode/super-roast-nomcp/super-roast-judge-cluster-nomcp/super-roast-judge-seat-clustered-nomcp/RoastSeatJudge",
    "supercode/super-roast-nomcp/super-roast-judge-seat-nomcp/RoastSeatJudge",
    "supercode/super-roast-nomcp/super-roast-judge-seat-pr-nomcp/RoastSeatJudge",
+   "supercode/super-roast/super-roast-identity/RoastIdentityJudge",
+   "supercode/super-roast/super-roast-judge-cluster/RoastJudgeFileExplore",
+   "supercode/super-roast/super-roast-judge-cluster/super-roast-identity/RoastIdentityJudge",
+   "supercode/super-roast/super-roast-judge-cluster/super-roast-judge-seat-clustered/RoastSeatJudge",
+   "supercode/super-roast/super-roast-judge-seat/RoastSeatJudge",
+   "supercode/super-roast/super-roast-judge-seat-pr/RoastSeatJudge",
    "supercode/orient-scout/OrientScoutWorker",
    "supercode/orient-scout-forked/OrientScoutWorker",
    "supercode/orient-spike/OrientSpikeWorker"
@@ -58,7 +64,7 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 25,
+   "unblocks": 30,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
@@ -73,6 +79,11 @@
     "supercode/VerifyRecover",
     "supercode/decline-judge/DeclineJudgeRun",
     "supercode/land-task/RebaseFix",
+    "supercode/super-roast-design/RoastDedupe",
+    "supercode/super-roast-design/RoastExplore",
+    "supercode/super-roast-design/RoastJudgeExplore",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRun",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
     "supercode/super-roast-nomcp/RoastDedupe",
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
@@ -94,7 +105,7 @@
    "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 23,
+   "unblocks": 28,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
@@ -107,6 +118,11 @@
     "supercode/VerifyRecover",
     "supercode/decline-judge/DeclineJudgeRun",
     "supercode/land-task/RebaseFix",
+    "supercode/super-roast-design/RoastDedupe",
+    "supercode/super-roast-design/RoastExplore",
+    "supercode/super-roast-design/RoastJudgeExplore",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRun",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
     "supercode/super-roast-nomcp/RoastDedupe",
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
@@ -128,11 +144,47 @@
    "label": "design trim inputs ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 22,
+   "unblocks": 27,
    "agents": [
     "supercode/DesignRefine",
     "supercode/DesignStepBack",
     "supercode/DesignTrim",
+    "supercode/ProductCritiqueVerify",
+    "supercode/SpecExplore",
+    "supercode/SpecOracle",
+    "supercode/StepBack",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun",
+    "supercode/land-task/RebaseFix",
+    "supercode/super-roast-design/RoastDedupe",
+    "supercode/super-roast-design/RoastExplore",
+    "supercode/super-roast-design/RoastJudgeExplore",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRun",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRunOther",
+    "supercode/super-roast-nomcp/RoastDedupe",
+    "supercode/super-roast-nomcp/RoastExplore",
+    "supercode/super-roast-nomcp/RoastJudgeExplore",
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther",
+    "supercode/task-worker/TaskRecover",
+    "supercode/task-worker/TaskWorker"
+   ]
+  },
+  {
+   "edge": "supercode/DesignTrimRoute/edge[1]",
+   "from": "supercode/DesignTrimRoute",
+   "to": "DesignExit",
+   "label": "skip design roast: check design gate",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 20,
+   "agents": [
+    "supercode/DesignRefine",
     "supercode/ProductCritiqueVerify",
     "supercode/SpecExplore",
     "supercode/SpecOracle",
@@ -155,39 +207,13 @@
    ]
   },
   {
-   "edge": "supercode/DesignTrimRoute/edge[1]",
-   "from": "supercode/DesignTrimRoute",
-   "to": "DesignExit",
-   "label": "skip design roast: check design gate",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 15,
-   "agents": [
-    "supercode/DesignRefine",
-    "supercode/ProductCritiqueVerify",
-    "supercode/SpecExplore",
-    "supercode/SpecOracle",
-    "supercode/StepBack",
-    "supercode/VerifyRecover",
-    "supercode/decline-judge/DeclineJudgeRun",
-    "supercode/land-task/RebaseFix",
-    "supercode/super-roast-nomcp/RoastDedupe",
-    "supercode/super-roast-nomcp/RoastExplore",
-    "supercode/super-roast-nomcp/RoastJudgeExplore",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
-    "supercode/task-worker/TaskRecover",
-    "supercode/task-worker/TaskWorker"
-   ]
-  },
-  {
    "edge": "supercode/DesignExit/edge[1]",
    "from": "supercode/DesignExit",
    "to": "ContractWavePrep",
    "label": "autonomous design: task graph",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 14,
+   "unblocks": 19,
    "agents": [
     "supercode/ProductCritiqueVerify",
     "supercode/SpecExplore",
@@ -201,6 +227,11 @@
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther",
     "supercode/task-worker/TaskRecover",
     "supercode/task-worker/TaskWorker"
    ]
@@ -212,7 +243,7 @@
    "label": "no wave-0 contract skeleton: proceed to spec oracle",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 11,
+   "unblocks": 16,
    "agents": [
     "supercode/ProductCritiqueVerify",
     "supercode/SpecExplore",
@@ -224,7 +255,12 @@
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -234,7 +270,7 @@
    "label": "skip spec oracle",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 10,
+   "unblocks": 15,
    "agents": [
     "supercode/ProductCritiqueVerify",
     "supercode/SpecExplore",
@@ -245,7 +281,12 @@
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -255,7 +296,7 @@
    "label": "single wave-1 task: skip spec explore",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 9,
+   "unblocks": 14,
    "agents": [
     "supercode/ProductCritiqueVerify",
     "supercode/StepBack",
@@ -265,7 +306,12 @@
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -275,7 +321,7 @@
    "label": "task graph settled",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 9,
+   "unblocks": 14,
    "agents": [
     "supercode/ProductCritiqueVerify",
     "supercode/StepBack",
@@ -285,7 +331,12 @@
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -295,7 +346,7 @@
    "label": "post-task evaluators settled",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 7,
+   "unblocks": 12,
    "agents": [
     "supercode/StepBack",
     "supercode/decline-judge/DeclineJudgeRun",
@@ -303,7 +354,12 @@
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -313,7 +369,7 @@
    "label": "post-task evaluations merged: persist round-1 scenarios",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 7,
+   "unblocks": 12,
    "agents": [
     "supercode/StepBack",
     "supercode/decline-judge/DeclineJudgeRun",
@@ -321,7 +377,12 @@
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -331,7 +392,7 @@
    "label": "run parallel read-only post-task evaluators",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 7,
+   "unblocks": 12,
    "agents": [
     "supercode/StepBack",
     "supercode/decline-judge/DeclineJudgeRun",
@@ -339,19 +400,7 @@
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
-   ]
-  },
-  {
-   "edge": "supercode/DesignTrimRoute/edge[2]",
-   "from": "supercode/DesignTrimRoute",
-   "to": "DesignRoastResearch",
-   "label": "design roast with research",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 6,
-   "agents": [
-    "supercode/DesignStepBack",
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastExplore",
     "supercode/super-roast/RoastJudgeExplore",
@@ -366,14 +415,19 @@
    "label": "spawn fix tasks",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 6,
+   "unblocks": 11,
    "agents": [
     "supercode/decline-judge/DeclineJudgeRun",
     "supercode/super-roast-nomcp/RoastDedupe",
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -383,14 +437,19 @@
    "label": "fix tasks settled",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 6,
+   "unblocks": 11,
    "agents": [
     "supercode/decline-judge/DeclineJudgeRun",
     "supercode/super-roast-nomcp/RoastDedupe",
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -400,14 +459,19 @@
    "label": "no executable repros attached: skip verification",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 6,
+   "unblocks": 11,
    "agents": [
     "supercode/decline-judge/DeclineJudgeRun",
     "supercode/super-roast-nomcp/RoastDedupe",
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -417,13 +481,35 @@
    "label": "no declined findings",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 5,
+   "unblocks": 10,
    "agents": [
     "supercode/super-roast-nomcp/RoastDedupe",
     "supercode/super-roast-nomcp/RoastExplore",
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "supercode/DesignTrimRoute/edge[2]",
+   "from": "supercode/DesignTrimRoute",
+   "to": "DesignRoastResearch",
+   "label": "design roast with research",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 6,
+   "agents": [
+    "supercode/DesignStepBack",
+    "supercode/super-roast-design/RoastDedupe",
+    "supercode/super-roast-design/RoastExplore",
+    "supercode/super-roast-design/RoastJudgeExplore",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRun",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRunOther"
    ]
   },
   {
@@ -440,6 +526,38 @@
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "supercode/FixPostRoute/edge[4]",
+   "from": "supercode/FixPostRoute",
+   "to": "FinalFixRoastMCP",
+   "label": "review the landed final fix delta (mcp)",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 5,
+   "agents": [
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "supercode/super-roast-design/RoastPreFlight/edge[3]",
+   "from": "supercode/super-roast-design/RoastPreFlight",
+   "to": "RoastExplorePrep",
+   "label": "prepare deterministic roast bundle",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 5,
+   "agents": [
+    "supercode/super-roast-design/RoastDedupe",
+    "supercode/super-roast-design/RoastExplore",
+    "supercode/super-roast-design/RoastJudgeExplore",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRun",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRunOther"
    ]
   },
   {
@@ -472,6 +590,21 @@
     "supercode/super-roast/RoastJudgeExplore",
     "supercode/super-roast/super-roast-scout/RoastScoutRun",
     "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "supercode/super-roast-design/RoastExplorePrep/edge[1]",
+   "from": "supercode/super-roast-design/RoastExplorePrep",
+   "to": "RoastScouts",
+   "label": "regression-only: skip explore",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 4,
+   "agents": [
+    "supercode/super-roast-design/RoastDedupe",
+    "supercode/super-roast-design/RoastJudgeExplore",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRun",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRunOther"
    ]
   },
   {
@@ -519,6 +652,20 @@
    ]
   },
   {
+   "edge": "supercode/super-roast-design/super-roast-scout-design/RoastScoutFamily/edge[0]",
+   "from": "supercode/super-roast-design/super-roast-scout-design/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 3,
+   "agents": [
+    "supercode/super-roast-design/RoastDedupe",
+    "supercode/super-roast-design/RoastJudgeExplore",
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRun"
+   ]
+  },
+  {
    "edge": "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutFamily/edge[0]",
    "from": "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutFamily",
    "to": "RoastScoutRun",
@@ -533,17 +680,17 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 3,
    "agents": [
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastJudgeExplore",
-    "supercode/super-roast/super-roast-scout/RoastScoutRun"
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -597,6 +744,32 @@
    "agents": [
     "supercode/OrientScope",
     "supercode/OrientSynthesize"
+   ]
+  },
+  {
+   "edge": "supercode/super-roast-design/RoastDedupePrep/edge[0]",
+   "from": "supercode/super-roast-design/RoastDedupePrep",
+   "to": "RoastDedupe",
+   "label": "dedupe pooled findings",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "supercode/super-roast-design/RoastDedupe",
+    "supercode/super-roast-design/RoastJudgeExplore"
+   ]
+  },
+  {
+   "edge": "supercode/super-roast-design/RoastRawPool/edge[0]",
+   "from": "supercode/super-roast-design/RoastRawPool",
+   "to": "RoastDedupePrep",
+   "label": "prepare compact dedupe payload",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "supercode/super-roast-design/RoastDedupe",
+    "supercode/super-roast-design/RoastJudgeExplore"
    ]
   },
   {
@@ -904,6 +1077,42 @@
    ]
   },
   {
+   "edge": "supercode/super-roast-design/RoastExplorePrep/edge[0]",
+   "from": "supercode/super-roast-design/RoastExplorePrep",
+   "to": "RoastExplore",
+   "label": "load shared roast context",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-roast-design/RoastExplore"
+   ]
+  },
+  {
+   "edge": "supercode/super-roast-design/RoastPreFlight/edge[0]",
+   "from": "supercode/super-roast-design/RoastPreFlight",
+   "to": "RoastDegraded",
+   "label": "preflight failed",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/DesignStepBack"
+   ]
+  },
+  {
+   "edge": "supercode/super-roast-design/super-roast-scout-design/RoastScoutFamily/edge[1]",
+   "from": "supercode/super-roast-design/super-roast-scout-design/RoastScoutFamily",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-roast-design/super-roast-scout-design/RoastScoutRunOther"
+   ]
+  },
+  {
    "edge": "supercode/super-roast-nomcp/RoastExplorePrep/edge[0]",
    "from": "supercode/super-roast-nomcp/RoastExplorePrep",
    "to": "RoastExplore",
@@ -940,27 +1149,15 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/RoastPreFlight/edge[0]",
-   "from": "supercode/super-roast/RoastPreFlight",
-   "to": "RoastDegraded",
-   "label": "preflight failed",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/DesignStepBack"
-   ]
-  },
-  {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+    "supercode/super-roast/super-roast-scout/RoastScoutRun"
    ]
   },
   {
@@ -1186,13 +1383,13 @@
      "world": "needs-stub"
     },
     {
-     "state": "supercode/super-roast/RoastPreFlight",
-     "edge": "supercode/super-roast/RoastPreFlight/edge[0]",
+     "state": "supercode/super-roast-design/RoastPreFlight",
+     "edge": "supercode/super-roast-design/RoastPreFlight/edge[0]",
      "stub": true,
      "world": "needs-fault-stub",
      "step": {
       "op": "fail",
-      "state": "supercode/super-roast/RoastPreFlight",
+      "state": "supercode/super-roast-design/RoastPreFlight",
       "class": "transient",
       "times": 1
      }

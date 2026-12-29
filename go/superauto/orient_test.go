@@ -678,7 +678,7 @@ func TestOrientSpikeCapZeroResearchCapAndResearchLabelCompat(t *testing.T) {
 	}
 	r := &researchRun{
 		t: t, repo: repo, x: x, run: runID, records: filepath.Join(runDir(runID), "records"),
-		visits: map[string]int{}, prompts: map[string][]string{}, inputs: map[string][]map[string]string{},
+		visits: map[string]int{}, handed: dispatches{}, prompts: map[string][]string{}, inputs: map[string][]map[string]string{},
 		handlers: map[string]func(in wf.Instruction) (json.RawMessage, bool){},
 	}
 

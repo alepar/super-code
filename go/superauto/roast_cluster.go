@@ -299,7 +299,7 @@ func newRoastJudgeClusterInput(c roastJudgeCluster, plan RoastPlan, judgeBundle 
 	}
 }
 
-func judgeClusterChild(mcpEnabled bool) *wf.Def {
+func judgeClusterChild(b roastBuild) *wf.Def {
 	type (
 		RoastJudgeFilePrep    struct{}
 		RoastJudgeFileExplore struct{}
@@ -308,11 +308,7 @@ func judgeClusterChild(mcpEnabled bool) *wf.Def {
 		RoastClusterDone      struct{}
 		RoastClusterFailed    struct{}
 	)
-	suffix := ""
-	if !mcpEnabled {
-		suffix = "-nomcp"
-	}
-	d := wf.New("super-roast-judge-cluster" + suffix)
+	d := wf.New("super-roast-judge-cluster" + b.suffix)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	bundleObs := observeClusterFileBundle()
@@ -322,7 +318,7 @@ func judgeClusterChild(mcpEnabled bool) *wf.Def {
 		return decodeClusterFileBundle(in, res, err), nil
 	}).Observes(bundleObs)
 
-	fileExplore := wf.NewAgent[RoastJudgeFileExplore, RoastExploreOut](d).Dispatch(roastMCPDispatch(mcpEnabled, wf.ModelTier(wf.TierStandard))...).Labels("explore")
+	fileExplore := wf.NewAgent[RoastJudgeFileExplore, RoastExploreOut](d).Dispatch(roastMCPDispatch(b.mcp, wf.ModelTier(b.checks))...).Labels("explore")
 
 	clusterPanels := wf.NewSpawnGraph[RoastClusterPanels](d, func(c wf.Ctx) (wf.GraphSpec, error) {
 		in := wf.InputOf[RoastJudgeClusterInput](c)
@@ -372,8 +368,8 @@ func judgeClusterChild(mcpEnabled bool) *wf.Def {
 		}
 		return wf.GraphSpec{Nodes: nodes, Meta: metaRaw}, nil
 	}).
-		Template("judge-seat-clustered", seatChild("super-roast-judge-seat-clustered"+suffix, fileExplore, mcpEnabled)).
-		Template("identity-judge", identityChild()).
+		Template("judge-seat-clustered", seatChild("super-roast-judge-seat-clustered", fileExplore, b)).
+		Template("identity-judge", identityChild(b)).
 		Bounds(wf.GraphBounds{MaxNodes: 4 * maxJudgeClusterSize, MaxDepth: 4, MaxExpandRounds: 2*maxJudgeClusterSize + 4}).
 		Parallel(8).
 		OnSiblingFailure(wf.ContinueSiblings).

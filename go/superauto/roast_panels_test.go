@@ -17,7 +17,7 @@ import (
 
 func TestJudgeSeatValidVotesSettleCompletedOnlyDeadStopped(t *testing.T) {
 	t.Parallel()
-	v := wf.Inspect(seatChild("super-roast-judge-seat", nil, true))
+	v := wf.Inspect(seatChild("super-roast-judge-seat", nil, roastBuild{mcp: true, checks: wf.TierStandard}))
 	terminals := map[string]string{}
 	for _, s := range v.States {
 		if s.Kind == "terminal" {

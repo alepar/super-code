@@ -46,11 +46,12 @@ func SuperCode() *wf.Def {
 // SuperRoast is the standalone superroast entry.
 func SuperRoast() *wf.Def {
 	type (
-		Preflight   struct{}
-		RoastRun    struct{}
-		RoastRunMCP struct{}
-		Done        struct{}
-		StopHard    struct{}
+		Preflight      struct{}
+		RoastRun       struct{}
+		RoastRunMCP    struct{}
+		RoastRunDesign struct{}
+		Done           struct{}
+		StopHard       struct{}
 	)
 
 	d := wf.New(EntrySuperRoast).Version(2).Assets(buildAssets()).Describe(describeRoast)
@@ -137,7 +138,7 @@ func SuperRoast() *wf.Def {
 			Cap:          judgeCapValue(c.Param(judgeCapP)),
 			SkipJudging:  dCfg.SkipJudging,
 			SingleJudge:  dCfg.SingleJudge,
-			UseMCP:       m == ModeDesign || dCfg.Depth == DepthDeep,
+			UseMCP:       dCfg.Depth == DepthDeep,
 			MinSeverity:  minSeverityValue(c.Param(minSevP)),
 			NFR:          strings.TrimSpace(c.Param(nfrP)),
 			ResearchMode: researchMode,
@@ -171,24 +172,34 @@ func SuperRoast() *wf.Def {
 
 	roastRun := wf.NewSub[RoastRun](d, roastNoMCP, roastInput).Labels("roast")
 	roastRunMCP := wf.NewSub[RoastRunMCP](d, roastMCP, roastInput).Labels("roast")
+	roastRunDesign := wf.NewSub[RoastRunDesign](d, DesignModeRoast(), roastInput).Labels("roast")
 
 	done := wf.NewTerminal[Done](d, wf.Success)
 	done.PartialWhen(func(c wf.Ctx) bool {
-		if wf.ComputedOf(c, pre).UseMCP {
+		switch p := wf.ComputedOf(c, pre); {
+		case p.Mode == ModeDesign:
+			return wf.ChildResult(c, roastRunDesign).Verdict == Degraded
+		case p.UseMCP:
 			return wf.ChildResult(c, roastRunMCP).Verdict == Degraded
+		default:
+			return wf.ChildResult(c, roastRun).Verdict == Degraded
 		}
-		return wf.ChildResult(c, roastRun).Verdict == Degraded
 	})
 	stopHard := wf.NewTerminal[StopHard](d, wf.Stopped)
 
 	preToNoMCP := pre.To(roastRun, "start standalone roast")
 	preToMCP := pre.To(roastRunMCP, "start standalone roast (mcp)")
+	preToDesign := pre.To(roastRunDesign, "start standalone design roast")
 	pre.Route(func(p roastPre, _ wf.Ctx) wf.Edge[Preflight] {
-		if p.UseMCP {
+		switch {
+		case p.Mode == ModeDesign:
+			return preToDesign
+		case p.UseMCP:
 			return preToMCP
+		default:
+			return preToNoMCP
 		}
-		return preToNoMCP
-	}, preToNoMCP, preToMCP)
+	}, preToNoMCP, preToMCP, preToDesign)
 	pre.Retry(wf.Attempts(1, pre.To(stopHard, "preflight failed").Ends(endsBadInput)))
 	roastRun.Exits(
 		wf.OnExit[RoastConverged](roastRun.To(done, "roast converged")),
@@ -201,6 +212,12 @@ func SuperRoast() *wf.Def {
 		wf.OnExit[RoastNotConverged](roastRunMCP.To(done, "roast not converged")),
 		wf.OnExit[RoastCapped](roastRunMCP.To(done, "roast capped")),
 		wf.OnExit[RoastDegraded](roastRunMCP.To(done, "roast degraded")),
+	)
+	roastRunDesign.Exits(
+		wf.OnExit[RoastConverged](roastRunDesign.To(done, "roast converged")),
+		wf.OnExit[RoastNotConverged](roastRunDesign.To(done, "roast not converged")),
+		wf.OnExit[RoastCapped](roastRunDesign.To(done, "roast capped")),
+		wf.OnExit[RoastDegraded](roastRunDesign.To(done, "roast degraded")),
 	)
 
 	return d

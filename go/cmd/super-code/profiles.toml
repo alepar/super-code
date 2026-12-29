@@ -1,0 +1,55 @@
+# The profiles super-code ships, compiled into the binary (MainConfig.BuiltinProfiles).
+#
+# They sit above the shared files (~/.config/super/profiles.toml, <repo>/.super/profiles.toml) and
+# below super-code's own (~/.config/super/super-code/profiles.toml, <repo>/.super/super-code/profiles.toml),
+# so a field set here beats a user's shared value. Set one only when the profile depends on it.
+#
+# None of them is a default: a run uses one only when --profile, or a default in a user's own file,
+# names it. Otherwise it stays on the coordinator's harness.
+#
+# Routes name a harness, never a model: the engine's tiers pick the model and keep it current.
+# Rules that name an @label belong under the workflow that declares it: superroast has no @design.
+
+[profiles.multi-frontier]
+description = "Antigravity designs and codes, Claude deep-roasts the design, Codex quick-roasts the code and critiques the product; superroast keeps its own defaults"
+
+[profiles.multi-frontier.workflows.supercode]
+model_map = [
+  "@design.harness=agy",
+  "@roast-design.harness=claude",
+  "@roast-code.harness=codex",
+  "@critique.harness=codex",
+  "@code.harness=agy",
+]
+
+[profiles.multi-frontier.workflows.supercode.params]
+design-roast = "deep"
+code-roast = "quick"
+product-critique = "deep"
+
+# No sandbox: the user's shared setting decides it.
+[profiles.multi-frontier.workflows.supercode.headless]
+harness = "agy"
+subscription_only = true
+
+[profiles.multi-frontier.workflows.supercode.headless.roles.code]
+mcp = "none"
+
+[profiles.multi-frontier.workflows.supercode.headless.roles.roast-code]
+mcp = "none"
+
+
+[profiles.multi-frontier-standard]
+base = "multi-frontier"
+description = "multi-frontier with a single-round standard design roast and a standard product critique"
+
+[profiles.multi-frontier-standard.workflows.supercode.params]
+design-roast = "standard"
+product-critique = "standard"
+
+
+[profiles.review]
+description = "Review without edits: headless children run in a read-only sandbox (for superroast)"
+
+[profiles.review.headless]
+sandbox = "read-only"

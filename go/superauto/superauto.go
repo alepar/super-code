@@ -199,6 +199,7 @@ type stepBackAdvice struct {
 func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	roastMCP := RoastWithMCP(true)
 	roastNoMCP := RoastWithMCP(false)
+	roastDesign := DesignModeRoast()
 	finishChild := Finish()
 	taskWorkerTyped := taskWorkerChild()
 	taskWorkerDef := taskWorkerTyped.Def()
@@ -530,7 +531,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return in
 	}
-	designRoast = wf.NewSub[DesignRoast](d, roastMCP, designRoastInput).Labels("roast", "roast-design")
+	designRoast = wf.NewSub[DesignRoast](d, roastDesign, designRoastInput).Labels("roast", "roast-design")
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
 		pf := wf.ComputedOf(c, preflight)
 		round := 1 + c.Count(designRoastRound)
@@ -2224,7 +2225,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		baselineSuite.Retry(wf.Attempts(1, bsToDesign).OnClass(wf.Blocked, bsToDesign).OnClass(wf.Unavailable, bsToDesign))
 	} else {
 		orient := addOrientPhase(d, preflight, goalP, nfrP, slugP, design)
-		designRoastR, dossierMerge = addResearchRoast(d, roastMCP, preflight, orient.compile, designRoastRound, designRoastInput, designExit, designRoastGate)
+		designRoastR, dossierMerge = addResearchRoast(d, roastDesign, preflight, orient.compile, designRoastRound, designRoastInput, designExit, designRoastGate)
 		wsToDesign := workspace.To(design, "worktree ready").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
 			linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),

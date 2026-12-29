@@ -59,12 +59,12 @@ const messagingCapability = "session.messaging_v1"
 //     handle after it scrubs, so the default handle still arrives.)
 //
 // A flag of the caller's comes later and is the one in force. The caller's
-// flags, and the profile the run resolves (cfg names the files it is looked up
-// in), are read only for how they place children (callerPlacement):
-// one who places them another way keeps the second placement, and one who sets
-// childVar=1 itself gets the first with no second setting of it, which the
-// engine would refuse. Any other command, and a call for help, is returned as
-// given.
+// flags, and the profile the run resolves (cfg names the files and holds the
+// built-ins it is looked up in), are read only for how they place children
+// (callerPlacement): one who places them another way keeps the second
+// placement, and one who sets childVar=1 itself gets the first with no second
+// setting of it, which the engine would refuse. Any other command, and a call
+// for help, is returned as given.
 func runDefaults(args []string, env func(string) string, cfg wf.MainConfig) []string {
 	if len(args) == 0 || args[0] != "run" || slices.ContainsFunc(args, func(a string) bool {
 		return a == "-h" || a == "-help" || a == "--help" // anywhere, as the engine reads it
@@ -186,6 +186,7 @@ func profileHeadless(args []string, env func(string) string, cfg wf.MainConfig) 
 	p, err := wf.ResolveProfile(name, args[1], wf.ProfileLookupOptions{
 		ProfileFile: file, UserProfilePath: cfg.UserProfilePath,
 		Workspace: cmp.Or(workspace, "."), RepoProfilePath: cfg.RepoProfilePath, Env: env,
+		BuiltinProfiles: cfg.BuiltinProfiles, BuiltinProfilesOrigin: cmp.Or(cfg.BuiltinProfilesOrigin, cfg.Binary),
 	})
 	if err != nil || p == nil || p.Headless == nil {
 		return wf.HeadlessConfig{}

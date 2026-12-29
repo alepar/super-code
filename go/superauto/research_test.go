@@ -264,6 +264,7 @@ type researchRun struct {
 	run      wf.RunID
 	records  string
 	visits   map[string]int
+	handed   dispatches
 	prompts  map[string][]string
 	inputs   map[string][]map[string]string
 	handlers map[string]func(in wf.Instruction) (json.RawMessage, bool)
@@ -315,7 +316,7 @@ func newResearchRun(t *testing.T, mode string, extra map[string]string) *researc
 		t.Fatalf("start: %v", err)
 	}
 	return &researchRun{t: t, repo: repo, x: x, run: run, records: filepath.Join(runDir(run), "records"),
-		visits: map[string]int{}, prompts: map[string][]string{}, inputs: map[string][]map[string]string{},
+		visits: map[string]int{}, handed: dispatches{}, prompts: map[string][]string{}, inputs: map[string][]map[string]string{},
 		handlers: map[string]func(in wf.Instruction) (json.RawMessage, bool){}}
 }
 
@@ -366,6 +367,7 @@ func (r *researchRun) drive() wf.Instruction {
 			}
 			key := stateKey(in.State)
 			r.visits[key]++
+			r.handed[key] = append(r.handed[key], in.Dispatch)
 			r.prompts[key] = append(r.prompts[key], in.Prompt)
 			r.inputs[key] = append(r.inputs[key], in.Inputs)
 			var out json.RawMessage

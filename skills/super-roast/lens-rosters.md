@@ -6,7 +6,7 @@ without losing per-category coverage or telemetry.
 
 ## Design mode (`mode=design`)
 
-Eight core design lenses (`Core: true`) run in Round 1 as **4 bundled `TierStrong` scouts**:
+Eight core design lenses (`Core: true`) run in Round 1 as **4 bundled `TierTop` scouts**:
 
 | Bundled Scout | Member Lenses | Focus |
 |---|---|---|

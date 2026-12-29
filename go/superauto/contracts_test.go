@@ -24,12 +24,13 @@ type stubCase struct {
 func stubCases() []stubCase {
 	return []stubCase{
 		{"roast", Roast().Def(), 4},
+		{"design-roast", DesignModeRoast().Def(), 4},
 		{"finish", Finish().Def(), 2},
 	}
 }
 
 // replacedStubs names the sub-definitions whose implementing task has landed.
-var replacedStubs = map[string]bool{"roast": true, "finish": true}
+var replacedStubs = map[string]bool{"roast": true, "design-roast": true, "finish": true}
 
 func TestStubsCompileAndLint(t *testing.T) {
 	t.Parallel()

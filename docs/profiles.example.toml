@@ -1,28 +1,56 @@
-# Sample Run Profiles for super-code (profiles.toml schema)
+# Example profiles for super-code: small ones, on top of the profiles it ships.
 #
-# Copy to ~/.config/super/super-code/profiles.toml (user-wide) or .super-code/profiles.toml (per-repo).
-# Without that user-wide file, the shared ~/.config/super/profiles.toml is read, then the legacy
-# ~/.config/super-workflow/profiles.toml: the first that exists is used whole, with no merging.
-# XDG_CONFIG_HOME replaces ~/.config when set.
-# Do NOT commit machine-specific model names or local MCP paths into shared repositories.
-#
-# Inspect all @label tags, covered states, and harness model discovery commands with:
-#   <plugin-root>/skills/super-code/scripts/super-code models supercode
-#
-# List discovered profiles and launch with a named profile:
+# You need no file to start: without a profile, every agent is a subagent of the session that drives
+# the run. super-code ships multi-frontier, multi-frontier-standard and review, each used only when
+# --profile or a default names it; see them, and what a run would use, with:
 #   <plugin-root>/skills/super-code/scripts/super-code profiles
-#   <plugin-root>/skills/super-code/scripts/super-code run supercode --profile multi-frontier \
-#     --state-dir .super-code/state/supercode --workspace . \
-#     --param goal=@idea.md --param suite-command='<test cmd>'
+#   <plugin-root>/skills/super-code/scripts/super-code profiles --show multi-frontier --workflow supercode
 #
-# Antigravity (`agy`) model naming note:
-#   - Headless cross-harness runs (`--headless` or `@<label>.harness=agy` launched headlessly):
-#     use canonical column-1 slugs from `agy models` (e.g. "gemini-4-neon-high", "gemini-4-carbon-high").
-#   - Interactive `agy` coordinator sessions (`invoke_subagent`):
-#     use column-2 display names (e.g. "Gemini Neon (High)", "Gemini Carbon (High)").
+# Copy what you want from here into one of super-code's own files:
+#   ~/.config/super/super-code/profiles.toml   yours, in every repository
+#   .super/super-code/profiles.toml            one repository's; it is above yours
+# Settings every `super` workflow should share (sandbox, login homes, tier efforts) go in the shared
+# files instead: ~/.config/super/profiles.toml and .super/profiles.toml. XDG_CONFIG_HOME replaces
+# ~/.config when set.
 #
-# Optional Chrome Remote Debugging MCP config for web/browser deliverables
-# (used by `[profiles.multi-frontier-web]` below; /abs/path/to/chrome-devtools-mcp.json):
+# All of them are merged, field by field, each above the one before it:
+#   shared user < shared project < super-code's built-ins < own user < own project < command-line flags
+#
+# base = "<name>" starts from another profile and changes only what you write. Under its own name it
+# changes that profile in place. WITHOUT base, a profile that reuses a built-in's name replaces it.
+#
+# default = "<name>" picks the profile a run uses when --profile is omitted; super-code's own files
+# can name a built-in, the shared ones cannot. "none" turns profiles off, your shared default included
+# (--no-profile does it for one run). Uncomment to use multi-frontier for every run:
+# default = "multi-frontier"
+#
+# Put @label rules under [profiles.<name>.workflows.supercode] (or .superroast): a run is refused when
+# a rule names a label its entry does not have. `super-code models <entry>` lists labels, the steps
+# each covers and the models of each tier. Route a label to a harness and the tiers choose the model;
+# a version you pin here stays pinned when newer models come out.
+
+
+# Change multi-frontier in place: at most four children forked from one session at a time.
+[profiles.multi-frontier]
+base = "multi-frontier"
+
+[profiles.multi-frontier.headless]
+max_concurrent_forks = 4
+
+
+# Every step of the design roast on Fable, Claude's largest family (the tiers put its scouts there,
+# and the rest on Opus). A model stays with its label: a profile based on this one that sends
+# @roast-design to another harness has to name that harness's model too.
+[profiles.multi-frontier-fable]
+base = "multi-frontier"
+description = "multi-frontier with the whole design roast on Fable"
+
+[profiles.multi-frontier-fable.workflows.supercode]
+model_map = ["@roast-design=fable"]
+
+
+# multi-frontier for web deliverables: @critique drives a browser over the Chrome DevTools MCP server.
+# Point mcp at a file of your own, by absolute path, holding:
 #   {
 #     "mcpServers": {
 #       "chrome-devtools": {
@@ -31,137 +59,24 @@
 #       }
 #     }
 #   }
-#
-# Equivalent raw CLI flags (works without profiles.toml):
-#   <plugin-root>/skills/super-code/scripts/super-code run supercode \
-#     --state-dir .super-code/state/supercode \
-#     --workspace . --headless agy --subscription-only \
-#     --param goal=@idea.md --param suite-command='<test cmd>' \
-#     --param design-roast=deep --param code-roast=quick --param product-critique=deep \
-#     --model-map '@design.harness=agy,@design=gemini-4-neon-high' \
-#     --model-map '@roast-design.harness=claude,@roast-design=claude-fable-5-2' \
-#     --model-map '@roast-code.harness=codex,@roast-code=gpt-6.2-sol' \
-#     --model-map '@critique.harness=codex,@critique=gpt-6.3-astra' \
-#     --model-map '@code.harness=agy,@code=gemini-4-carbon-high' \
-#     --headless-role-mcp code=none --headless-role-mcp roast-code=none
-#   # Optional addition for web/browser deliverables (attaches Chrome MCP strictly to @critique):
-#   #   --headless-role-mcp critique=add:/abs/path/to/chrome-devtools-mcp.json \
-#   #   --headless-role-min-mcp-tools critique=chrome-devtools=1
-
-# Optional default profile applied when --profile is omitted on `run`.
-# Set default = "none" in ~/.config/super/super-code/profiles.toml to disable a repo-local default.
-default = "multi-frontier"
-
-# Settings directly under [profiles.<name>] apply to every entry, and a run is refused when its
-# model_map names a label the entry does not have. The labels and params below are supercode's, so
-# each profile keeps its settings, the headless harness included, under
-# [profiles.<name>.workflows.supercode]. A standalone `superroast` run starts under any of these
-# profiles and stays on its own defaults. To route it too, add [profiles.<name>.workflows.superroast]
-# with the labels of `super-code models superroast`; @roast there covers design and PR roasts alike.
-
-[profiles.multi-frontier]
-description = "Neon designs, Fable deep-roasts designs (2 rounds + DesignStepBack), Carbon codes, Sol quick-roasts code, Astra critiques end-product UX (surface-agnostic)"
-
-[profiles.multi-frontier.workflows.supercode]
-# Ordered @label routing rules (first match wins per dimension: harness -> model -> effort).
-model_map = [
-  "@design.harness=agy",
-  "@design=gemini-4-neon-high",       # Interactive agy coordinator: "Gemini Neon (High)"
-  "@roast-design.harness=claude",
-  "@roast-design=claude-fable-5-2",   # Fallback if unavailable: "opus"
-  "@roast-code.harness=codex",
-  "@roast-code=gpt-6.2-sol",
-  "@critique.harness=codex",
-  "@critique=gpt-6.3-astra",
-  "@code.harness=agy",
-  "@code=gemini-4-carbon-high",       # Interactive agy coordinator: "Gemini Carbon (High)"
-]
-
-[profiles.multi-frontier.workflows.supercode.params]
-design-roast = "deep"       # 2 rounds, 3-judge panel, DesignStepBack each round, round-2 delta spec diff
-code-roast = "quick"        # 1 round, full PR scouts + dedupe only (no judge panels, no StepBack)
-product-critique = "deep"   # blinded first-time user + visual/artifact captures
-
-[profiles.multi-frontier.workflows.supercode.headless]
-harness = "agy"
-sandbox = "off"
-subscription_only = true
-
-[profiles.multi-frontier.workflows.supercode.headless.roles.code]
-mcp = "none"
-
-[profiles.multi-frontier.workflows.supercode.headless.roles.roast-code]
-mcp = "none"
-
-
 [profiles.multi-frontier-web]
-description = "Same as multi-frontier, with Chrome Remote Debugging MCP attached to @critique for web/browser deliverables"
+base = "multi-frontier"
+description = "multi-frontier with a browser attached to the product critique"
 
-[profiles.multi-frontier-web.workflows.supercode]
-model_map = [
-  "@design.harness=agy",
-  "@design=gemini-4-neon-high",
-  "@roast-design.harness=claude",
-  "@roast-design=claude-fable-5-2",
-  "@roast-code.harness=codex",
-  "@roast-code=gpt-6.2-sol",
-  "@critique.harness=codex",
-  "@critique=gpt-6.3-astra",
-  "@code.harness=agy",
-  "@code=gemini-4-carbon-high",
-]
-
-[profiles.multi-frontier-web.workflows.supercode.params]
-design-roast = "deep"
-code-roast = "quick"
-product-critique = "deep"
-
-[profiles.multi-frontier-web.workflows.supercode.headless]
-harness = "agy"
-sandbox = "off"
-subscription_only = true
-
-[profiles.multi-frontier-web.workflows.supercode.headless.roles.code]
-mcp = "none"
-
-[profiles.multi-frontier-web.workflows.supercode.headless.roles.roast-code]
-mcp = "none"
-
-# Attach Chrome Remote Debugging MCP strictly to @critique (ProductCritique & ProductCritiqueVerify):
 [profiles.multi-frontier-web.workflows.supercode.headless.roles.critique]
 mcp = "add:/abs/path/to/chrome-devtools-mcp.json"
 min_mcp_tools = { chrome-devtools = 1 }
 
 
-[profiles.multi-frontier-standard]
-description = "Same multi-frontier models with single-round standard design roast and product critique"
+# No Antigravity: Claude designs and codes, Codex roasts and critiques.
+[profiles.claude-codex]
+base = "multi-frontier"
+description = "Claude designs and codes, Codex roasts the design and the code and critiques the product"
 
-[profiles.multi-frontier-standard.workflows.supercode]
+[profiles.claude-codex.workflows.supercode]
 model_map = [
-  "@design.harness=agy",
-  "@design=gemini-4-neon-high",
-  "@roast-design.harness=claude",
-  "@roast-design=claude-fable-5-2",
-  "@roast-code.harness=codex",
-  "@roast-code=gpt-6.2-sol",
-  "@critique.harness=codex",
-  "@critique=gpt-6.3-astra",
-  "@code.harness=agy",
-  "@code=gemini-4-carbon-high",
+  "@design.harness=claude",
+  "@roast-design.harness=codex",
+  "@code.harness=claude",
 ]
-
-[profiles.multi-frontier-standard.workflows.supercode.params]
-design-roast = "standard"   # 1 round, full lenses, 1-judge ground + DesignStepBack
-code-roast = "quick"        # 1 round, full PR scouts + dedupe only
-product-critique = "standard"
-
-[profiles.multi-frontier-standard.workflows.supercode.headless]
-harness = "agy"
-sandbox = "off"
-subscription_only = true
-
-[profiles.multi-frontier-standard.workflows.supercode.headless.roles.code]
-mcp = "none"
-
-[profiles.multi-frontier-standard.workflows.supercode.headless.roles.roast-code]
-mcp = "none"
+headless = { harness = "claude" }

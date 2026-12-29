@@ -529,7 +529,7 @@ func TestRunDefaultsReadTheProfile(t *testing.T) {
 		}
 	}
 
-	// Which profile: the user's file, then the workspace's, the one --profile
+	// Which profile: the workspace's file, then the user's, the one --profile
 	// names, with the entry's own layer, and none when it is turned off.
 	home, ws := t.TempDir(), t.TempDir()
 	const own = "[profiles.own.headless]\nenv_drop = [\"HERDR_*\"]\n"
@@ -569,15 +569,16 @@ func TestRunDefaultsReadTheProfile(t *testing.T) {
 // from a named seat, with the named placement.
 func TestRunStartsUnderAProfileThatDropsHerdr(t *testing.T) {
 	cfg, _, _, _ := rdStartWith(t, doctorMessaging, map[string]string{seatNameVar: "boss"})
-	cfg.RepoProfilePath = ".super-code/profiles.toml"
+	cfg.RepoProfilePath = config().RepoProfilePath
 	repo, state := t.TempDir(), filepath.Join(t.TempDir(), "state")
 	if out, err := exec.Command("git", "init", "-q", repo).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v %s", err, out)
 	}
 	sub := filepath.Join(repo, "docs")
 	profile := "default = \"x\"\n[profiles.x.headless]\nenv_drop = [\"HERDR_*\"]\n"
-	if err := errors.Join(os.Mkdir(sub, 0o755), os.Mkdir(filepath.Join(repo, ".super-code"), 0o755),
-		os.WriteFile(filepath.Join(repo, cfg.RepoProfilePath), []byte(profile), 0o644)); err != nil {
+	file := filepath.Join(repo, cfg.RepoProfilePath)
+	if err := errors.Join(os.Mkdir(sub, 0o755), os.MkdirAll(filepath.Dir(file), 0o755),
+		os.WriteFile(file, []byte(profile), 0o644)); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(sub)
