@@ -186,13 +186,13 @@ type finalAcceptanceReplayOut struct {
 
 type FixEffortHint struct {
 	TaskID string `json:"taskId" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]*$" maxlen:"64" description:"Fix task ID (for example fix-r1-1)."`
-	Effort string `json:"effort,omitempty" pattern:"^(low|medium|)$" maxlen:"16" description:"Optional downward reasoning effort override: low for mechanical or simple fixes; omit (default medium) for standard or complex fixes."`
+	Effort string `json:"effort,omitempty" pattern:"^(low|medium|)$" maxlen:"16" description:"Optional downward reasoning effort override: low for mechanical or simple fixes; omit (the coding tier's default) for standard or complex fixes."`
 }
 
 type stepBackAdvice struct {
 	Diagnosis           string               `json:"diagnosis" description:"Root architectural or cross-cutting cause behind the recurring findings."`
 	Guidance            string               `json:"guidance" description:"Concrete guidance for the fix workers."`
-	FixEfforts          []FixEffortHint      `json:"fixEfforts,omitempty" description:"Optional downward per-fix-task reasoning effort hints (low or medium; omit for default medium) keyed by planned fix task ID."`
+	FixEfforts          []FixEffortHint      `json:"fixEfforts,omitempty" description:"Optional downward per-fix-task reasoning effort hints (low or medium; omit for the coding tier's default) keyed by planned fix task ID."`
 	RequirementConflict *RequirementConflict `json:"requirementConflict,omitempty" description:"Set only if the recurring findings stem from an irreducible requirement conflict."`
 }
 

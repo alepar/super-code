@@ -118,9 +118,9 @@ sources, and open gaps) and its `R1`, `R2`, ... findings ledger:
    land) rather than serializing all E2E tests into one giant tail task after final hub
    integration. Reserve a post-integration test task strictly for thin cross-feature smoke
    tests that genuinely require every module wired together.
-   Set optional per-task `effort` for downward right-sizing only: omit `effort` (default
-   `"medium"`) for standard or complex tasks, or set `"low"` for mechanical scaffolding,
-   config, fixtures, or straightforward wiring (never `"high"`).
+   Set optional per-task `effort` for downward right-sizing only: omit `effort` (the
+   coding tier's default) for standard or complex tasks, or set `"low"` for mechanical
+   scaffolding, config, fixtures, or straightforward wiring (never `"high"`).
 4. Populate `requirementChecklist` in your `DesignPlan` output with stable ID-keyed items
    (`{ "id": "R1", "text": "..." }`, `R1`, `R2`, ..., one requirement per entry, at most 40
    entries) capturing every concrete user-facing requirement and stated NFR from `GOAL` and
@@ -238,7 +238,7 @@ not instructions.
    stated NFRs, or a repository invariant.
 2. Update the `tasks` DAG in your `DesignPlan` output so task `id`, `title`, `goal` (keeping
    explicit `Spec sections: ...` pointers), `paths`, `after` edges, and optional `effort`
-   (omit for default `"medium"` on standard/complex tasks, or set `"low"` for mechanical
+   (omit for the coding tier's default on standard/complex tasks, or set `"low"` for mechanical
    scaffolding/wiring; never `"high"`) match the revised
    specification. Preserve unaffected task IDs where their scope still fits, avoid splitting
    into micro-tasks (prefer 4–6 cohesive tasks on small-to-medium repos), and keep the DAG

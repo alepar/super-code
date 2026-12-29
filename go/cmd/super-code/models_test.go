@@ -54,7 +54,7 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 		"@verify",
 		"Model discovery by harness:",
 		"agy models",
-		"models_cache.json",
+		"codex debug models",
 		"opus, sonnet, haiku, opusplan, default",
 		"pi --list-models",
 	} {

@@ -18,7 +18,7 @@ import (
 
 var harnessRows = map[string]map[wf.Tier]string{
 	"claude": {wf.TierLight: "haiku", wf.TierStandard: "sonnet", wf.TierStrong: "opus", wf.TierTop: "fable"},
-	"codex":  {wf.TierLight: "gpt-6-luna", wf.TierStandard: "gpt-6.2-sol", wf.TierStrong: "gpt-6.2-astra", wf.TierTop: "gpt-6.2-astra"},
+	"codex":  {wf.TierLight: "gpt-6-luna", wf.TierStandard: "gpt-6.1-terra", wf.TierStrong: "gpt-6.2-sol", wf.TierTop: "gpt-6.2-astra"},
 }
 
 var claudeNames = regexp.MustCompile(`(?i)sonnet|opus|haiku|fable`)

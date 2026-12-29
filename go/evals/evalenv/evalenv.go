@@ -136,7 +136,7 @@ type TB interface {
 
 // IsolateProcess is Isolate for a whole test binary, called from TestMain: it
 // makes a root under the system temp dir, applies the scrub and the pins with
-// os.Setenv, puts the failing gh shim first on PATH and runs Setup. It keeps the
+// os.Setenv, puts the failing shims first on PATH and runs Setup. It keeps the
 // caller's Go build and module caches (read before HOME moves), so a binary the
 // tests build afterwards neither rebuilds the standard library nor downloads
 // modules. Tests of that binary then need no per-test t.Setenv and may run in
@@ -170,10 +170,7 @@ func isolateProcess() (string, error) {
 		os.Setenv(k, v)
 	}
 	shim := filepath.Join(root, "shim")
-	if err := os.MkdirAll(shim, 0o755); err != nil {
-		return root, err
-	}
-	if err := os.WriteFile(filepath.Join(shim, "gh"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+	if err := writeShims(shim); err != nil {
 		return root, err
 	}
 	os.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -182,6 +179,21 @@ func isolateProcess() (string, error) {
 		os.Setenv(k, v)
 	}
 	return root, Setup(root)
+}
+
+// writeShims fills dir with commands that always fail: gh, so nothing reaches
+// the network, and codex, so the engine's Codex tiers are its built-in defaults
+// and not whatever the installed CLI's catalog lists.
+func writeShims(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for _, name := range []string{"gh", "codex"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // RemoveRoot removes an IsolateProcess root, first making every directory in it
@@ -198,17 +210,14 @@ func RemoveRoot(root string) error {
 
 // Isolate is the one per-test entry point for a test that execs git, bd or gh:
 // it makes a root under t.TempDir(), applies the scrub and the pins (restored
-// when the test ends), puts a gh that always fails first on PATH so nothing
-// reaches the network, and runs Setup. It returns the root.
+// when the test ends), puts the failing gh and codex shims first on PATH, and
+// runs Setup. It returns the root.
 func Isolate(t TB) string {
 	t.Helper()
 	root := t.TempDir()
 	Apply(t, root)
 	shim := filepath.Join(root, "shim")
-	if err := os.MkdirAll(shim, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(shim, "gh"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+	if err := writeShims(shim); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))

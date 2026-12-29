@@ -166,7 +166,7 @@ type TaskSpec struct {
 	Goal   string                   `json:"goal" maxlen:"4000" description:"Concrete implementation and verification goal."`
 	Paths  []form.Of[form.RepoPath] `json:"paths" description:"Repository-relative paths this task owns or modifies."`
 	After  []string                 `json:"after,omitempty" pattern:"^[A-Za-z][A-Za-z0-9_-]*$" maxlen:"64" description:"Optional IDs of prerequisite tasks that must land before this task starts."`
-	Effort string                   `json:"effort,omitempty" pattern:"^(low|medium|)$" maxlen:"16" description:"Optional downward reasoning effort hint: low for mechanical scaffolding, wiring, config, or fixtures; omit (default medium) for standard or complex tasks."`
+	Effort string                   `json:"effort,omitempty" pattern:"^(low|medium|)$" maxlen:"16" description:"Optional downward reasoning effort hint: low for mechanical scaffolding, wiring, config, or fixtures; omit (the coding tier's default) for standard or complex tasks."`
 }
 
 func normalizeTaskEffort(s string) string {

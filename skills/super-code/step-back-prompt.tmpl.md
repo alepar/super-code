@@ -44,7 +44,7 @@ fixes cannot resolve. Your role is read-only.
      seams** rather than line-level pseudocode or full patches — each fix worker reads the code
      directly and owns exact edits within its connected file component. When
      `FIX_TASKS_PLAN` is present above, you may also populate optional `fixEfforts` for
-     downward right-sizing only: omit `effort` (default `"medium"`) for standard or complex
+     downward right-sizing only: omit `effort` (the coding tier's default) for standard or complex
      fix tasks, or set `"low"` on mechanical scaffolding, wiring, or simple-fix tasks
      (never `"high"`).
    - **A requirement or design conflict**: populate `requirementConflict` naming the
