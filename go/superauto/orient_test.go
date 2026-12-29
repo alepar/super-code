@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -864,5 +865,64 @@ func TestOrientFastPathRewritesRenumberedDirectFindingCitations(t *testing.T) {
 	cd := buildCompiledOrientDossier(chainScope, 0, OrientState{}, false, OrientSynthesizeOut{})
 	if want := "First [R1], second [R2], both [R1, R2]."; cd.Orientation.Summary != want {
 		t.Errorf("chain rewrite Summary = %q, want %q", cd.Orientation.Summary, want)
+	}
+}
+
+// Every wave a research-cap run may request must fit OrientGraph: over its node
+// bound the engine refuses the whole graph and orientation compiles degraded.
+func TestOrientWaveRunsEveryThreadAtMaxResearchCap(t *testing.T) {
+	t.Parallel()
+	r := newResearchRun(t, "off", map[string]string{
+		OrientParam:      string(DepthDeep),
+		DesignRoastParam: string(DepthOff),
+		ResearchCapParam: strconv.Itoa(maxResearchCap),
+	})
+	fullWave := func() []ResearchItem {
+		items := make([]ResearchItem, maxResearchCap)
+		for i := range items {
+			items[i] = exampleResearchItem()
+			items[i].ID = "R" + strconv.Itoa(i+1)
+		}
+		return items
+	}
+	r.handlers["OrientScope"] = func(wf.Instruction) (json.RawMessage, bool) {
+		out, _ := json.Marshal(OrientScopeOut{
+			SourcesSurveyed: []SourceSurveyEntry{{Source: "cli docs", Used: true, Reason: "Checked docs."}},
+			Threads:         fullWave(),
+			Rationale:       "Every thread is load-bearing.",
+		})
+		return out, true
+	}
+	ran := map[string]int{}
+	r.handlers["OrientScoutWorker"] = func(in wf.Instruction) (json.RawMessage, bool) {
+		ran[in.Inputs["ITEM_ID"]]++
+		f := exampleResearchFinding()
+		f.ID = in.Inputs["ITEM_ID"]
+		out, _ := json.Marshal(f)
+		return out, true
+	}
+	r.handlers["OrientSynthesize"] = func(wf.Instruction) (json.RawMessage, bool) {
+		o := OrientSynthesizeOut{Action: "done", Summary: exampleOrientationSummary("saturated")}
+		if r.visits["OrientSynthesize"] == 1 {
+			o = OrientSynthesizeOut{Action: "continue", Threads: fullWave(), GapRationale: "Second full wave."}
+		}
+		out, _ := json.Marshal(o)
+		return out, true
+	}
+
+	requireSuccess(t, r.drive())
+
+	const want = 2 * maxResearchCap
+	for i := 1; i <= want; i++ {
+		if id := "R" + strconv.Itoa(i); ran[id] != 1 {
+			t.Errorf("thread %s ran %d times, want 1", id, ran[id])
+		}
+	}
+	d := r.readDossier()
+	if d.Orientation == nil || d.Orientation.StopReason != "saturated" || d.Orientation.WavesCompleted != 2 {
+		t.Fatalf("orientation = %+v, want 2 completed waves and stopReason saturated", d.Orientation)
+	}
+	if len(d.Items) != want {
+		t.Errorf("dossier has %d findings, want %d", len(d.Items), want)
 	}
 }

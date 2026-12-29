@@ -1001,7 +1001,7 @@ func addOrientPhase[PF any](
 		Template("orient-scout-forked", orientScoutChild("orient-scout-forked", scope)).
 		Template("orient-scout", orientScoutChild("orient-scout", nil)).
 		Template("orient-spike", orientSpikeChild()).
-		Bounds(wf.GraphBounds{MaxNodes: 8, MaxDepth: 2, MaxExpandRounds: 1}).
+		Bounds(wf.GraphBounds{MaxNodes: maxResearchCap, MaxDepth: 2, MaxExpandRounds: 1}).
 		Parallel(4).
 		OnSiblingFailure(wf.ContinueSiblings).
 		TrackProgress("orient").
