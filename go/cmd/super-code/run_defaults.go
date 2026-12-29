@@ -59,13 +59,13 @@ const messagingCapability = "session.messaging_v1"
 //     handle after it scrubs, so the default handle still arrives.)
 //
 // A flag of the caller's comes later and is the one in force. The caller's
-// flags, and the profile the run resolves (repoProfiles is its file in the
-// workspace), are read only for how they place children (callerPlacement):
+// flags, and the profile the run resolves (cfg names the files it is looked up
+// in), are read only for how they place children (callerPlacement):
 // one who places them another way keeps the second placement, and one who sets
 // childVar=1 itself gets the first with no second setting of it, which the
 // engine would refuse. Any other command, and a call for help, is returned as
 // given.
-func runDefaults(args []string, env func(string) string, repoProfiles string) []string {
+func runDefaults(args []string, env func(string) string, cfg wf.MainConfig) []string {
 	if len(args) == 0 || args[0] != "run" || slices.ContainsFunc(args, func(a string) bool {
 		return a == "-h" || a == "-help" || a == "--help" // anywhere, as the engine reads it
 	}) {
@@ -73,7 +73,7 @@ func runDefaults(args []string, env func(string) string, repoProfiles string) []
 	}
 	add := []string{"--subscription-only"}
 	if env(paneVar) != "" || env(terminalVar) != "" || env(seatNameVar) != "" {
-		profile := profileHeadless(args, env, repoProfiles)
+		profile := profileHeadless(args, env, cfg)
 		own, marked := callerPlacement(args, profile)
 		// herdr-threads is asked last: it is the one check that starts a process.
 		if engineSetsChildEnv() && !own && herdrSeatsChildren() {
@@ -164,7 +164,7 @@ func callerPlacement(args []string, profile wf.HeadlessConfig) (own, marked bool
 // profileHeadless is the headless settings of the profile the engine will
 // resolve for this run, zero when there is none. A profile that does not
 // resolve is left for the engine to report.
-func profileHeadless(args []string, env func(string) string, repoProfiles string) wf.HeadlessConfig {
+func profileHeadless(args []string, env func(string) string, cfg wf.MainConfig) wf.HeadlessConfig {
 	var name, file, workspace string
 	for flag, v := range callerFlags(args) {
 		switch flag {
@@ -184,7 +184,8 @@ func profileHeadless(args []string, env func(string) string, repoProfiles string
 		return wf.HeadlessConfig{}
 	}
 	p, err := wf.ResolveProfile(name, args[1], wf.ProfileLookupOptions{
-		ProfileFile: file, Workspace: cmp.Or(workspace, "."), RepoProfilePath: repoProfiles, Env: env,
+		ProfileFile: file, UserProfilePath: cfg.UserProfilePath,
+		Workspace: cmp.Or(workspace, "."), RepoProfilePath: cfg.RepoProfilePath, Env: env,
 	})
 	if err != nil || p == nil || p.Headless == nil {
 		return wf.HeadlessConfig{}

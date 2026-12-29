@@ -30,7 +30,7 @@ For `mode=pr`, a bare branch name as `target` is diffed against `base` (default:
 - `--param goal='<text>'` (or `@<path>`; design mode original user goal), `--param profile='<text>'` (calibrates judge blast-radius severity), `--param nfr='<text or @path>'` (NFRs for materiality and severity).
 - `--param design-research=on|off` (default `on` when `mode=design` and `depth` is not `quick`, `off` otherwise; enables roast-time counter-spikes and research records — judges may still fetch external docs) and `--param spike-cap=N` (`0..6`, default `2`; `0` disables spikes).
 - `--param min-severity=blocking|should-fix|nit` (default `should-fix`). `--param judge-cap=<1..100>` (default `100`).
-- Models & profiles: `<plugin-root>/skills/super-code/scripts/super-code models superroast` (`--json`) and `profiles` (`--json`, reading `~/.config/super/profiles.toml`, legacy `~/.config/super-workflow/profiles.toml`, and `.super-code/profiles.toml`); repeatable `--model-map` routes tiers or `@<label>` tags.
+- Models & profiles: `<plugin-root>/skills/super-code/scripts/super-code models superroast` (`--json`) and `profiles` (`--json`, reading the user file `~/.config/super/super-code/profiles.toml` (else the shared `~/.config/super/profiles.toml`, else legacy `~/.config/super-workflow/profiles.toml`; the first that exists is used whole) and `.super-code/profiles.toml`); repeatable `--model-map` routes tiers or `@<label>` tags.
 - `--options <file>` (JSON) overrides option defaults; `"scouts": "both"` also runs each scout lane on the other model family via the `spawn` command `next` prints (`wf status` diagnoses unavailable families). Pass `--assets <abs path>` only when overriding the launcher's bundled assets.
 
 ## Follow next

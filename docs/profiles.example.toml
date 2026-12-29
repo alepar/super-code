@@ -1,7 +1,9 @@
 # Sample Run Profiles for super-code (profiles.toml schema)
 #
-# Copy to ~/.config/super/profiles.toml (user-wide; legacy ~/.config/super-workflow/profiles.toml
-# is also read as a fallback) or .super-code/profiles.toml (per-repo).
+# Copy to ~/.config/super/super-code/profiles.toml (user-wide) or .super-code/profiles.toml (per-repo).
+# Without that user-wide file, the shared ~/.config/super/profiles.toml is read, then the legacy
+# ~/.config/super-workflow/profiles.toml: the first that exists is used whole, with no merging.
+# XDG_CONFIG_HOME replaces ~/.config when set.
 # Do NOT commit machine-specific model names or local MCP paths into shared repositories.
 #
 # Inspect all @label tags, covered states, and harness model discovery commands with:
@@ -47,12 +49,20 @@
 #   #   --headless-role-min-mcp-tools critique=chrome-devtools=1
 
 # Optional default profile applied when --profile is omitted on `run`.
-# Set default = "none" in ~/.config/super/profiles.toml to disable a repo-local default.
+# Set default = "none" in ~/.config/super/super-code/profiles.toml to disable a repo-local default.
 default = "multi-frontier"
+
+# Settings directly under [profiles.<name>] apply to every entry, and a run is refused when its
+# model_map names a label the entry does not have. The labels and params below are supercode's, so
+# each profile keeps its settings, the headless harness included, under
+# [profiles.<name>.workflows.supercode]. A standalone `superroast` run starts under any of these
+# profiles and stays on its own defaults. To route it too, add [profiles.<name>.workflows.superroast]
+# with the labels of `super-code models superroast`; @roast there covers design and PR roasts alike.
 
 [profiles.multi-frontier]
 description = "Neon designs, Fable deep-roasts designs (2 rounds + DesignStepBack), Carbon codes, Sol quick-roasts code, Astra critiques end-product UX (surface-agnostic)"
 
+[profiles.multi-frontier.workflows.supercode]
 # Ordered @label routing rules (first match wins per dimension: harness -> model -> effort).
 model_map = [
   "@design.harness=agy",
@@ -67,26 +77,27 @@ model_map = [
   "@code=gemini-4-carbon-high",       # Interactive agy coordinator: "Gemini Carbon (High)"
 ]
 
-[profiles.multi-frontier.params]
+[profiles.multi-frontier.workflows.supercode.params]
 design-roast = "deep"       # 2 rounds, 3-judge panel, DesignStepBack each round, round-2 delta spec diff
 code-roast = "quick"        # 1 round, full PR scouts + dedupe only (no judge panels, no StepBack)
 product-critique = "deep"   # blinded first-time user + visual/artifact captures
 
-[profiles.multi-frontier.headless]
+[profiles.multi-frontier.workflows.supercode.headless]
 harness = "agy"
 sandbox = "off"
 subscription_only = true
 
-[profiles.multi-frontier.headless.roles.code]
+[profiles.multi-frontier.workflows.supercode.headless.roles.code]
 mcp = "none"
 
-[profiles.multi-frontier.headless.roles.roast-code]
+[profiles.multi-frontier.workflows.supercode.headless.roles.roast-code]
 mcp = "none"
 
 
 [profiles.multi-frontier-web]
 description = "Same as multi-frontier, with Chrome Remote Debugging MCP attached to @critique for web/browser deliverables"
 
+[profiles.multi-frontier-web.workflows.supercode]
 model_map = [
   "@design.harness=agy",
   "@design=gemini-4-neon-high",
@@ -100,24 +111,24 @@ model_map = [
   "@code=gemini-4-carbon-high",
 ]
 
-[profiles.multi-frontier-web.params]
+[profiles.multi-frontier-web.workflows.supercode.params]
 design-roast = "deep"
 code-roast = "quick"
 product-critique = "deep"
 
-[profiles.multi-frontier-web.headless]
+[profiles.multi-frontier-web.workflows.supercode.headless]
 harness = "agy"
 sandbox = "off"
 subscription_only = true
 
-[profiles.multi-frontier-web.headless.roles.code]
+[profiles.multi-frontier-web.workflows.supercode.headless.roles.code]
 mcp = "none"
 
-[profiles.multi-frontier-web.headless.roles.roast-code]
+[profiles.multi-frontier-web.workflows.supercode.headless.roles.roast-code]
 mcp = "none"
 
 # Attach Chrome Remote Debugging MCP strictly to @critique (ProductCritique & ProductCritiqueVerify):
-[profiles.multi-frontier-web.headless.roles.critique]
+[profiles.multi-frontier-web.workflows.supercode.headless.roles.critique]
 mcp = "add:/abs/path/to/chrome-devtools-mcp.json"
 min_mcp_tools = { chrome-devtools = 1 }
 
@@ -125,6 +136,7 @@ min_mcp_tools = { chrome-devtools = 1 }
 [profiles.multi-frontier-standard]
 description = "Same multi-frontier models with single-round standard design roast and product critique"
 
+[profiles.multi-frontier-standard.workflows.supercode]
 model_map = [
   "@design.harness=agy",
   "@design=gemini-4-neon-high",
@@ -138,18 +150,18 @@ model_map = [
   "@code=gemini-4-carbon-high",
 ]
 
-[profiles.multi-frontier-standard.params]
+[profiles.multi-frontier-standard.workflows.supercode.params]
 design-roast = "standard"   # 1 round, full lenses, 1-judge ground + DesignStepBack
 code-roast = "quick"        # 1 round, full PR scouts + dedupe only
 product-critique = "standard"
 
-[profiles.multi-frontier-standard.headless]
+[profiles.multi-frontier-standard.workflows.supercode.headless]
 harness = "agy"
 sandbox = "off"
 subscription_only = true
 
-[profiles.multi-frontier-standard.headless.roles.code]
+[profiles.multi-frontier-standard.workflows.supercode.headless.roles.code]
 mcp = "none"
 
-[profiles.multi-frontier-standard.headless.roles.roast-code]
+[profiles.multi-frontier-standard.workflows.supercode.headless.roles.roast-code]
 mcp = "none"

@@ -347,7 +347,7 @@ func TestRunDefaultsPlacement(t *testing.T) {
 		"another command": {[]string{"wf", "next"}, []string{"wf", "next"}},
 		"nothing":         {nil, nil},
 	} {
-		if got := runDefaults(c.args, none, ""); !slices.Equal(got, c.want) {
+		if got := runDefaults(c.args, none, wf.MainConfig{}); !slices.Equal(got, c.want) {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
 	}
@@ -373,7 +373,7 @@ func TestRunDefaultsPlacesHerdrChildren(t *testing.T) {
 		asked := false
 		engineSetsChildEnv = func() bool { return engineOK }
 		herdrSeatsChildren = func() bool { asked = true; return herdrOK }
-		got := runDefaults(append([]string{"run", "supercode"}, more...), func(k string) string { return env[k] }, "")
+		got := runDefaults(append([]string{"run", "supercode"}, more...), func(k string) string { return env[k] }, wf.MainConfig{})
 		if want := slices.Concat([]string{"run", "supercode", "--subscription-only"}, want, more); !slices.Equal(got, want) {
 			t.Errorf("%s: %q, want %q", name, got, want)
 		}
@@ -482,7 +482,7 @@ func TestRunDefaultsLeaveHelpAlone(t *testing.T) {
 		{"run", "supercode", "--param", "goal=x", "-h"},
 		{"run", "-help"},
 	} {
-		if got := runDefaults(args, func(string) string { return "set" }, ""); !slices.Equal(got, args) {
+		if got := runDefaults(args, func(string) string { return "set" }, wf.MainConfig{}); !slices.Equal(got, args) {
 			t.Errorf("%q became %q", args, got)
 		}
 	}
@@ -523,7 +523,7 @@ func TestRunDefaultsReadTheProfile(t *testing.T) {
 			t.Fatal(err)
 		}
 		more := append([]string{"--profile-file", file}, c.more...)
-		got := runDefaults(append([]string{"run", "supercode"}, more...), func(k string) string { return map[string]string{seatNameVar: "boss"}[k] }, "")
+		got := runDefaults(append([]string{"run", "supercode"}, more...), func(k string) string { return map[string]string{seatNameVar: "boss"}[k] }, wf.MainConfig{})
 		if want := slices.Concat([]string{"run", "supercode", "--subscription-only"}, c.want, more); !slices.Equal(got, want) {
 			t.Errorf("%s with %q: %q, want %q", body, c.more, got, want)
 		}
@@ -557,7 +557,7 @@ func TestRunDefaultsReadTheProfile(t *testing.T) {
 		{"supercode", []string{"--profile", "absent"}, marked}, // the engine reports it
 	} {
 		env := map[string]string{seatNameVar: "boss", "XDG_CONFIG_HOME": home}
-		got := runDefaults(append([]string{"run", c.entry}, c.more...), func(k string) string { return env[k] }, ".x/profiles.toml")
+		got := runDefaults(append([]string{"run", c.entry}, c.more...), func(k string) string { return env[k] }, wf.MainConfig{RepoProfilePath: ".x/profiles.toml"})
 		if want := slices.Concat([]string{"run", c.entry, "--subscription-only"}, c.want, c.more); !slices.Equal(got, want) {
 			t.Errorf("%s %q: %q, want %q", c.entry, c.more, got, want)
 		}

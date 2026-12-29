@@ -20,7 +20,7 @@ Give `/super-code` a vision or goal and it designs the system, roasts the design
 - **Step-back redesigns instead of patch loops.** Before fix rounds, a step-back pass checks whether recurring or structural findings call for revising a design boundary rather than stacking local patches.
 - **Parallel worktree task DAG.** Coarse task workers implement, self-test, and self-review in isolated git worktrees before rebasing and merging into `.worktrees/super-code/<slug>`, optionally gated on `--param build-command=...` after every merge.
 - **Blinded product critique & spec oracle.** Before finishing, `/super-code` exercises the built deliverable from a first-time user's perspective and checks every requirement guarantee against the implementation.
-- **Cross-harness model routing (`profiles.toml`).** Route `@design`, `@roast-design`, `@code`, `@roast-code`, and `@critique` across Claude Code, Codex, Antigravity (`agy`), or Pi using `~/.config/super/profiles.toml` or `.super-code/profiles.toml` (see [`docs/profiles.example.toml`](docs/profiles.example.toml)).
+- **Cross-harness model routing (`profiles.toml`).** Route `@design`, `@roast-design`, `@code`, `@roast-code`, and `@critique` across Claude Code, Codex, Antigravity (`agy`), or Pi using `~/.config/super/super-code/profiles.toml` or `.super-code/profiles.toml` (see [`docs/profiles.example.toml`](docs/profiles.example.toml)).
 
 ## Prerequisites
 
@@ -71,7 +71,7 @@ Inspect discovered models, `@label` tags, and profiles directly via the launcher
 <plugin-root>/skills/super-code/scripts/super-code profiles
 ```
 
-Copy [`docs/profiles.example.toml`](docs/profiles.example.toml) to `~/.config/super/profiles.toml` (or `.super-code/profiles.toml` in a project) to configure multi-frontier model maps or `--headless` execution.
+Copy [`docs/profiles.example.toml`](docs/profiles.example.toml) to `~/.config/super/super-code/profiles.toml` (or `.super-code/profiles.toml` in a project) to configure multi-frontier model maps or `--headless` execution. Its profiles route `supercode` only, under `[profiles.<name>.workflows.supercode]`: settings placed directly under `[profiles.<name>]` also apply to `superroast`, which refuses a label it does not have (`super-code models superroast` lists its own). Without that user file, super-code reads the shared `~/.config/super/profiles.toml`, then the legacy `~/.config/super-workflow/profiles.toml`; the first that exists is used whole, never merged with the others. `XDG_CONFIG_HOME` replaces `~/.config` when set.
 
 ## Other harnesses
 

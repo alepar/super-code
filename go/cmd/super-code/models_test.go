@@ -197,20 +197,18 @@ func TestProfilesVerbParsesExampleTomlAndDiscoversRepoProfilePath(t *testing.T) 
 		for _, p := range cat.Profiles {
 			byName[p.Name] = p
 		}
-		mf, ok := byName["multi-frontier"]
-		if !ok {
-			t.Fatalf("missing multi-frontier profile in %+v", cat.Profiles)
+		if !byName["multi-frontier"].ActiveDefault {
+			t.Errorf("multi-frontier is not the active default: %+v", cat.Profiles)
 		}
-		if !mf.ActiveDefault || mf.HeadlessHarness != "agy" || mf.HeadlessSandbox != "off" || mf.ModelMapCount != 10 || mf.ParamCount != 3 {
-			t.Errorf("unexpected multi-frontier summary: %+v", mf)
-		}
-		mfw, ok := byName["multi-frontier-web"]
-		if !ok || mfw.ModelMapCount != 10 || mfw.ParamCount != 3 {
-			t.Errorf("unexpected multi-frontier-web summary: ok=%v %+v", ok, mfw)
-		}
-		mfs, ok := byName["multi-frontier-standard"]
-		if !ok || mfs.ParamCount != 3 {
-			t.Errorf("unexpected multi-frontier-standard summary: ok=%v %+v", ok, mfs)
+		for _, name := range []string{"multi-frontier", "multi-frontier-web", "multi-frontier-standard"} {
+			p, ok := byName[name]
+			if !ok {
+				t.Fatalf("missing %s profile in %+v", name, cat.Profiles)
+			}
+			// The summary counts only the settings that apply to every entry.
+			if !slices.Equal(p.Workflows, []string{superauto.EntrySuperCode}) || p.HeadlessHarness != "" || p.ModelMapCount != 0 || p.ParamCount != 0 {
+				t.Errorf("%s is not scoped to supercode: %+v", name, p)
+			}
 		}
 	}
 
