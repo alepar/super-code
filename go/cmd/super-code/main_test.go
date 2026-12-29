@@ -48,6 +48,10 @@ func TestMain(m *testing.M) {
 	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_APP_DATA_DIR", "PI_SESSION_ID", "HERMES_SESSION_ID", "OPENCODE"} {
 		os.Unsetenv(k)
 	}
+	// No herdr-threads seat: a run started here never asks the live daemon.
+	for _, k := range []string{paneVar, terminalVar, seatNameVar} {
+		os.Unsetenv(k)
+	}
 	// The isolation keeps the real go build and module caches.
 	root, err := evalenv.IsolateProcess()
 	if err != nil {
