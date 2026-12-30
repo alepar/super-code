@@ -362,14 +362,14 @@ func (r *researchRun) drive() wf.Instruction {
 			if in.Kind != wf.InstructionAgent {
 				t.Fatalf("unexpected instruction kind=%v state=%s brief=%s", in.Kind, in.State, in.Brief)
 			}
-			if in.State == "SpecOracle" {
-				return wf.Instruction{Kind: wf.InstructionEnded, State: "Done", Outcome: wf.Success}
-			}
 			key := stateKey(in.State)
 			r.visits[key]++
 			r.handed[key] = append(r.handed[key], in.Dispatch)
 			r.prompts[key] = append(r.prompts[key], in.Prompt)
 			r.inputs[key] = append(r.inputs[key], in.Inputs)
+			if in.State == "SpecOracle" {
+				return wf.Instruction{Kind: wf.InstructionEnded, State: "Done", Outcome: wf.Success}
+			}
 			var out json.RawMessage
 			if h, ok := r.handlers[key]; ok {
 				var submit bool

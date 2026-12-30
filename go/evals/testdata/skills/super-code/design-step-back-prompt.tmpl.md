@@ -33,6 +33,17 @@ role is read-only.
 
 {{@json PRIOR_PLAN}}
 
+{{#if present DESIGN_ELEVATIONS}}
+### Design elevations
+
+The user asked for these by turning on elevate-design, so they are requested work even though
+the goal does not name them. Prefer guidance that simplifies or fixes an elevation; advise
+dropping one only when it conflicts with the goal or a stated NFR (never emit
+`requirementConflict` over a design elevation):
+
+{{DESIGN_ELEVATIONS}}
+
+{{/if}}
 {{#if present RESEARCH_DOSSIER_PATH}}
 ### Research dossier
 

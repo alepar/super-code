@@ -109,6 +109,68 @@ max_concurrent_forks = 4
 
 [`docs/profiles.example.toml`](docs/profiles.example.toml) has more: a Claude and Codex pair, a browser for the critique, and model pins by tag combination. `@<label>[+<label>...]` rules match steps carrying every listed atomic tag (`design`, `code`, `critique`, `orient`, `roast`, `oracle`, `verify`, `explore`, `scout`, `dedupe`, `judge` — e.g. `@roast+design.harness=claude`, `@roast+code.harness=codex`, `@roast+design+scout=fable`); the matching rule with the most tags wins, breaking ties by list and layer order. Put workflow `@label` rules under `[profiles.<name>.workflows.supercode]` (or `.superroast`): a run refuses any tag or combination its entry does not declare (`super-code models superroast` lists its own). `XDG_CONFIG_HOME` replaces `~/.config` when set.
 
+## Tuning a run
+
+Ask for any of these in plain words when you start a run ("use super-code on docs/vision.md with a deep design roast"), or pass them yourself as `--param <name>=<value>`. The launcher (`super-code` below, `<plugin-root>/skills/super-code/scripts/super-code` in full) lists every parameter with `super-code run --help supercode`. Check the spelling of a name: an unknown one is ignored without an error.
+
+**How deep each phase goes.** This is the main dial between speed and scrutiny:
+
+| Parameter | `quick` | `standard` | `deep` | Default |
+|---|---|---|---|---|
+| `orient` | off | one round of looking for prior art and constraints | up to six rounds | `standard` |
+| `design-roast` | one round, findings not judged | one round, one judge per finding | up to two rounds, up to three judges per finding | `standard` |
+| `code-roast` | as `design-roast` | as `design-roast` | as `design-roast` | `quick` |
+| `product-critique` | one round | up to two rounds as a first-time user | the same, with captured artifacts | `standard` |
+| `spec-oracle` | off | on | on | `standard` |
+
+Each also takes `off`. `--param depth=quick|standard|deep` sets the phases you leave unset, so this is a deep run with a quick code roast:
+
+```text
+--param depth=deep --param code-roast=quick
+```
+
+A phase that a profile sets counts as set: under `multi-frontier`, change `design-roast` by name, not through `depth`.
+
+**Which model does what.** Every step carries tags such as `@design`, `@code`, `@roast` or `@critique`. Point a tag, or a combination, at a model, an effort or another harness; the rule with the most matching tags wins:
+
+```text
+--model-map '@code=opus,@roast+design+scout=fable,@judge.effort=medium'
+```
+
+`super-code models supercode` lists the tags and the steps each one covers.
+
+**Elevate the design.** `--param elevate-design=on` (default `off`) adds an optional elevation pass after authoring and before trim. `on` follows `--param depth` (`standard` when unset): in `standard` and `deep`, three parallel top-model sessions review the design read-only through three lenses — signature details, user-experience opportunities, and first real use — and a strong-model pass combines and deduplicates them into one revised spec; in `quick`, a single strong-model session runs all three lenses in one prompt. Pass `elevate-design=quick|standard|deep` to pick the mode directly regardless of `depth`. Added elevations become tagged requirements treated as user-requested work by trim, design roast, and refine (though trim, human feedback, or a conflict with the goal or NFRs can still drop one), and kept elevations are checked against the finished product.
+
+**Also worth knowing:**
+
+- **Approve the design first.** `--param design-mode=interactive` pauses after the design is roasted and before any code is written, so you can approve it, ask for changes or stop.
+- **Say what "good" means.** `--param nfr='p99 under 50 ms; no new dependencies'`, or `nfr=@docs/nfr.md` for a file, gives the design, its reviews and the final checks your non-functional requirements.
+- **Go easier on your machine.** `--param parallel=2` limits how many implementation tasks run at once (1 to 64; the default is twice your CPU count, and at least 4).
+- **Keep your choices.** Put them in a profile. As long as it names no harness, every agent stays in your session. Write parameter values as quoted strings, even numbers. A flag on the command line still wins:
+
+  ```toml
+  # ~/.config/super/super-code/profiles.toml, or .super/super-code/profiles.toml in a repository
+  default = "mine"
+
+  [profiles.mine.workflows.supercode]
+  model_map = ["@code=opus"]
+
+  [profiles.mine.workflows.supercode.params]
+  suite-command = "go test ./..."
+  design-roast = "deep"
+  elevate-design = "on"
+  ```
+
+- **Give one role its own tools.** A headless role can have its own MCP servers, for example a browser for the product critique ([`docs/profiles.example.toml`](docs/profiles.example.toml) shows the MCP file). It works for `claude` and `codex` children, not for `agy` or for agents in your session. A role can also set `sandbox`, but on Codex `workspace-write` cuts off the network, so leave it out for a role that has to open your app:
+
+  ```toml
+  [profiles.web.workflows.supercode]
+  model_map = ["@critique.harness=codex"]
+
+  [profiles.web.workflows.supercode.headless.roles.critique]
+  mcp = "add:/absolute/path/to/browser-mcp.json"
+  ```
+
 ## Other harnesses
 
 Manifests are also included for these coding agents. If an integration breaks, please [open an issue](https://github.com/alepar/super-code/issues).

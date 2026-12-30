@@ -58,6 +58,8 @@ type preflightInfo struct {
 	ProductCritiqueMaxRounds int    `json:"productCritiqueMaxRounds,omitempty"`
 	DesignMode               string `json:"designMode,omitempty"`
 	BaselineSuite            bool   `json:"baselineSuite,omitempty"`
+	ElevateDesign            bool   `json:"elevateDesign,omitempty"`
+	ElevateDesignQuick       bool   `json:"elevateDesignQuick,omitempty"`
 	MinSeverity              string `json:"minSeverity"`
 	NFR                      string `json:"nfr,omitempty"`
 	SkillVersion             string `json:"skillVersion"`
@@ -212,6 +214,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	postRoastCodeDef := postRoastCodeChild("post-roast-code", roastNoMCP)
 	postRoastCodeMCPDef := postRoastCodeChild("post-roast-code-mcp", roastMCP)
 	critiqueReplayDef := critiqueScenarioReplayChild()
+	elevateLensDef := elevateLensChild()
 
 	type (
 		Preflight                 struct{}
@@ -219,6 +222,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		BaselineSuite             struct{}
 		BaselineSuiteRoute        struct{}
 		Design                    struct{}
+		ElevateDesignPrep         struct{}
+		ElevateDesignPropose      struct{}
+		ElevateDesignCollect      struct{}
+		ElevateDesignApply        struct{}
+		ElevateDesignQuick        struct{}
 		DesignTrimPrep            struct{}
 		DesignTrim                struct{}
 		DesignTrimPromote         struct{}
@@ -297,6 +305,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	productCritiqueP := d.Param(ProductCritiqueParam)
 	specOracleP := d.Param(SpecOracleParam)
 	baselineSuiteP := d.Param(BaselineSuiteParam)
+	elevateDesignP := d.Param(ElevateDesignParam)
 	minSevP := d.Param(MinSeverityParam)
 	nfrP := d.Param(NFRParam)
 	skillVerP := d.Param("skillVersion")
@@ -375,6 +384,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		critiqueCfg := resolveProductCritique(c.Param(productCritiqueP), depthRaw)
 		oracleCfg := resolveSpecOracle(c.Param(specOracleP), depthRaw)
 		baselineOn, _ := ParseBaselineSuite(c.Param(baselineSuiteP))
+		elevateCfg := resolveElevateDesign(c.Param(elevateDesignP), depthRaw)
 		suiteCmd := c.Param(suiteP)
 		buildCmd := strings.TrimSpace(c.Param(buildP))
 		pf := preflightInfo{
@@ -407,6 +417,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			ProductCritiqueMaxRounds: critiqueCfg.MaxRounds,
 			DesignMode:               normalizeDesignMode(dmRaw),
 			BaselineSuite:            baselineOn,
+			ElevateDesign:            elevateCfg.Enabled,
+			ElevateDesignQuick:       elevateCfg.Quick,
 			MinSeverity:              minSeverityValue(c.Param(minSevP)),
 			NFR:                      strings.TrimSpace(c.Param(nfrP)),
 			SkillVersion:             c.Param(skillVerP),
@@ -448,11 +460,63 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			In("{integrationWorktree}")).
 		Key("baseline-suite", "{run}", "{baseCommit}").Idempotent().Detached(60 * time.Minute)
 
-	// 3. Design (Agent, TierTop) and DesignTrim (independent reverse-coverage pass)
+	// 3. Design (Agent, TierTop), optional ElevateDesign, and DesignTrim (independent reverse-coverage pass)
 	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierTop), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
 	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierTop), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
+	elevateDesignHeadObs := git.RevParse("{integrationWorktree}", "HEAD")
+	elevateDesignPrep := wf.NewCompute[ElevateDesignPrep](d, func(c wf.Ctx) (elevateDesignPrepOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		var designHead string
+		if h, err := wf.Observed(c, elevateDesignHeadObs); err == nil {
+			designHead = strings.TrimSpace(h)
+		}
+		return buildElevateDesignPrep(
+			pf.ElevateDesignQuick,
+			pf.WorktreePath,
+			strings.TrimSpace(c.Param(goalP)),
+			pf.NFR,
+			designHead,
+			wf.OutputOf(c, design),
+		), nil
+	}).Observes(elevateDesignHeadObs)
+	elevateDesignPropose := wf.NewMap[ElevateDesignPropose, ElevateLensItem, string, ElevateLensOutput](
+		d,
+		wf.FromCompute(elevateDesignPrep, func(p elevateDesignPrepOut) []ElevateLensItem { return p.Lenses }),
+		func(it ElevateLensItem) string { return it.Lens },
+		elevateLensDef,
+	).Parallel(3).TrackProgress("elevate-design").Labels("design")
+	elevateDesignPropose.OnSiblingFailure(wf.ContinueSiblings)
+	elevateDesignCollect := wf.NewCompute[ElevateDesignCollect](d, func(c wf.Ctx) (elevateDesignCollectOut, error) {
+		return buildElevateDesignCollect(wf.Joined(c, elevateDesignPropose)), nil
+	})
+	elevateDesignApply := wf.NewAgent[ElevateDesignApply, ElevateDesignResult](d).
+		Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable(), wf.MCPNone()).
+		GitAuthority(GitAuthorityFor()).
+		Labels("design")
+	elevateDesignQuick := wf.NewAgent[ElevateDesignQuick, ElevateDesignResult](d).
+		Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable(), wf.MCPNone()).
+		GitAuthority(GitAuthorityFor()).
+		Labels("design")
+	// authoredPlan is the plan before trim: the elevate-design step's when it returned one, else Design's.
+	authoredPlan := func(c wf.Ctx) DesignPlan {
+		if p := wf.OutputOf(c, elevateDesignApply).Plan; p != nil {
+			return *p
+		}
+		if p := wf.OutputOf(c, elevateDesignQuick).Plan; p != nil {
+			return *p
+		}
+		return wf.OutputOf(c, design)
+	}
+	// elevatedDesignIn lists the elevations the elevate-design step added, as
+	// plan words them now; one that plan no longer has is left out.
+	elevatedDesignIn := func(c wf.Ctx, plan DesignPlan) string {
+		return keptElevatedDesign(wf.OutputOf(c, design), authoredPlan(c), plan)
+	}
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
-		return buildDesignTrimPrep(wf.OutputOf(c, design), false, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
+		plan := authoredPlan(c)
+		out := buildDesignTrimPrep(plan, false, c.Count(designTrimApplied), 1+c.Count(designTrimVisit))
+		out.DesignElevations = elevatedDesignIn(c, plan)
+		return out, nil
 	})
 	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.MCPNone()).Labels("design")
 	trimStagedSpecObs := observeDesignTrimSpec()
@@ -479,7 +543,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		if prep.PriorPlan.Summary != "" || prep.PriorPlan.RequirementConflict != nil {
 			return prep.PriorPlan
 		}
-		return wf.OutputOf(c, design)
+		return authoredPlan(c)
 	}
 	activeTrimDisagreements := func(c wf.Ctx) []string {
 		if c.Count(designRefineDone) > 0 {
@@ -512,7 +576,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			RoundCap:            pf.designMaxRoastRounds(),
 			Cap:                 pf.JudgeCap,
 			MinSeverity:         pf.MinSeverity,
-			Goal:                strings.TrimSpace(c.Param(goalP)),
+			Goal:                goalWithElevatedDesign(strings.TrimSpace(c.Param(goalP)), elevatedDesignIn(c, plan)),
 			NFR:                 pf.NFR,
 			ResearchDossierPath: pf.ResearchDossierPath,
 			Options:             wf.OptionsOf(c, opts),
@@ -544,7 +608,10 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			hasRefuted = dm.HasRefuted
 			refutedSummary = dm.RefutedSummary
 		}
-		return buildDesignRoastGate(r, hasRefuted, refutedSummary, activeDesignPlan(c), round, pf.DesignStepBack, c.Count(designStepBackCount), pf.WorktreePath, pf.ResearchDossierPath), nil
+		plan := activeDesignPlan(c)
+		out := buildDesignRoastGate(r, hasRefuted, refutedSummary, plan, round, pf.DesignStepBack, c.Count(designStepBackCount), pf.WorktreePath, pf.ResearchDossierPath)
+		out.DesignElevations = elevatedDesignIn(c, plan)
+		return out, nil
 	})
 	designStepBackPrebundleObs := observeDesignStepBackPrebundle()
 	designStepBackPrep := wf.NewCompute[DesignStepBackPrep](d, func(c wf.Ctx) (designStepBackPrepOut, error) {
@@ -566,8 +633,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designRefinePrep := wf.NewCompute[DesignRefinePrep](d, func(c wf.Ctx) (designRefinePrepOut, error) {
 		pf := wf.ComputedOf(c, preflight)
 		sbValid := c.Count(designStepBackCount) > 0 && c.Count(designStepBackDone) == c.Count(designStepBackCount)
-		return buildDesignRefinePrep(
-			activeDesignPlan(c),
+		plan := activeDesignPlan(c)
+		out := buildDesignRefinePrep(
+			plan,
 			wf.ComputedOf(c, designRoastGate).Report,
 			c.Count(designReviseCount),
 			wf.ComputedOf(c, designFeedbackPrep).Feedback,
@@ -575,7 +643,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			pf.designMaxRoastRounds(),
 			sbValid,
 			wf.OutputOf(c, designStepBack),
-		), nil
+		)
+		out.DesignElevations = elevatedDesignIn(c, plan)
+		return out, nil
 	})
 
 	designExit := wf.NewCompute[DesignExit](d, func(c wf.Ctx) (designExitOut, error) {
@@ -2078,7 +2148,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 
 		activeReqs := cleanRequirementChecklist(plan.RequirementChecklist)
-		droppedReqs := diffRequirementChecklist(wf.OutputOf(c, design).RequirementChecklist, activeReqs)
+		droppedReqs := droppedRequirements(wf.OutputOf(c, design), authoredPlan(c), activeReqs)
 		var unverifiedReqs []string
 		if productCritiqueRan {
 			unverifiedReqs = cleanStringList(latestCrit.UnverifiedRequirements)
@@ -2108,6 +2178,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			VerifyRecoverTestTamper:      verifyRecoverTamper,
 			BaselineSuiteStatus:          baselineStatus,
 			BaselineSuiteSHA:             baselineSHA,
+			ElevateDesignNote:            buildElevateDesignNote(wf.ComputedOf(c, elevateDesignPrep), wf.OutputOf(c, elevateDesignQuick), wf.OutputOf(c, elevateDesignApply), wf.ComputedOf(c, elevateDesignCollect)),
 			SuitePreExistingOnly:         c.Count(verifyPreExisting) > 0,
 			SkipCodeRoast:                o.SkipCodeRoast || pf.SkipCodeRoast,
 			RoastRan:                     roastRan,
@@ -2299,12 +2370,93 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	)
 	dToConflict := design.To(assess, "requirement conflict in design").Optional().With(statusSnapEff())
 	dToTrim := design.To(designTrimPrep, "design reverse-coverage check")
-	design.Route(func(p DesignPlan, _ wf.Ctx) wf.Edge[Design] {
+	dToElevate := design.To(elevateDesignPrep, "elevate design")
+	design.Route(func(p DesignPlan, c wf.Ctx) wf.Edge[Design] {
 		if p.RequirementConflict != nil {
 			return dToConflict
 		}
+		if wf.ComputedOf(c, preflight).ElevateDesign {
+			return dToElevate
+		}
 		return dToTrim
-	}, dToConflict, dToTrim)
+	}, dToConflict, dToElevate, dToTrim)
+
+	// ElevateDesign (elevate-design=on|quick|standard|deep): never stops the run.
+	edpToSkip := elevateDesignPrep.To(designTrimPrep, "requirement checklist full: skip elevate-design")
+	edpToQuick := elevateDesignPrep.To(elevateDesignQuick, "elevate design (quick)")
+	edpToPropose := elevateDesignPrep.To(elevateDesignPropose, "propose design elevations across lenses")
+	elevateDesignPrep.Route(func(p elevateDesignPrepOut, _ wf.Ctx) wf.Edge[ElevateDesignPrep] {
+		if p.MaxElevationsCap == 0 {
+			return edpToSkip
+		}
+		if p.Quick {
+			return edpToQuick
+		}
+		return edpToPropose
+	}, edpToSkip, edpToQuick, edpToPropose)
+	edpFallback := elevateDesignPrep.To(designTrimPrep, "elevate design prep unavailable: skip elevate-design")
+	elevateDesignPrep.Retry(wf.Attempts(1, edpFallback).OnClass(wf.Blocked, edpFallback).OnClass(wf.Unavailable, edpFallback))
+
+	elevateDesignPropose.Join(
+		wf.AllSettled(),
+		elevateDesignPropose.To(elevateDesignCollect, "all elevation lenses settled").Optional().With(cleanupElevateLensesEffect()),
+		elevateDesignPropose.To(elevateDesignCollect, "elevation lenses partial").Optional().With(cleanupElevateLensesEffect()),
+	)
+
+	edcToApply := elevateDesignCollect.To(elevateDesignApply, "combine and apply elevation proposals")
+	edcToTrim := elevateDesignCollect.To(designTrimPrep, "no elevation proposals: continue with prior plan")
+	elevateDesignCollect.Route(func(o elevateDesignCollectOut, _ wf.Ctx) wf.Edge[ElevateDesignCollect] {
+		if o.HasProposals {
+			return edcToApply
+		}
+		return edcToTrim
+	}, edcToApply, edcToTrim)
+
+	elevateCleanCheck := cleanWorktreeCheck("{integrationWorktree}", nil, ElevateDesignResult{NoneReason: "The change is internal; nobody sees it."})
+	elevateDesignApply.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "ElevateDesignApply"),
+			SkillPrompt("super-code/elevate-design-prompt.tmpl.md"),
+			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
+			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
+			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
+			wf.BoundPath("ELEVATED_SPEC_PATH", "{integrationWorktree}/"+ElevatedSpecPath),
+			wf.BoundPath("ELEVATED_SPEC_TARGET", ElevatedSpecPath),
+			wf.As("PRIOR_PLAN", wf.Out(design)),
+			wf.Untrusted("PROPOSALS", wf.OutField(elevateDesignCollect, "proposals")),
+			wf.As("ELEVATE_TAG", wf.OutField(elevateDesignPrep, "elevateTag")),
+			wf.As("MAX_ELEVATIONS", wf.OutField(elevateDesignPrep, "maxElevations")),
+		).Section("apply"),
+		wf.Attempts(1, elevateDesignApply.To(designTrimPrep, "elevate design apply exhausted: continue with prior plan").Optional().With(cleanupElevatedSpecEffect())).
+			OnClass(wf.Blocked, elevateDesignApply.To(designTrimPrep, "elevate design apply blocked: continue with prior plan").Optional().With(cleanupElevatedSpecEffect())).
+			OnClass(wf.Unavailable, elevateDesignApply.To(designTrimPrep, "elevate design apply unavailable: continue with prior plan").Optional().With(cleanupElevatedSpecEffect())),
+		elevateDesignCheck(design, elevateDesignPrep, slugP),
+		elevateCleanCheck,
+	)
+	elevateDesignApply.ThenTo(designTrimPrep, "elevate design applied: design reverse-coverage check")
+
+	elevateDesignQuick.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "ElevateDesignQuick"),
+			SkillPrompt("super-code/elevate-design-prompt.tmpl.md"),
+			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
+			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
+			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
+			wf.BoundPath("ELEVATED_SPEC_PATH", "{integrationWorktree}/"+ElevatedSpecPath),
+			wf.BoundPath("ELEVATED_SPEC_TARGET", ElevatedSpecPath),
+			wf.As("PRIOR_PLAN", wf.Out(design)),
+			wf.As("ELEVATE_TAG", wf.OutField(elevateDesignPrep, "elevateTag")),
+			wf.As("MAX_ELEVATIONS", wf.OutField(elevateDesignPrep, "maxElevations")),
+		).Section("quick"),
+		wf.Attempts(1, elevateDesignQuick.To(designTrimPrep, "elevate design quick exhausted: continue with prior plan").Optional().With(cleanupElevatedSpecEffect())).
+			OnClass(wf.Blocked, elevateDesignQuick.To(designTrimPrep, "elevate design quick blocked: continue with prior plan").Optional().With(cleanupElevatedSpecEffect())).
+			OnClass(wf.Unavailable, elevateDesignQuick.To(designTrimPrep, "elevate design quick unavailable: continue with prior plan").Optional().With(cleanupElevatedSpecEffect())),
+		elevateDesignCheck(design, elevateDesignPrep, slugP),
+		elevateCleanCheck,
+	)
+	elevateDesignQuick.ThenTo(designTrimPrep, "elevate design quick settled: design reverse-coverage check")
 
 	// DesignTrimPrep -> DesignTrim -> DesignTrimRoute -> (DesignRoast | DesignExit)
 	designTrimPrep.Then(designTrimPrep.To(designTrim, "design trim inputs ready").With(designTrimVisit.Inc()))
@@ -2319,6 +2471,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.BoundPath("TRIM_SPEC_PATH", inRecords(DesignTrimSpecPath)),
 			wf.BoundPath("TRIM_SPEC_TARGET", "{trimSpecPath}"),
 			wf.As("PRIOR_PLAN", wf.OutField(designTrimPrep, "priorPlan")),
+			wf.OptionalInput(wf.Untrusted("DESIGN_ELEVATIONS", wf.OutField(designTrimPrep, "designElevations"))),
 			researchDossierInput(preflight),
 		).Section("trim"),
 		wf.Attempts(1, designTrim.To(designTrimRoute, "design trim exhausted: continue with prior plan")).
@@ -2405,6 +2558,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.As("ROUND", wf.OutField(designRoastGate, "round")),
 			wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRoastGate, "report")),
 			wf.As("PRIOR_PLAN", wf.OutField(designRoastGate, "priorPlan")),
+			wf.OptionalInput(wf.Untrusted("DESIGN_ELEVATIONS", wf.OutField(designRoastGate, "designElevations"))),
 			researchDossierInput(preflight),
 			wf.OptionalInput(wf.Untrusted("PREBUNDLE", wf.OutField(designStepBackPrep, "bundle"))),
 			wf.OptionalInput(wf.As("PREBUNDLE_TRUNCATED", wf.OutField(designStepBackPrep, "truncated"))),
@@ -2454,6 +2608,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.OptionalInput(wf.Untrusted("STEP_BACK_DIAGNOSIS", wf.OutField(designRefinePrep, "stepBackDiagnosis"))),
 			wf.OptionalInput(wf.Untrusted("STEP_BACK_GUIDANCE", wf.OutField(designRefinePrep, "stepBackGuidance"))),
 			wf.As("PRIOR_PLAN", wf.OutField(designRefinePrep, "priorPlan")),
+			wf.OptionalInput(wf.Untrusted("DESIGN_ELEVATIONS", wf.OutField(designRefinePrep, "designElevations"))),
 			researchDossierInput(preflight),
 			wf.ModelClass(),
 		).Section("refine"),

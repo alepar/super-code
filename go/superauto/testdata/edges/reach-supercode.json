@@ -1,10 +1,10 @@
 {
  "definition": "supercode",
- "hash": "sha256:a20de730401ec42f",
+ "hash": "sha256:700e920ad7736837",
  "agents": {
-  "total": 78,
+  "total": 81,
   "noStub": 0,
-  "withStubs": 30,
+  "withStubs": 33,
   "unreachable": [
    "supercode/super-roast-design/super-roast-identity-design/RoastIdentityJudge",
    "supercode/super-roast-design/super-roast-judge-cluster-design/RoastJudgeFileExplore",
@@ -64,12 +64,14 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 30,
+   "unblocks": 33,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
     "supercode/DesignStepBack",
     "supercode/DesignTrim",
+    "supercode/ElevateDesignApply",
+    "supercode/ElevateDesignQuick",
     "supercode/OrientScope",
     "supercode/OrientSynthesize",
     "supercode/ProductCritiqueVerify",
@@ -78,6 +80,7 @@
     "supercode/StepBack",
     "supercode/VerifyRecover",
     "supercode/decline-judge/DeclineJudgeRun",
+    "supercode/elevate-design-lens/ElevateLensRun",
     "supercode/land-task/RebaseFix",
     "supercode/super-roast-design/RoastDedupe",
     "supercode/super-roast-design/RoastExplore",
@@ -105,18 +108,21 @@
    "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 28,
+   "unblocks": 31,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
     "supercode/DesignStepBack",
     "supercode/DesignTrim",
+    "supercode/ElevateDesignApply",
+    "supercode/ElevateDesignQuick",
     "supercode/ProductCritiqueVerify",
     "supercode/SpecExplore",
     "supercode/SpecOracle",
     "supercode/StepBack",
     "supercode/VerifyRecover",
     "supercode/decline-judge/DeclineJudgeRun",
+    "supercode/elevate-design-lens/ElevateLensRun",
     "supercode/land-task/RebaseFix",
     "supercode/super-roast-design/RoastDedupe",
     "supercode/super-roast-design/RoastExplore",
@@ -496,20 +502,35 @@
    ]
   },
   {
-   "edge": "supercode/DesignTrimRoute/edge[2]",
+   "edge": "supercode/DesignTrimRoute/edge[0]",
    "from": "supercode/DesignTrimRoute",
-   "to": "DesignRoastResearch",
-   "label": "design roast with research",
+   "to": "DesignRoast",
+   "label": "design roast",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 6,
+   "unblocks": 5,
    "agents": [
-    "supercode/DesignStepBack",
     "supercode/super-roast-design/RoastDedupe",
     "supercode/super-roast-design/RoastExplore",
     "supercode/super-roast-design/RoastJudgeExplore",
     "supercode/super-roast-design/super-roast-scout-design/RoastScoutRun",
     "supercode/super-roast-design/super-roast-scout-design/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "supercode/FixPostRoute/edge[2]",
+   "from": "supercode/FixPostRoute",
+   "to": "RoastCodeMCP",
+   "label": "re-roast after fixes (mcp)",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 5,
+   "agents": [
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -526,22 +547,6 @@
     "supercode/super-roast-nomcp/RoastJudgeExplore",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
     "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
-   ]
-  },
-  {
-   "edge": "supercode/FixPostRoute/edge[4]",
-   "from": "supercode/FixPostRoute",
-   "to": "FinalFixRoastMCP",
-   "label": "review the landed final fix delta (mcp)",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 5,
-   "agents": [
-    "supercode/super-roast/RoastDedupe",
-    "supercode/super-roast/RoastExplore",
-    "supercode/super-roast/RoastJudgeExplore",
-    "supercode/super-roast/super-roast-scout/RoastScoutRun",
-    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -680,17 +685,17 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 3,
    "agents": [
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastJudgeExplore",
-    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+    "supercode/super-roast/super-roast-scout/RoastScoutRun"
    ]
   },
   {
@@ -705,6 +710,19 @@
     "supercode/land-task/RebaseFix",
     "supercode/task-worker/TaskRecover",
     "supercode/task-worker/TaskWorker"
+   ]
+  },
+  {
+   "edge": "supercode/ElevateDesignPrep/edge[2]",
+   "from": "supercode/ElevateDesignPrep",
+   "to": "ElevateDesignPropose",
+   "label": "propose design elevations across lenses",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "supercode/ElevateDesignApply",
+    "supercode/elevate-design-lens/ElevateLensRun"
    ]
   },
   {
@@ -744,6 +762,19 @@
    "agents": [
     "supercode/OrientScope",
     "supercode/OrientSynthesize"
+   ]
+  },
+  {
+   "edge": "supercode/elevate-design-lens/ElevateLensInit/edge[0]",
+   "from": "supercode/elevate-design-lens/ElevateLensInit",
+   "to": "ElevateLensRun",
+   "label": "elevation lens inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "supercode/ElevateDesignApply",
+    "supercode/elevate-design-lens/ElevateLensRun"
    ]
   },
   {
@@ -897,6 +928,18 @@
    ]
   },
   {
+   "edge": "supercode/DesignTrimRoute/edge[2]",
+   "from": "supercode/DesignTrimRoute",
+   "to": "DesignRoastResearch",
+   "label": "design roast with research",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/DesignStepBack"
+   ]
+  },
+  {
    "edge": "supercode/DossierMerge/edge[2]",
    "from": "supercode/DossierMerge",
    "to": "DesignRoastGate",
@@ -906,6 +949,30 @@
    "unblocks": 1,
    "agents": [
     "supercode/DesignStepBack"
+   ]
+  },
+  {
+   "edge": "supercode/ElevateDesignCollect/edge[0]",
+   "from": "supercode/ElevateDesignCollect",
+   "to": "ElevateDesignApply",
+   "label": "combine and apply elevation proposals",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/ElevateDesignApply"
+   ]
+  },
+  {
+   "edge": "supercode/ElevateDesignPrep/edge[1]",
+   "from": "supercode/ElevateDesignPrep",
+   "to": "ElevateDesignQuick",
+   "label": "elevate design (quick)",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/ElevateDesignQuick"
    ]
   },
   {
@@ -1149,15 +1216,15 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/super-roast/super-roast-scout/RoastScoutRun"
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -1207,7 +1274,8 @@
     "supercode/Design/edge[0]",
     "supercode/Design/edge[1]",
     "supercode/Design/edge[2]",
-    "supercode/Design/edge[3]"
+    "supercode/Design/edge[3]",
+    "supercode/Design/edge[4]"
    ]
   },
   {
@@ -1495,6 +1563,183 @@
     "supercode/DesignTrim/edge[0]",
     "supercode/DesignTrim/edge[1]",
     "supercode/DesignTrim/edge[3]"
+   ]
+  },
+  {
+   "target": "supercode/ElevateDesignApply",
+   "recorded": false,
+   "stubs": 5,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "output": {
+       "mode": "pr",
+       "target": "HEAD",
+       "base": "main",
+       "cap": 3
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[4]"
+    },
+    {
+     "state": "supercode/ElevateDesignPrep",
+     "edge": "supercode/ElevateDesignPrep/edge[2]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ElevateDesignPrep",
+      "output": {
+       "elevateTag": "Design elevation: ",
+       "maxElevations": "9",
+       "maxElevationsCap": 9,
+       "lenses": [
+        {
+         "lens": "signature",
+         "goal": "g",
+         "workspace": "wt",
+         "specPath": "wt/spec.md",
+         "priorPlan": {
+          "summary": "s",
+          "tasks": [
+           {
+            "id": "T1",
+            "title": "t",
+            "goal": "g",
+            "paths": [
+             "a.go"
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/elevate-design-lens/ElevateLensInit",
+     "edge": "supercode/elevate-design-lens/ElevateLensInit/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/elevate-design-lens/ElevateLensInit",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/elevate-design-lens/ElevateLensRun",
+     "edge": "supercode/elevate-design-lens/ElevateLensRun/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/elevate-design-lens/ElevateLensRun",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/ElevateDesignPropose",
+     "edge": "supercode/ElevateDesignPropose/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/ElevateDesignPropose",
+      "marker": "join"
+     }
+    },
+    {
+     "state": "supercode/ElevateDesignCollect",
+     "edge": "supercode/ElevateDesignCollect/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ElevateDesignCollect",
+      "output": {
+       "hasProposals": true,
+       "proposals": "### Lens: signature\n\n1. **Detail**"
+      },
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/ElevateDesignApply/edge[0]",
+    "supercode/ElevateDesignApply/edge[1]",
+    "supercode/ElevateDesignApply/edge[3]"
+   ]
+  },
+  {
+   "target": "supercode/ElevateDesignQuick",
+   "recorded": false,
+   "stubs": 3,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "output": {
+       "mode": "pr",
+       "target": "HEAD",
+       "base": "main",
+       "cap": 3
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[4]"
+    },
+    {
+     "state": "supercode/ElevateDesignPrep",
+     "edge": "supercode/ElevateDesignPrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ElevateDesignPrep",
+      "output": {
+       "quick": true,
+       "elevateTag": "Design elevation: ",
+       "maxElevations": "9",
+       "maxElevationsCap": 9
+      },
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/ElevateDesignQuick/edge[0]",
+    "supercode/ElevateDesignQuick/edge[1]",
+    "supercode/ElevateDesignQuick/edge[3]"
    ]
   },
   {

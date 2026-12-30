@@ -21,6 +21,7 @@ func TestProgressTrackAuditAcrossRegistrations(t *testing.T) {
 		"TaskGraph":            "tasks",
 		"FixTasks":             "fix-tasks",
 		"OrientGraph":          "orient",
+		"ElevateDesignPropose": "elevate-design",
 		"RoastScouts":          "roast-scouts",
 		"RoastPanels":          "roast-panels",
 		"DeclineJudge":         "decline-judge",

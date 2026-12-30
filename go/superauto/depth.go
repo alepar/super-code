@@ -21,6 +21,7 @@ const (
 	SpecOracleParam      = "spec-oracle"
 	DesignModeParam      = "design-mode"
 	BaselineSuiteParam   = "baseline-suite"
+	ElevateDesignParam   = "elevate-design"
 )
 
 // RoastDepth selects how many roast rounds and judges per finding a run uses.
@@ -153,6 +154,19 @@ var baselineSuiteParamSpec = wf.ParamSpec{
 	Name:   BaselineSuiteParam,
 	Value:  "off",
 	Source: "optional pre-work baseline test-suite capture on the integration branch: off (default) or on",
+}
+
+// ElevateDesignConfig is the resolved configuration for design elevation.
+type ElevateDesignConfig struct {
+	Depth   RoastDepth `json:"depth"`
+	Enabled bool       `json:"enabled"`
+	Quick   bool       `json:"quick,omitempty"`
+}
+
+var elevateDesignParamSpec = wf.ParamSpec{
+	Name:   ElevateDesignParam,
+	Value:  "off",
+	Source: "optional design elevation (signature details, UX opportunities, first real use) added as requirements before trim: off (default), on (follows --param depth; standard when unset), quick (single strong-model session with all three lenses), standard or deep (three parallel top-model sessions combined into one spec)",
 }
 
 // SpecOracleConfig is the resolved configuration for SpecOracle.
@@ -366,6 +380,53 @@ func baselineSuitePreflight() wf.PreflightCheck {
 	return wf.PreflightCheck{Name: BaselineSuiteParam, Run: func(c wf.PreflightContext) *wf.Refusal {
 		if _, err := ParseBaselineSuite(c.Params[BaselineSuiteParam]); err != nil {
 			return &wf.Refusal{Cause: err.Error(), Remedy: "pass baseline-suite=off|on, for example baseline-suite=on"}
+		}
+		return nil
+	}}
+}
+
+// ParseElevateDesign parses elevate-design ("" or "off" -> off; "quick" -> quick;
+// "standard" or "on" -> standard; "deep" -> deep).
+func ParseElevateDesign(s string) (ElevateDesignConfig, error) {
+	switch strings.TrimSpace(s) {
+	case "", string(DepthOff):
+		return ElevateDesignConfig{Depth: DepthOff, Enabled: false}, nil
+	case string(DepthQuick):
+		return ElevateDesignConfig{Depth: DepthQuick, Enabled: true, Quick: true}, nil
+	case string(DepthStandard), "on":
+		return ElevateDesignConfig{Depth: DepthStandard, Enabled: true, Quick: false}, nil
+	case string(DepthDeep):
+		return ElevateDesignConfig{Depth: DepthDeep, Enabled: true, Quick: false}, nil
+	default:
+		return ElevateDesignConfig{}, fmt.Errorf("%s %q: want off, on, quick, standard, or deep", ElevateDesignParam, s)
+	}
+}
+
+func resolveElevateDesign(paramVal, depthVal string) ElevateDesignConfig {
+	v := strings.TrimSpace(paramVal)
+	switch v {
+	case "", string(DepthOff):
+		return ElevateDesignConfig{Depth: DepthOff, Enabled: false}
+	case "on":
+		eff := depthValue(depthVal).Depth
+		return ElevateDesignConfig{
+			Depth:   eff,
+			Enabled: true,
+			Quick:   eff == DepthQuick,
+		}
+	default:
+		cfg, err := ParseElevateDesign(v)
+		if err != nil {
+			return ElevateDesignConfig{Depth: DepthOff}
+		}
+		return cfg
+	}
+}
+
+func elevateDesignPreflight() wf.PreflightCheck {
+	return wf.PreflightCheck{Name: ElevateDesignParam, Run: func(c wf.PreflightContext) *wf.Refusal {
+		if _, err := ParseElevateDesign(c.Params[ElevateDesignParam]); err != nil {
+			return &wf.Refusal{Cause: err.Error(), Remedy: "pass elevate-design=off|on|quick|standard|deep, for example elevate-design=on"}
 		}
 		return nil
 	}}

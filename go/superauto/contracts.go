@@ -67,6 +67,7 @@ const (
 	RunMDPath                     = "run.md"
 	SpecDirPath                   = "docs/super-code/specs/{slug}"
 	SpecPath                      = SpecDirPath + "/{slug}-design.md"
+	ElevatedSpecPath              = SpecDirPath + "/{slug}-design-elevated.md"
 	RoastReportPath               = "roast-{mode}-{round}.md"
 	RoastReportJSONPath           = "roast-{mode}-{round}.report.json"
 	ReportPath                    = "report.md"
@@ -222,6 +223,28 @@ type DesignTrimResult struct {
 	Plan          DesignPlan           `json:"plan" description:"Resulting DesignPlan (specPath, summary, tasks) after removing unsupported work or retaining it with a reason."`
 	Decisions     []DesignTrimDecision `json:"decisions" description:"Per-item reverse-coverage decisions for each checked task and introduced mechanism."`
 	Disagreements []string             `json:"disagreements,omitempty" maxlen:"1000" description:"Optional recorded disagreements when an item is disputed or kept despite weak support; never blocks continuation."`
+}
+
+// ElevateProposal is one concrete design improvement proposed by an elevation lens.
+type ElevateProposal struct {
+	Name          string `json:"name" maxlen:"200" description:"Short name for this improvement."`
+	UserSees      string `json:"userSees" maxlen:"600" description:"One or two plain sentences on what the user sees when it works."`
+	WhyProduct    string `json:"whyProduct" maxlen:"600" description:"Why this grows out of what this product is about, not a generic nicety."`
+	Specification string `json:"specification" maxlen:"2500" description:"Concrete specification to add, detailed enough to build without further design."`
+	BuildCost     string `json:"buildCost" maxlen:"400" description:"Which existing task(s) it fits inside, or one small added task."`
+}
+
+// ElevateProposalResult is the typed output of one read-only elevation lens session.
+type ElevateProposalResult struct {
+	Proposals  []ElevateProposal `json:"proposals,omitempty" description:"1 to 3 concrete improvements from this lens; omit or leave empty only when noneReason is set."`
+	NoneReason string            `json:"noneReason,omitempty" maxlen:"600" description:"Set instead of proposals when no improvement from this lens fits this product: one sentence saying why."`
+}
+
+// ElevateDesignResult is the design with its accepted elevations added, or the
+// reason none were.
+type ElevateDesignResult struct {
+	Plan       *DesignPlan `json:"plan,omitempty" description:"The prior plan with specPath set to the revised spec and each kept elevation added to requirementChecklist and to the goal of the task that builds it."`
+	NoneReason string      `json:"noneReason,omitempty" maxlen:"600" description:"Set instead of plan when no elevation fits this product: one sentence saying why."`
 }
 
 // ---------------------------------------------------------------- roast contracts

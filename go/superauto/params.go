@@ -258,6 +258,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		specOracleParamSpec,
 		designModeParamSpec,
 		baselineSuiteParamSpec,
+		elevateDesignParamSpec,
 		minSeverityParamSpec,
 	)
 	code = append(code, researchParamSpecs()...)
@@ -276,7 +277,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{retiredHeadlessRolesPreflight(), judgeCapPreflight(), parallelPreflight(), depthPreflight(), orientPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), designModePreflight(), baselineSuitePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{retiredHeadlessRolesPreflight(), judgeCapPreflight(), parallelPreflight(), depthPreflight(), orientPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), designModePreflight(), baselineSuitePreflight(), elevateDesignPreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{retiredHeadlessRolesPreflight(), judgeCapPreflight(), depthPreflight(), roastResearchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
 	}
 	for i := range registrations {

@@ -1,36 +1,36 @@
 {
  "definition": "supercode",
- "hash": "sha256:a20de730401ec42f",
+ "hash": "sha256:700e920ad7736837",
  "sources": {},
  "summary": {
-  "states": 418,
-  "edges": 918,
-  "denominator": 816,
+  "states": 427,
+  "edges": 944,
+  "denominator": 840,
   "triggers": {
-   "derived": 703,
-   "n/a": 102,
-   "unknown": 113
+   "derived": 726,
+   "n/a": 104,
+   "unknown": 114
   },
   "drivers": {
    "budget": 15,
-   "child-exit": 50,
+   "child-exit": 52,
    "command-exit": 13,
-   "failure-class": 181,
-   "observation": 272,
+   "failure-class": 189,
+   "observation": 278,
    "person-gate": 11,
-   "retry-exhausted": 142,
-   "unit-result": 132
+   "retry-exhausted": 146,
+   "unit-result": 136
   },
   "covered": {},
   "tiers": {
    "engine": {
-    "edges": 508,
-    "known": 409,
+    "edges": 522,
+    "known": 423,
     "covered": 0
    },
    "model": {
-    "edges": 308,
-    "known": 294,
+    "edges": 318,
+    "known": 303,
     "covered": 0
    }
   }
@@ -68,7 +68,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2190"
+      "source": "go/superauto/superauto.go:2261"
      },
      "coverage": {
       "checker": false
@@ -90,7 +90,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2191"
+      "source": "go/superauto/superauto.go:2262"
      },
      "coverage": {
       "checker": false
@@ -214,7 +214,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2206"
+      "source": "go/superauto/superauto.go:2277"
      },
      "coverage": {
       "checker": false
@@ -237,7 +237,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2233"
+      "source": "go/superauto/superauto.go:2304"
      },
      "coverage": {
       "checker": false
@@ -260,7 +260,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2210"
+      "source": "go/superauto/superauto.go:2281"
      },
      "coverage": {
       "checker": false
@@ -609,7 +609,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2300"
+      "source": "go/superauto/superauto.go:2371"
      },
      "coverage": {
       "checker": false
@@ -627,7 +627,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2301"
+      "source": "go/superauto/superauto.go:2372"
      },
      "coverage": {
       "checker": false
@@ -636,9 +636,27 @@
     {
      "id": "supercode/Design/edge[4]",
      "from": "supercode/Design",
+     "to": "ElevateDesignPrep",
+     "label": "elevate design",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2373"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/Design/edge[5]",
+     "from": "supercode/Design",
      "to": "StopHard",
      "label": "uncertain as blocked: design blocked",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -999,6 +1017,700 @@
    ]
   },
   {
+   "path": "supercode/ElevateDesignPrep",
+   "kind": "compute",
+   "output": "elevateDesignPrepOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/ElevateDesignPrep",
+    "output": {
+     "elevateTag": "Design elevation: ",
+     "maxElevations": "9",
+     "maxElevationsCap": 9,
+     "lenses": [
+      {
+       "lens": "signature",
+       "goal": "g",
+       "workspace": "wt",
+       "specPath": "wt/spec.md",
+       "priorPlan": {
+        "summary": "s",
+        "tasks": [
+         {
+          "id": "T1",
+          "title": "t",
+          "goal": "g",
+          "paths": [
+           "a.go"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/ElevateDesignPrep/edge[2]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/ElevateDesignPrep/edge[0]",
+     "from": "supercode/ElevateDesignPrep",
+     "to": "DesignTrimPrep",
+     "label": "requirement checklist full: skip elevate-design",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "maxElevationsCap == 0",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go elevateDesignPrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ElevateDesignPrep",
+       "output": {
+        "elevateTag": "Design elevation: ",
+        "maxElevations": "0",
+        "skipReason": "requirement checklist already has 40/40 items"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignPrep/edge[1]",
+     "from": "supercode/ElevateDesignPrep",
+     "to": "ElevateDesignQuick",
+     "label": "elevate design (quick)",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "maxElevationsCap \u003e 0 \u0026\u0026 quick",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go elevateDesignPrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ElevateDesignPrep",
+       "output": {
+        "quick": true,
+        "elevateTag": "Design elevation: ",
+        "maxElevations": "9",
+        "maxElevationsCap": 9
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignPrep/edge[2]",
+     "from": "supercode/ElevateDesignPrep",
+     "to": "ElevateDesignPropose",
+     "label": "propose design elevations across lenses",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "maxElevationsCap \u003e 0 \u0026\u0026 !quick",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go elevateDesignPrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ElevateDesignPrep",
+       "output": {
+        "elevateTag": "Design elevation: ",
+        "maxElevations": "9",
+        "maxElevationsCap": 9,
+        "lenses": [
+         {
+          "lens": "signature",
+          "goal": "g",
+          "workspace": "wt",
+          "specPath": "wt/spec.md",
+          "priorPlan": {
+           "summary": "s",
+           "tasks": [
+            {
+             "id": "T1",
+             "title": "t",
+             "goal": "g",
+             "paths": [
+              "a.go"
+             ]
+            }
+           ]
+          }
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignPrep/edge[3]",
+     "from": "supercode/ElevateDesignPrep",
+     "to": "DesignTrimPrep",
+     "label": "elevate design prep unavailable: skip elevate-design",
+     "index": 3,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ElevateDesignPrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignPrep/edge[4]",
+     "from": "supercode/ElevateDesignPrep",
+     "to": "DesignTrimPrep",
+     "label": "uncertain as blocked: elevate design prep unavailable: skip elevate-design",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/ElevateDesignPropose",
+   "kind": "map",
+   "child": "elevate-design-lens",
+   "default": {
+    "op": "child",
+    "state": "supercode/ElevateDesignPropose",
+    "marker": "join"
+   },
+   "defaultEdge": "supercode/ElevateDesignPropose/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/ElevateDesignPropose/edge[0]",
+     "from": "supercode/ElevateDesignPropose",
+     "to": "ElevateDesignCollect",
+     "label": "all elevation lenses settled",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "effects": [
+      "shell.run key=elevate-design-lenses-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-lenses-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-lenses-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "supercode/ElevateDesignPropose",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignPropose/edge[1]",
+     "from": "supercode/ElevateDesignPropose",
+     "to": "ElevateDesignCollect",
+     "label": "elevation lenses partial",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "effects": [
+      "shell.run key=elevate-design-lenses-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-lenses-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-lenses-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "supercode/ElevateDesignPropose",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/ElevateDesignCollect",
+   "kind": "compute",
+   "output": "elevateDesignCollectOut",
+   "default": {
+    "op": "compute",
+    "state": "supercode/ElevateDesignCollect",
+    "output": {
+     "hasProposals": true,
+     "proposals": "### Lens: signature\n\n1. **Detail**"
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/ElevateDesignCollect/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/ElevateDesignCollect/edge[0]",
+     "from": "supercode/ElevateDesignCollect",
+     "to": "ElevateDesignApply",
+     "label": "combine and apply elevation proposals",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "hasProposals",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go elevateDesignCollect.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ElevateDesignCollect",
+       "output": {
+        "hasProposals": true,
+        "proposals": "### Lens: signature\n\n1. **Detail**"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignCollect/edge[1]",
+     "from": "supercode/ElevateDesignCollect",
+     "to": "DesignTrimPrep",
+     "label": "no elevation proposals: continue with prior plan",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "!hasProposals",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go elevateDesignCollect.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ElevateDesignCollect",
+       "output": {
+        "noneNote": "signature: none"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/ElevateDesignApply",
+   "kind": "agent",
+   "output": "ElevateDesignResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "supercode/ElevateDesignApply",
+    "partial": true
+   },
+   "defaultEdge": "supercode/ElevateDesignApply/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/ElevateDesignApply",
+      "output": {
+       "noneReason": "The change is internal; nobody sees it."
+      },
+      "refusal": "has uncommitted or untracked changes"
+     },
+     "note": "check clean-worktree refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ElevateDesignApply",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ElevateDesignApply",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "supercode/ElevateDesignApply/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ElevateDesignApply",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/ElevateDesignApply/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/ElevateDesignApply/edge[0]",
+     "from": "supercode/ElevateDesignApply",
+     "to": "DesignTrimPrep",
+     "label": "elevate design apply exhausted: continue with prior plan",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "shell.run key=elevate-design-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ElevateDesignApply",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignApply/edge[1]",
+     "from": "supercode/ElevateDesignApply",
+     "to": "DesignTrimPrep",
+     "label": "elevate design apply blocked: continue with prior plan",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "shell.run key=elevate-design-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ElevateDesignApply",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignApply/edge[2]",
+     "from": "supercode/ElevateDesignApply",
+     "to": "DesignTrimPrep",
+     "label": "elevate design apply unavailable: continue with prior plan",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=elevate-design-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ElevateDesignApply",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignApply/edge[3]",
+     "from": "supercode/ElevateDesignApply",
+     "to": "DesignTrimPrep",
+     "label": "elevate design applied: design reverse-coverage check",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "supercode/ElevateDesignApply",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignApply/edge[4]",
+     "from": "supercode/ElevateDesignApply",
+     "to": "DesignTrimPrep",
+     "label": "uncertain as blocked: elevate design apply blocked: continue with prior plan",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=elevate-design-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ElevateDesignApply",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/ElevateDesignQuick",
+   "kind": "agent",
+   "output": "ElevateDesignResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "supercode/ElevateDesignQuick",
+    "partial": true
+   },
+   "defaultEdge": "supercode/ElevateDesignQuick/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/ElevateDesignQuick",
+      "output": {
+       "noneReason": "The change is internal; nobody sees it."
+      },
+      "refusal": "has uncommitted or untracked changes"
+     },
+     "note": "check clean-worktree refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ElevateDesignQuick",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ElevateDesignQuick",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "supercode/ElevateDesignQuick/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ElevateDesignQuick",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/ElevateDesignQuick/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/ElevateDesignQuick/edge[0]",
+     "from": "supercode/ElevateDesignQuick",
+     "to": "DesignTrimPrep",
+     "label": "elevate design quick exhausted: continue with prior plan",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "shell.run key=elevate-design-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ElevateDesignQuick",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignQuick/edge[1]",
+     "from": "supercode/ElevateDesignQuick",
+     "to": "DesignTrimPrep",
+     "label": "elevate design quick blocked: continue with prior plan",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "shell.run key=elevate-design-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ElevateDesignQuick",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignQuick/edge[2]",
+     "from": "supercode/ElevateDesignQuick",
+     "to": "DesignTrimPrep",
+     "label": "elevate design quick unavailable: continue with prior plan",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=elevate-design-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ElevateDesignQuick",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignQuick/edge[3]",
+     "from": "supercode/ElevateDesignQuick",
+     "to": "DesignTrimPrep",
+     "label": "elevate design quick settled: design reverse-coverage check",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "supercode/ElevateDesignQuick",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ElevateDesignQuick/edge[4]",
+     "from": "supercode/ElevateDesignQuick",
+     "to": "DesignTrimPrep",
+     "label": "uncertain as blocked: elevate design quick blocked: continue with prior plan",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=elevate-design-cleanup/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nbase_head=\\\"$2\\\"\\nif [ -n \\\"$base_head\\\" ]; then\\n  git -C \\\"$wt\\\" reset --hard -q \\\"$base_head\\\"\\nelse\\n  git -C \\\"$wt\\\" reset --hard -q HEAD\\nfi\\ngit -C \\\"$wt\\\" clean -fd -q\", \"elevate-design-cleanup\", \"{integrationWorktree}\", \"{designHead}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{designHead}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"elevate-design-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ElevateDesignQuick",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "supercode/DesignTrimPrep",
    "kind": "compute",
    "output": "designTrimPrepOut",
@@ -1241,7 +1953,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2330"
+      "source": "go/superauto/superauto.go:2483"
      },
      "coverage": {
       "checker": false
@@ -1263,7 +1975,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2335"
+      "source": "go/superauto/superauto.go:2488"
      },
      "coverage": {
       "checker": false
@@ -1394,7 +2106,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2348"
+      "source": "go/superauto/superauto.go:2501"
      },
      "coverage": {
       "checker": false
@@ -1413,7 +2125,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2349"
+      "source": "go/superauto/superauto.go:2502"
      },
      "coverage": {
       "checker": false
@@ -1432,7 +2144,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2358"
+      "source": "go/superauto/superauto.go:2511"
      },
      "coverage": {
       "checker": false
@@ -2257,7 +2969,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2495"
+      "source": "go/superauto/superauto.go:2650"
      },
      "coverage": {
       "checker": false
@@ -2276,7 +2988,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2499"
+      "source": "go/superauto/superauto.go:2654"
      },
      "coverage": {
       "checker": false
@@ -3481,7 +4193,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2641"
+      "source": "go/superauto/superauto.go:2796"
      },
      "coverage": {
       "checker": false
@@ -3500,7 +4212,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2641"
+      "source": "go/superauto/superauto.go:2796"
      },
      "coverage": {
       "checker": false
@@ -3633,7 +4345,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2660"
+      "source": "go/superauto/superauto.go:2815"
      },
      "coverage": {
       "checker": false
@@ -3652,7 +4364,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2660"
+      "source": "go/superauto/superauto.go:2815"
      },
      "coverage": {
       "checker": false
@@ -4019,7 +4731,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2692"
+      "source": "go/superauto/superauto.go:2847"
      },
      "coverage": {
       "checker": false
@@ -4038,7 +4750,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2693"
+      "source": "go/superauto/superauto.go:2848"
      },
      "coverage": {
       "checker": false
@@ -4214,7 +4926,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2726"
+      "source": "go/superauto/superauto.go:2881"
      },
      "coverage": {
       "checker": false
@@ -4235,7 +4947,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2727"
+      "source": "go/superauto/superauto.go:2882"
      },
      "coverage": {
       "checker": false
@@ -4284,7 +4996,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2736"
+      "source": "go/superauto/superauto.go:2891"
      },
      "coverage": {
       "checker": false
@@ -4303,7 +5015,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:2736"
+      "source": "go/superauto/superauto.go:2891"
      },
      "coverage": {
       "checker": false
@@ -5085,7 +5797,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2822"
+      "source": "go/superauto/superauto.go:2977"
      },
      "coverage": {
       "checker": false
@@ -5108,7 +5820,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2823"
+      "source": "go/superauto/superauto.go:2978"
      },
      "coverage": {
       "checker": false
@@ -5132,7 +5844,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2824"
+      "source": "go/superauto/superauto.go:2979"
      },
      "coverage": {
       "checker": false
@@ -5154,7 +5866,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2825"
+      "source": "go/superauto/superauto.go:2980"
      },
      "coverage": {
       "checker": false
@@ -5419,7 +6131,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2894"
+      "source": "go/superauto/superauto.go:3049"
      },
      "coverage": {
       "checker": false
@@ -5442,7 +6154,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:2895"
+      "source": "go/superauto/superauto.go:3050"
      },
      "coverage": {
       "checker": false
@@ -8149,6 +8861,213 @@
    ]
   },
   {
+   "path": "supercode/elevate-design-lens/ElevateLensInit",
+   "kind": "compute",
+   "output": "ElevateLensItem",
+   "default": {
+    "op": "compute",
+    "state": "supercode/elevate-design-lens/ElevateLensInit",
+    "partial": true
+   },
+   "defaultEdge": "supercode/elevate-design-lens/ElevateLensInit/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/elevate-design-lens/ElevateLensInit/edge[0]",
+     "from": "supercode/elevate-design-lens/ElevateLensInit",
+     "to": "ElevateLensRun",
+     "label": "elevation lens inputs ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/elevate-design-lens/ElevateLensInit",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/elevate-design-lens/ElevateLensRun",
+   "kind": "agent",
+   "output": "ElevateProposalResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "supercode/elevate-design-lens/ElevateLensRun",
+    "partial": true
+   },
+   "defaultEdge": "supercode/elevate-design-lens/ElevateLensRun/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/elevate-design-lens/ElevateLensRun",
+      "output": {},
+      "refusal": "set proposals, or noneReason"
+     },
+     "note": "check elevate-proposal-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/elevate-design-lens/ElevateLensRun",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/elevate-design-lens/ElevateLensRun",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "supercode/elevate-design-lens/ElevateLensRun/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/elevate-design-lens/ElevateLensRun",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/elevate-design-lens/ElevateLensRun/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/elevate-design-lens/ElevateLensRun/edge[0]",
+     "from": "supercode/elevate-design-lens/ElevateLensRun",
+     "to": "ElevateLensDead",
+     "label": "elevation lens exhausted",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/elevate-design-lens/ElevateLensRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/elevate-design-lens/ElevateLensRun/edge[1]",
+     "from": "supercode/elevate-design-lens/ElevateLensRun",
+     "to": "ElevateLensDead",
+     "label": "elevation lens blocked",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/elevate-design-lens/ElevateLensRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/elevate-design-lens/ElevateLensRun/edge[2]",
+     "from": "supercode/elevate-design-lens/ElevateLensRun",
+     "to": "ElevateLensDead",
+     "label": "elevation lens unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/elevate-design-lens/ElevateLensRun",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/elevate-design-lens/ElevateLensRun/edge[3]",
+     "from": "supercode/elevate-design-lens/ElevateLensRun",
+     "to": "ElevateLensDone",
+     "label": "elevation proposals returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "supercode/elevate-design-lens/ElevateLensRun",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/elevate-design-lens/ElevateLensRun/edge[4]",
+     "from": "supercode/elevate-design-lens/ElevateLensRun",
+     "to": "ElevateLensDead",
+     "label": "uncertain as blocked: elevation lens blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/elevate-design-lens/ElevateLensDone",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/elevate-design-lens/ElevateLensDead",
+   "kind": "terminal"
+  },
+  {
    "path": "supercode/super-roast-design/RoastPreFlight",
    "kind": "compute",
    "output": "RoastPlan",
@@ -9398,7 +10317,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:239"
+      "source": "go/superauto/contracts.go:262"
      },
      "coverage": {
       "checker": false
@@ -9420,7 +10339,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:240"
+      "source": "go/superauto/contracts.go:263"
      },
      "coverage": {
       "checker": false
@@ -9442,7 +10361,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:241"
+      "source": "go/superauto/contracts.go:264"
      },
      "coverage": {
       "checker": false
@@ -9464,7 +10383,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:242"
+      "source": "go/superauto/contracts.go:265"
      },
      "coverage": {
       "checker": false
@@ -14616,7 +15535,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:239"
+      "source": "go/superauto/contracts.go:262"
      },
      "coverage": {
       "checker": false
@@ -14638,7 +15557,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:240"
+      "source": "go/superauto/contracts.go:263"
      },
      "coverage": {
       "checker": false
@@ -14660,7 +15579,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:241"
+      "source": "go/superauto/contracts.go:264"
      },
      "coverage": {
       "checker": false
@@ -14682,7 +15601,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:242"
+      "source": "go/superauto/contracts.go:265"
      },
      "coverage": {
       "checker": false
@@ -17973,7 +18892,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:239"
+      "source": "go/superauto/contracts.go:262"
      },
      "coverage": {
       "checker": false
@@ -17995,7 +18914,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:240"
+      "source": "go/superauto/contracts.go:263"
      },
      "coverage": {
       "checker": false
@@ -18017,7 +18936,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:241"
+      "source": "go/superauto/contracts.go:264"
      },
      "coverage": {
       "checker": false
@@ -18039,7 +18958,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:242"
+      "source": "go/superauto/contracts.go:265"
      },
      "coverage": {
       "checker": false
@@ -21872,7 +22791,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:239"
+      "source": "go/superauto/contracts.go:262"
      },
      "coverage": {
       "checker": false
@@ -21894,7 +22813,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:240"
+      "source": "go/superauto/contracts.go:263"
      },
      "coverage": {
       "checker": false
@@ -21916,7 +22835,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:241"
+      "source": "go/superauto/contracts.go:264"
      },
      "coverage": {
       "checker": false
@@ -21938,7 +22857,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:242"
+      "source": "go/superauto/contracts.go:265"
      },
      "coverage": {
       "checker": false
@@ -25127,7 +26046,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:239"
+      "source": "go/superauto/contracts.go:262"
      },
      "coverage": {
       "checker": false
@@ -25149,7 +26068,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:240"
+      "source": "go/superauto/contracts.go:263"
      },
      "coverage": {
       "checker": false
@@ -25171,7 +26090,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:241"
+      "source": "go/superauto/contracts.go:264"
      },
      "coverage": {
       "checker": false
@@ -25193,7 +26112,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:242"
+      "source": "go/superauto/contracts.go:265"
      },
      "coverage": {
       "checker": false

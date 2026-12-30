@@ -152,6 +152,9 @@ func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 	//   super-roast-nomcp (roastNoMCP: quick and standard PR/code roasts).
 	alwaysNoMCP := map[string]bool{
 		"DesignTrim":           true,
+		"ElevateLensRun":       true,
+		"ElevateDesignApply":   true,
+		"ElevateDesignQuick":   true,
 		"RebaseFix":            true,
 		"DeclineJudgeRun":      true,
 		"TestDiffAudit":        true,

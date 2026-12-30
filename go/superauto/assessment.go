@@ -32,6 +32,7 @@ type ReadinessFacts struct {
 	VerifyRecoverTestTamper []string `json:"verifyRecoverTestTamper,omitempty"`
 	BaselineSuiteStatus     string   `json:"baselineSuiteStatus,omitempty"`
 	BaselineSuiteSHA        string   `json:"baselineSuiteSha,omitempty"`
+	ElevateDesignNote       string   `json:"elevateDesignNote,omitempty"`
 	SuitePreExistingOnly    bool     `json:"suitePreExistingOnly,omitempty"`
 
 	// Guard 2: reviewed SHA ancestor of tip (unless SkipCodeRoast).
@@ -290,6 +291,9 @@ func ComputeAssessment(f ReadinessFacts) ReadinessAssessment {
 	}
 	if len(f.DroppedRequirements) > 0 {
 		friction = append(friction, fmt.Sprintf("[requirements] %d requirement(s) dropped during design trim/refinement", len(f.DroppedRequirements)))
+	}
+	if f.ElevateDesignNote != "" {
+		friction = append(friction, "[elevate-design] "+oneLine(f.ElevateDesignNote))
 	}
 	if len(f.UnverifiedRequirements) > 0 {
 		friction = append(friction, fmt.Sprintf("[requirements] %d requirement(s) reported unverified by product critique", len(f.UnverifiedRequirements)))

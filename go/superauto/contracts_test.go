@@ -144,6 +144,8 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[RequirementConflict](), reflect.TypeFor[ConflictGuarantee](), reflect.TypeFor[ReportedConflict](),
 	reflect.TypeFor[FindingLines](), reflect.TypeFor[Obligation](), reflect.TypeFor[FindingRepro](),
 	reflect.TypeFor[DesignPlan](), reflect.TypeFor[RequirementItem](), reflect.TypeFor[TaskSpec](), reflect.TypeFor[DesignTrimDecision](), reflect.TypeFor[DesignTrimResult](),
+	reflect.TypeFor[ElevateDesignConfig](), reflect.TypeFor[ElevateProposal](), reflect.TypeFor[ElevateProposalResult](), reflect.TypeFor[ElevateDesignResult](),
+	reflect.TypeFor[ElevateLensItem](), reflect.TypeFor[ElevateLensOutput](), reflect.TypeFor[elevateDesignPrepOut](), reflect.TypeFor[elevateDesignCollectOut](),
 	reflect.TypeFor[ResearchItem](), reflect.TypeFor[ResearchCitation](), reflect.TypeFor[ResearchFinding](),
 	reflect.TypeFor[SourceSurveyEntry](), reflect.TypeFor[OrientationSummary](),
 	reflect.TypeFor[OrientConfig](), reflect.TypeFor[OrientScopeOut](), reflect.TypeFor[OrientSynthesizeOut](),
@@ -284,7 +286,7 @@ func TestEveryWireTypeRoundTripsWithTags(t *testing.T) {
 		reflect.TypeFor[RoastInput](), reflect.TypeFor[FinishInput](),
 		reflect.TypeFor[TaskWorkerInput](), reflect.TypeFor[LandTaskInput](),
 		reflect.TypeFor[RoastScoutItem](), reflect.TypeFor[RoastSeat](), reflect.TypeFor[RoastFinding](),
-		reflect.TypeFor[CritiqueScenarioReplayItem](),
+		reflect.TypeFor[CritiqueScenarioReplayItem](), reflect.TypeFor[ElevateLensItem](),
 	} {
 		if byName[ty.Name()] == nil {
 			t.Errorf("input type %s is not in wireTypes", ty.Name())
