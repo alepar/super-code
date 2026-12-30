@@ -9,7 +9,7 @@
     {
       "name": "super-code",
       "description": "Autonomous software development (/super-code) and adversarial review (/super-roast), powered by the alepar/super workflow engine",
-      "version": "0.21.0",
+      "version": "0.22.0",
       "source": "./",
       "author": {
         "name": "alepar",
