@@ -58,32 +58,6 @@ func TestApplyGitAuthorityIdempotentAndPreserving(t *testing.T) {
 	}
 }
 
-func TestGitAuthorityCurrentDetectsAbsentStaleCurrent(t *testing.T) {
-	t.Parallel()
-	absent := "# Agents\n"
-	stale := "# Agents\n" + GitAuthorityBeginMarker + "\nold\n" + GitAuthorityEndMarker + "\n"
-	unterminated := "# Agents\n" + GitAuthorityBeginMarker + "\n"
-	current := ApplyGitAuthority(absent)
-	cases := []struct {
-		name            string
-		in              string
-		present, latest bool
-	}{
-		{"absent", absent, false, false},
-		{"unterminated", unterminated, false, false},
-		{"stale", stale, true, false},
-		{"current", current, true, true},
-	}
-	for _, c := range cases {
-		if p := GitAuthorityPresent(c.in); p != c.present {
-			t.Errorf("%s: present=%v want %v", c.name, p, c.present)
-		}
-		if l := GitAuthorityCurrent(c.in); l != c.latest {
-			t.Errorf("%s: current=%v want %v", c.name, l, c.latest)
-		}
-	}
-}
-
 func TestGitAuthorityFiles(t *testing.T) {
 	t.Parallel()
 	if got := GitAuthorityFiles(""); len(got) != 1 || got[0] != "AGENTS.md" {

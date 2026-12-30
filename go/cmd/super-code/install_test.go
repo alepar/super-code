@@ -346,7 +346,7 @@ func TestInstallWritesGitAuthoritySection(t *testing.T) {
 		if n := strings.Count(string(got), superauto.GitAuthorityBeginMarker); n != 1 {
 			t.Fatalf("round %d: %d sections in AGENTS.md", round, n)
 		}
-		if !strings.HasPrefix(string(got), agents) || !superauto.GitAuthorityCurrent(string(got)) {
+		if !strings.HasPrefix(string(got), agents) || !strings.Contains(string(got), superauto.GitAuthoritySection()) {
 			t.Errorf("round %d: AGENTS.md = %q", round, got)
 		}
 		if slices.Contains(written, "AGENTS.md") != (round == 0) || slices.Contains(written, "CLAUDE.md") {
@@ -367,7 +367,7 @@ func TestInstallWritesGitAuthoritySection(t *testing.T) {
 		t.Fatal(err)
 	}
 	claude, _ := os.ReadFile(filepath.Join(repo, "CLAUDE.md"))
-	if !slices.Contains(written, "CLAUDE.md") || !superauto.GitAuthorityCurrent(string(claude)) ||
+	if !slices.Contains(written, "CLAUDE.md") || !strings.Contains(string(claude), superauto.GitAuthoritySection()) ||
 		strings.Contains(string(claude), "\nold\n") || !strings.HasSuffix(string(claude), "\n\ntail\n") {
 		t.Errorf("written %v, CLAUDE.md = %q", written, claude)
 	}
@@ -864,16 +864,8 @@ func TestInstallSelfContainedAssetsSurviveDeletedCheckout(t *testing.T) {
 	superRun(t, binA, home, repoA, "install", "--into", repoB)
 	binB := filepath.Join(repoB, installBinPath)
 
-	// Commit the install artifacts in repoB so preflight accepts the workspace, then run
-	// `super run` without --assets or --param skillVersion=... and confirm it derives 7.7.7-selfcontained.
-	for _, args := range [][]string{
-		{"add", "-A"},
-		{"-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", "commit", "-qm", "install"},
-	} {
-		if out, err := exec.Command("git", append([]string{"-C", repoB}, args...)...).CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
-	}
+	// Run `super run` in repoB, its install uncommitted, without --assets or --param
+	// skillVersion=... and confirm it derives 7.7.7-selfcontained.
 	stateB := filepath.Join(tmp, "state-b")
 	runOut, _ := superRun(t, binB, home, repoB, "run", "--state-dir", stateB, "--workspace", repoB, "--harness", "claude", "--param", "goal=self-contained", "--param", "suite-command=true")
 	runID := wf.RunID(strings.TrimSpace(runOut))

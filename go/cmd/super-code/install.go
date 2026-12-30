@@ -96,7 +96,7 @@ func install(args []string, stdout, stderr io.Writer) int {
 		return 6
 	}
 	fmt.Fprintln(stdout, codexRuleRel+" lets Codex run this repository's "+installBinPath+" spawn verb outside its sandbox; Codex loads it only for a session in this repository while it trusts the repository (`super-code uninstall --from <repo>` removes it with the binary).")
-	fmt.Fprintln(stdout, "install does not commit: commit the installed skills with "+installManifest+" (which records the files install owns, so a later install may update or remove them), "+agentsRuleRel+", and the git-authority section (AGENTS.md, and CLAUDE.md if listed above) before `.super-code/bin/super-code run`; the preflight reads the committed base ref.")
+	fmt.Fprintln(stdout, "install does not commit: commit the installed skills with "+installManifest+" (which records the files install owns, so a later install may update or remove them), "+agentsRuleRel+", and the git-authority section (AGENTS.md, and CLAUDE.md if listed above) before `.super-code/bin/super-code run`; its worktrees are cut from the committed base ref and hold only what is committed there.")
 	for _, note := range checkGitInfoExclude(*into) {
 		fmt.Fprintln(stdout, note)
 	}

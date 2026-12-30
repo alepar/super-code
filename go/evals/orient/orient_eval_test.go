@@ -151,11 +151,10 @@ func TestCatalogIntegrityAndOpacity(t *testing.T) {
 	}
 }
 
-func TestMaterializeGitAuthorityAndGoTestAllFixtures(t *testing.T) {
+func TestMaterializePreflightAndGoTestAllFixtures(t *testing.T) {
 	testroot.RequireTools(t, "orient materialize & go test verification", "git", "go")
 	t.Parallel()
 
-	gitAuthCheck := superauto.GitAuthorityCheck()
 	gitWritableCheck := superauto.GitWritableCheck()
 	topLevelCheck := superauto.WorkspaceTopLevelCheck()
 
@@ -174,9 +173,6 @@ func TestMaterializeGitAuthorityAndGoTestAllFixtures(t *testing.T) {
 			pfCtx := wf.PreflightContext{
 				Workspace: wsDir,
 				Params:    map[string]string{"base": "HEAD"},
-			}
-			if refusal := gitAuthCheck.Run(pfCtx); refusal != nil {
-				t.Fatalf("GitAuthorityCheck(%s) refused: cause=%q remedy=%q", fx.ID, refusal.Cause, refusal.Remedy)
 			}
 			if refusal := gitWritableCheck.Run(pfCtx); refusal != nil {
 				t.Fatalf("GitWritableCheck(%s) refused: cause=%q remedy=%q", fx.ID, refusal.Cause, refusal.Remedy)

@@ -121,58 +121,6 @@ func probeWorktreesDir(dir string) error {
 	}
 }
 
-// GitAuthorityCheck is the git-authority preflight check: the entries whose
-// agents commit (superauto, supercode, superdesign) refuse a repo whose
-// committed base lacks the present and current managed git-authority section.
-//
-// Owns: reading AGENTS.md (and CLAUDE.md when it carries its own bd block) at
-// the committed run base, Params["base"], through `git show`, never the working
-// tree, since task and integration worktrees are cut from that ref; judging them
-// with the gitAuthority section functions; and the two remedies: install when the
-// section is absent or stale, commit when the working tree already holds a
-// current section the base lacks (or the base has no commit yet).
-// Does not: write or stage any instruction file, or word the section (see
-// gitauthority.go).
-// Extend by: a new carrying file is a rule in GitAuthorityFiles, nothing here.
-func GitAuthorityCheck() wf.PreflightCheck {
-	return wf.PreflightCheck{Name: "git-authority", Run: func(c wf.PreflightContext) *wf.Refusal {
-		install := ".super-code/bin/super-code install --into " + c.Workspace
-		commit := "commit the .super-code/bin/super-code install output"
-		base := c.Params["base"]
-		if base == "" {
-			base = "HEAD"
-		}
-		if _, err := probeGit(c.Workspace, "", "rev-parse", "--verify", "--quiet", base+"^{commit}"); err != nil {
-			return &wf.Refusal{Cause: fmt.Sprintf("the run base %q has no commit, so the git authority section cannot be read from it", base), Remedy: commit}
-		}
-		show := func(file string) string {
-			out, err := probeGit(c.Workspace, "", "show", base+":"+file)
-			if err != nil {
-				return ""
-			}
-			return out
-		}
-		work := func(file string) string {
-			b, _ := os.ReadFile(filepath.Join(c.Workspace, file))
-			return string(b)
-		}
-		for _, file := range GitAuthorityFiles(show("CLAUDE.md")) {
-			if GitAuthorityCurrent(show(file)) {
-				continue
-			}
-			cause := fmt.Sprintf("%s at %s has no current %q section", file, base, GitAuthoritySectionName)
-			if GitAuthorityCurrent(work(file)) {
-				return &wf.Refusal{Cause: cause + " (the working tree has it, uncommitted)", Remedy: commit}
-			}
-			if GitAuthorityPresent(show(file)) {
-				cause = fmt.Sprintf("%s at %s holds a stale %q section", file, base, GitAuthoritySectionName)
-			}
-			return &wf.Refusal{Cause: cause, Remedy: install}
-		}
-		return nil
-	}}
-}
-
 // WorkspaceTopLevelCheck refuses a run whose workspace is not the top level of
 // its git worktree (sw-tagk). Git names every path from the top level, while
 // the workflow writes and reads its specs, records and pathspecs relative to

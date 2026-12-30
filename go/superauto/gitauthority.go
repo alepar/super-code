@@ -9,21 +9,19 @@ import (
 
 // Git authority section: the single source of the managed
 // `<!-- super-code:git-authority -->` block that `.super-code/bin/super-code install` writes into a repo's
-// instruction files and that the git-authority preflight checks.
+// instruction files.
 //
 // Owns: the section text (the run's git authority: what a `super-code run` may write and what it may
 // never touch), its begin/end markers, which instruction files carry it (AGENTS.md, plus
-// CLAUDE.md when it holds its own bd block), the replace-in-place edit, and the "present and
-// current" test.
-// Does not own: reading or writing files (install writes, the preflight reads, through git or
-// the file system as each needs), or any other part of the instruction files. It does build the
+// CLAUDE.md when it holds its own bd block), and the replace-in-place edit.
+// Does not own: reading or writing files (install does both), or any other part of the
+// instruction files; no run requires a repo to carry the section. It does build the
 // engine's wf.GitAuthority value (GitAuthorityFor), from the same lists the section text is
 // rendered from, so the instruction and the section cannot disagree.
 // Where new behavior goes: a wording or scope change is an edit to gitAuthorityBody and nothing
-// else, since install and the preflight both derive from it; a new carrying file is a rule in
+// else, since install derives from it; a new carrying file is a rule in
 // GitAuthorityFiles. Callers pass file contents in and take contents out; nothing here has state.
-// Role: the single source of the section, so a wording change cannot make install and the
-// preflight disagree.
+// Role: the single source of the section.
 
 const (
 	// GitAuthorityBeginMarker opens the managed section.
@@ -147,19 +145,6 @@ func ApplyGitAuthority(content string) string {
 		return section + "\n"
 	}
 	return strings.TrimRight(content, "\n") + "\n\n" + section + "\n"
-}
-
-// GitAuthorityCurrent reports whether content holds exactly the current managed section.
-func GitAuthorityCurrent(content string) bool {
-	start, end, ok := findGitAuthority(content)
-	return ok && content[start:end] == GitAuthoritySection()
-}
-
-// GitAuthorityPresent reports whether content holds a managed section of any wording, so a
-// caller can tell absent from stale.
-func GitAuthorityPresent(content string) bool {
-	_, _, ok := findGitAuthority(content)
-	return ok
 }
 
 func findGitAuthority(content string) (start, end int, ok bool) {

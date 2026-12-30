@@ -408,13 +408,10 @@ func TestVerifyOnUnrunDirReportsFailuresByName(t *testing.T) {
 func TestRunSuperautoAssetsDefaultToBuildCheckout(t *testing.T) {
 	bin, root := setup(t)
 	params := live.Params()
-	// The preflights need a repo with a commit carrying the git-authority section.
+	// The run needs a repo with a commit.
 	ws := t.TempDir()
-	if err := os.WriteFile(filepath.Join(ws, "AGENTS.md"), []byte(superauto.ApplyGitAuthority("")), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	for _, argv := range [][]string{{"git", "init", "-q", "-b", "main"}, {"git", "add", "AGENTS.md"},
-		{"git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "init"}} {
+	for _, argv := range [][]string{{"git", "init", "-q", "-b", "main"},
+		{"git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "init"}} {
 		cmd := exec.Command(argv[0], argv[1:]...)
 		cmd.Dir = ws
 		if out, err := cmd.CombinedOutput(); err != nil {

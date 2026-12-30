@@ -20,7 +20,7 @@ import (
 // in this file, and no test needs editing.
 //
 // Extend by: a new preflight requirement on the workspace is one more call
-// below, next to writeGitAuthoritySection; never a per-test setup step.
+// below; never a per-test setup step.
 func preflightReadyRepo(t *testing.T, branch string) string {
 	t.Helper()
 	isolate(t)
@@ -30,24 +30,7 @@ func preflightReadyRepo(t *testing.T, branch string) string {
 			t.Fatalf("git %v: %v\n%s", argv, err, out)
 		}
 	}
-	writeGitAuthoritySection(t, dir)
 	return dir
-}
-
-// writeGitAuthoritySection is the single place the managed git-authority
-// section of the fixture's AGENTS.md is written and committed (the preflight
-// reads the committed base, never the working tree). CLAUDE.md is left absent, so
-// AGENTS.md alone carries the section.
-func writeGitAuthoritySection(t *testing.T, dir string) {
-	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(ApplyGitAuthority("")), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	for _, argv := range [][]string{{"add", "AGENTS.md"}, {"-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "git authority"}} {
-		if out, err := exec.Command("git", append([]string{"-C", dir}, argv...)...).CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", argv, err, out)
-		}
-	}
 }
 
 // fixtureAssets supplies every statically referenced asset. Simulations mock shell

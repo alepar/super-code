@@ -37,7 +37,7 @@ func Idea() string {
 
 // WriteFixture writes the fixture repository template into dir, each file
 // without its .txt suffix, plus AGENTS.md and CLAUDE.md carrying the managed git-authority
-// section, so a repo committed from it passes the git-authority preflight.
+// section, as a repo has after `super-code install`.
 func WriteFixture(dir string) error {
 	// bd init adds its own CLAUDE.md block, which makes CLAUDE.md a carrying file
 	// too, so both carry the section from the start.
