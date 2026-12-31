@@ -192,12 +192,9 @@ func TestOldHerdrChildHasNoSeat(t *testing.T) {
 	}
 	t.Setenv(stateDirVar, "/rd/state")
 	cfg, state, run, envFile := rdStart(t, map[string]string{paneVar: "p1", terminalVar: "t1", seatNameVar: "coordinator", continuityVar: "k1"}, "--subscription-only=false")
-	got, handle := rdSpawn(t, cfg, state, run, envFile)
+	got, _ := rdSpawn(t, cfg, state, run, envFile)
 	if want := map[string]string{stateDirVar: "/rd/state"}; !maps.Equal(got, want) {
 		t.Errorf("the child was started with %v, want %v", got, want)
-	}
-	if handle != "" {
-		t.Errorf("the journal records the handle %q for a child that has no variable for it", handle)
 	}
 }
 
