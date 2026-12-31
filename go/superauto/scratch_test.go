@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/form"
 	"github.com/alepar/super/git"
 	"github.com/alepar/super/shell"
@@ -99,6 +100,7 @@ func TestWorkerScratchExcludedFromSnapshotFork(t *testing.T) {
 		Done     struct{}
 	)
 	d := wf.New("scratch-fork-harness")
+	assets := d.Assets(supercode.AssetsFS, "skills")
 	d.Param("slug")
 	specPath, err := form.Parse[form.RepoPath]("docs/spec.md")
 	if err != nil {
@@ -114,8 +116,8 @@ func TestWorkerScratchExcludedFromSnapshotFork(t *testing.T) {
 			},
 		}, "demo", intTree, intBranch, baseSHA, "true", ""), nil
 	}).
-		Template("task-worker", taskWorkerChild().Def()).
-		Template("land-task", landTaskChild().Def()).
+		Template("task-worker", taskWorkerChild(assets).Def()).
+		Template("land-task", landTaskChild(assets).Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 8, MaxDepth: 4, MaxExpandRounds: 4}).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onTaskNodeSettled)
@@ -131,7 +133,6 @@ func TestWorkerScratchExcludedFromSnapshotFork(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
 	eng := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		StateRoot: stateDir,

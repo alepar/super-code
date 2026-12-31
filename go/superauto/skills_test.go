@@ -8,14 +8,19 @@ import (
 	"strings"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/wf"
 )
 
-func TestSkillPrompt(t *testing.T) {
+func TestSealedAssetRefs(t *testing.T) {
 	t.Parallel()
-	ref := SkillPrompt("super-roast/judge-seat-prompts.tmpl.md")
+	assets := wf.New("probe").Assets(supercode.AssetsFS, "skills")
+	ref := assets.File("super-roast/judge-seat-prompts.tmpl.md").Ref()
 	if ref != "{assets}/super-roast/judge-seat-prompts.tmpl.md" {
-		t.Fatalf("SkillPrompt = %q", ref)
+		t.Fatalf("AssetFile.Ref = %q", ref)
+	}
+	if dirRef := assets.Dir("super-code/critique-profiles").Ref(); dirRef != "{assets}/super-code/critique-profiles" {
+		t.Fatalf("AssetDir.Ref = %q", dirRef)
 	}
 	pr, err := wf.ParsePromptRef(ref)
 	if err != nil {

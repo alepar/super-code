@@ -444,7 +444,7 @@ func judgeClusterChild(b roastBuild) *wf.Def {
 	fileExplore.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "RoastJudgeFileExplore")+"-{clusterId}",
-			SkillPrompt("super-roast/explore-prompt.tmpl.md"),
+			b.assets.File("super-roast/explore-prompt.tmpl.md"),
 			wf.Label("CLUSTER_ID", wf.OutField(filePrep, "clusterId")),
 			wf.Untrusted("LABEL", wf.OutField(filePrep, "label")),
 			wf.Untrusted("PATHS_TEXT", wf.OutField(filePrep, "pathsText")),

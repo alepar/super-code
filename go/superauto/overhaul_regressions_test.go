@@ -183,7 +183,6 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 			stateDir := filepath.Join(t.TempDir(), "state")
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{tc.def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: subRepo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -375,7 +374,6 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -589,7 +587,6 @@ func TestRoastPreFlightFailureYieldsDegradedPartialAndRangeTargetUsesHead(t *tes
 		wftest.Set(w, git.RevParse(".", "HEAD"), "1111111111111111111111111111111111111111")
 		// Cause git.MergeBase in RoastPreFlight to fail so Roast routes pre -> RoastDegraded.
 		sim := wftest.New(SuperRoast(),
-			wftest.WithAssets(skillsRootDir(t)),
 			wftest.WithParams(map[string]string{
 				"mode":   "pr",
 				"target": "HEAD",
@@ -609,7 +606,6 @@ func TestRoastPreFlightFailureYieldsDegradedPartialAndRangeTargetUsesHead(t *tes
 		def := SuperRoast()
 		x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 			Defs:      []*wf.Def{def},
-			Assets:    skillsRootDir(t),
 			Harness:   "claude",
 			Workspace: t.TempDir(),
 			RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -677,7 +673,6 @@ func TestRoastPreFlightFailureYieldsDegradedPartialAndRangeTargetUsesHead(t *tes
 		def := SuperRoast()
 		x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 			Defs:      []*wf.Def{def},
-			Assets:    skillsRootDir(t),
 			Harness:   "claude",
 			Workspace: repo,
 			RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -745,7 +740,6 @@ func TestTaskWorkerConflictStopsDownstreamAndPreservesAssessment(t *testing.T) {
 	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -978,7 +972,6 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -1280,7 +1273,6 @@ func TestSuperRoastWorktreeParamBindsWorkdir(t *testing.T) {
 			def := SuperRoast()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -1461,12 +1453,11 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 		"skillVersion":  "0.1.0",
 		NFRParam:        "@nfr.md",
 	}
-	if err := designReg.ResolveRunParams(params, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+	if err := designReg.ResolveRunParams(params, wf.RunContext{Workspace: repo, Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("ResolveRunParams: %v", err)
 	}
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -1669,7 +1660,6 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -2015,7 +2005,6 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -2284,7 +2273,7 @@ func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
 
 	// Default resolution without depth.
 	pAuto := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0"}
-	if err := regs[EntrySuperCode].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+	if err := regs[EntrySuperCode].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("supercode ResolveRunParams: %v", err)
 	}
 	if pAuto[DesignRoastParam] != string(DepthStandard) || pAuto[CodeRoastParam] != string(DepthQuick) {
@@ -2293,7 +2282,7 @@ func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
 
 	// Depth shorthand sets unset phase(s); explicit phase param always wins.
 	pInherit := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthDeep), CodeRoastParam: string(DepthOff)}
-	if err := regs[EntrySuperCode].ResolveRunParams(pInherit, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+	if err := regs[EntrySuperCode].ResolveRunParams(pInherit, wf.RunContext{Workspace: repo, Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("supercode ResolveRunParams inherit: %v", err)
 	}
 	if pInherit[DesignRoastParam] != string(DepthDeep) || pInherit[CodeRoastParam] != string(DepthOff) {
@@ -2358,7 +2347,6 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -2674,7 +2662,6 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 				stateDir := filepath.Join(t.TempDir(), "state")
 				x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 					Defs:      []*wf.Def{entryTC.def},
-					Assets:    skillsRootDir(t),
 					Harness:   "claude",
 					Workspace: repo,
 					RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -2861,7 +2848,7 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 					CodeRoastParam:   string(DepthOff),
 					"suite-command":  "true",
 				}
-				if err := regEntry.ResolveRunParams(params, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+				if err := regEntry.ResolveRunParams(params, wf.RunContext{Workspace: repo, Now: time.Now().UTC()}); err != nil {
 					t.Fatalf("ResolveRunParams: %v", err)
 				}
 				// Verify CLI param resolution sets design-mode=autonomous, yet Options{Autonomous: false}
@@ -2872,7 +2859,6 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 
 				x := wf.NewEngine(wf.FileJournal(stateDir), adapters, wf.EngineOptions{
 					Defs:      []*wf.Def{regEntry.Def},
-					Assets:    skillsRootDir(t),
 					Harness:   "claude",
 					Workspace: repo,
 					RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -3120,7 +3106,6 @@ func TestDesignGateBriefWriteFailureStopsAtStopHard(t *testing.T) {
 			stateDir := filepath.Join(t.TempDir(), "state")
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{entryTC.def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: t.TempDir(),
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -3216,7 +3201,6 @@ func TestDesignGateFeedbackReadFailureStopsAtStopHard(t *testing.T) {
 			stateDir := filepath.Join(t.TempDir(), "state")
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{entryTC.def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: t.TempDir(),
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },

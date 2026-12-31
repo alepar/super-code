@@ -103,14 +103,12 @@ func runFinishHarness(t *testing.T, ready bool, beadID, coord, handoff string, s
 	wftest.Set(w, git.RevParse(wtAbs, "refs/heads/"+facts.Branch), facts.TipSHA)
 	wftest.Set(w, git.Status(wtAbs), git.StatusResult{Clean: true})
 	wftest.Set(w, fsx.Exists(wtAbs), false)
-	assets := skillsRootDir(t)
 	wftest.Stdout(w, "handed off\n", "bash")
 	params := finishTestParams(t)
 	params[CoordinatorParam] = coord
 	params[HandoffParam] = handoff
 
 	sim := wftest.New(d,
-		wftest.WithAssets(assets),
 		wftest.WithWorkspace(ws),
 		wftest.WithParams(params),
 		wftest.WithWorld(w))
@@ -178,13 +176,11 @@ func TestFinishHandoffStdinSHA256AndConditionalBDClose(t *testing.T) {
 
 		ws := t.TempDir()
 		wtAbs := filepath.Join(ws, facts.Worktree)
-		assets := skillsRootDir(t)
 		w := finishTestWorld()
 		wftest.Set(w, git.RevParse(wtAbs, "refs/heads/"+facts.Branch), facts.TipSHA)
 		wftest.Set(w, git.Status(wtAbs), git.StatusResult{Clean: true})
 		wftest.Set(w, fsx.Exists(wtAbs), false)
-		wftest.Stdout(w, "handed off\n", "bash", filepath.Join(assets, "super-code/scripts/handoff"))
-		wftest.Stdout(w, "", "bash", filepath.Join(assets, "super-code/scripts/stop-run-processes"))
+		wftest.Stdout(w, "handed off\n", "bash")
 
 		reg := wf.NewAdapters()
 		if err := reg.Register(w); err != nil {
@@ -193,7 +189,6 @@ func TestFinishHandoffStdinSHA256AndConditionalBDClose(t *testing.T) {
 		stateDir := filepath.Join(t.TempDir(), "state")
 		x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 			Defs:      []*wf.Def{d},
-			Assets:    assets,
 			Harness:   "claude",
 			Workspace: ws,
 			RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },

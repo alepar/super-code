@@ -1,10 +1,11 @@
 package main
 
 // Owns: the guard that install manages ONLY the super-code and super-roast
-// driver skills under each harness skills directory, plus .super-code/assets/
-// and rules/git-authority, with no upstream superpowers/brainstorming dependencies.
+// driver skills under each harness skills directory, plus rules/git-authority,
+// with no upstream superpowers/brainstorming dependencies.
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-code/go/superauto"
+	supercode "github.com/alepar/super-code"
 )
 
 // externalSkills are skill names the docs/prompts mention that install does not ship,
@@ -26,12 +27,8 @@ var externalSkills = map[string]string{
 var skillNameRe = regexp.MustCompile("superpowers:([a-z][a-z0-9-]*)|`([a-z][a-z0-9-]*)` skill")
 
 func TestInstallManagesOnlyDriverSkillsAndAssets(t *testing.T) {
-	b, ok := superauto.Build()
-	if !ok {
-		t.Fatal("no build checkout: the skills are read from <checkout>/skills")
-	}
 	repo := t.TempDir()
-	if _, err := installInto(repo, fakeExe(t), b.SkillsDir); err != nil {
+	if _, err := installIntoEmbedded(repo, fakeExe(t)); err != nil {
 		t.Fatal(err)
 	}
 	managed := map[string]bool{}
@@ -62,28 +59,34 @@ func TestInstallManagesOnlyDriverSkillsAndAssets(t *testing.T) {
 			t.Errorf("%s holds %v, want [super-code super-roast]", dir, got)
 		}
 	}
-	invoking := map[string]string{}
+	invoking := map[string][]byte{}
 	for _, dir := range skillDirs {
 		_ = filepath.WalkDir(filepath.Join(repo, dir), func(p string, d os.DirEntry, err error) error {
 			if err == nil && !d.IsDir() && strings.HasSuffix(p, ".md") {
 				rel, _ := filepath.Rel(repo, p)
-				invoking[rel] = p
+				raw, rErr := os.ReadFile(p)
+				if rErr != nil {
+					t.Fatal(rErr)
+				}
+				invoking[rel] = raw
 			}
 			return err
 		})
 	}
-	for _, d := range driverSkills {
-		matches, _ := filepath.Glob(filepath.Join(b.SkillsDir, d.Skill, "*prompt*.md"))
-		for _, p := range append(matches, filepath.Join(b.SkillsDir, d.Skill, "SKILL.md")) {
-			rel, _ := filepath.Rel(b.SkillsDir, p)
-			invoking["skills root: "+rel] = p
+	err := fs.WalkDir(supercode.AssetsFS, "skills", func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".md") {
+			raw, rErr := fs.ReadFile(supercode.AssetsFS, p)
+			if rErr != nil {
+				t.Fatal(rErr)
+			}
+			invoking["embedded: "+p] = raw
 		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
-	for shown, p := range invoking {
-		raw, err := os.ReadFile(p)
-		if err != nil {
-			t.Fatal(err)
-		}
+	for shown, raw := range invoking {
 		for _, m := range skillNameRe.FindAllSubmatch(raw, -1) {
 			switch n := string(m[2]); {
 			case len(m[1]) > 0:

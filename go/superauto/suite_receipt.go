@@ -2,7 +2,6 @@ package superauto
 
 import (
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -14,21 +13,16 @@ import (
 	"github.com/alepar/super/wf"
 )
 
-// The suite receipt: a SuiteStep site routes its RunResult through a write
-// effect to {records}/suite-receipt.json. The suite script is the measurer and
-// prints the measurement as its last stdout line; the receipt carries that line
-// to later steps and to the next skip decision. No file but the receipt holds a
-// measurement.
+// The suite receipt: verifySuiteScript measures the suite command and writes
+// the wf.RunResult JSON receipt under {records} (for example
+// {records}/suite-receipt.json). It prints the measurement as its last stdout
+// line; the receipt carries that line to later steps.
 //
-// Owns: the measurement line's prefix, its parser, the receipt's path and write
-// effect, the identity observation and SuiteEvidence, the one judgement of
-// "this measurement is green (or a valid red) for the tree as it is now".
-// Does not: run the suite (SuiteStep), decide a route or a repair.
+// Owns: the measurement line's prefix, its parser, SuiteEvidence, portable
+// identity/receipt helpers, and ObserveSuiteReceiptFile.
+// Does not: run the suite (verifySuiteScript), decide a route or a repair.
 // Extend by: a new fact of a measurement is a field of SuiteMeasurement and a
 // clause of SuiteEvidence.
-
-// SuiteReceiptPath is the receipt every SuiteStep site writes.
-const SuiteReceiptPath = "{records}/suite-receipt.json"
 
 // suiteMeasurementPrefix starts the suite script's last stdout line.
 const suiteMeasurementPrefix = "suite-measurement: "
@@ -56,32 +50,6 @@ func ParseSuiteReceiptFile(text string) (wf.RunResult, error) {
 	var r wf.RunResult
 	err := json.Unmarshal([]byte(strings.TrimSpace(text)), &r)
 	return r, err
-}
-
-// suiteReceiptScript writes stdin (base64) to $1 atomically, creating its
-// directory.
-const suiteReceiptScript = `mkdir -p "$(dirname -- "$1")" || exit 1
-t=$(mktemp "$1.XXXXXX") || exit 1
-node -e 'process.stdout.write(Buffer.from(require("node:fs").readFileSync(0, "utf8"), "base64"))' > "$t" && mv "$t" "$1" || exit 1`
-
-// persistSuiteReceipt is the write effect a SuiteStep site puts on the edge out
-// of the suite step. Commands have no Ctx result accessor, so the site's Route
-// hands the effect its own RunResult.
-func persistSuiteReceipt(receipt wf.RunResult) wf.Effect {
-	b, _ := json.Marshal(receipt)
-	return shell.Effect(wf.KeyWith("suite-receipt", wf.Template("{run}"), fmt.Sprintf("%x", sha256.Sum256(b))),
-		shell.RunWith("bash", "-c", suiteReceiptScript, "suite-receipt", wf.PathText(SuiteReceiptPath)).WithStdin(base64.StdEncoding.EncodeToString(b)).InTemplate(wf.Template("{workdir}")))
-}
-
-// ObserveSuiteReceipt reads the receipt file.
-func ObserveSuiteReceipt() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("cat", wf.PathTemplate(SuiteReceiptPath)).In("{workdir}"))
-}
-
-// ObserveSuiteIdentity is the read-only identity observation of the checkout
-// the workflow runs in (the same capture the suite script measures with).
-func ObserveSuiteIdentity() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", suiteIdentityScript+`dir=$1; capture; exit 0`, "suite-identity", wf.PathTemplate("{records}")).In("{workdir}"))
 }
 
 // SuiteEvidence is a receipt's measurement read against the identity observed

@@ -153,7 +153,11 @@ func prepareEnv(t *testing.T, root, bin, skillsRoot string, env []string) prepar
 	t.Helper()
 	dir := filepath.Join(root, "repo")
 	var stdout, stderr bytes.Buffer
-	cmd := coordCmd(exec.Command(bin, "eval", "tinycalc", "prepare", "--dir", dir, "--skills-root", skillsRoot, "--super-bin", superBin(t)), env)
+	argv := []string{"eval", "tinycalc", "prepare", "--dir", dir, "--super-bin", superBin(t)}
+	if skillsRoot != "" {
+		argv = append(argv, "--skills-root", skillsRoot)
+	}
+	cmd := coordCmd(exec.Command(bin, argv...), env)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("eval tinycalc prepare: %v\n%s", err, stderr.String())
@@ -187,7 +191,11 @@ func execBin(t *testing.T, bin string, args ...string) (string, string, int) {
 
 func nextInstructions(t *testing.T, bin string, p preparedRun) []wf.Instruction {
 	t.Helper()
-	out, errOut, code := execBin(t, bin, "wf", "next", "1", "--state-dir", p.stateDir, "--assets", p.assets, "--json")
+	args := []string{"wf", "next", "1", "--state-dir", p.stateDir, "--json"}
+	if p.assets != "" {
+		args = append(args, "--assets", p.assets)
+	}
+	out, errOut, code := execBin(t, bin, args...)
 	if code != 0 {
 		t.Fatalf("next: exit %d: %s", code, errOut)
 	}
@@ -403,8 +411,10 @@ func TestVerifyOnUnrunDirReportsFailuresByName(t *testing.T) {
 	}
 }
 
-// --assets is optional for a binary built from a checkout: the build checkout
-// (BuildCheckout) supplies it, so omitting it still starts a run.
+// --assets and --skills-root are optional: the binary embeds its runtime assets,
+// so omitting --assets on run or --skills-root on eval tinycalc prepare starts
+// the run using embedded assets, while explicit --skills-root is validated and
+// forwarded as --assets.
 func TestRunSuperautoAssetsDefaultToBuildCheckout(t *testing.T) {
 	bin, root := setup(t)
 	params := live.Params()
@@ -430,11 +440,33 @@ func TestRunSuperautoAssetsDefaultToBuildCheckout(t *testing.T) {
 	}
 	out, errOut, code := execBin(t, bin, args(false)...)
 	if code != 0 || strings.TrimSpace(out) == "" {
-		t.Errorf("run without --assets: exit %d, stdout %q, stderr %q; want a run id (assets derive from the build checkout)", code, out, errOut)
+		t.Errorf("run without --assets: exit %d, stdout %q, stderr %q; want a run id (embedded assets)", code, out, errOut)
 	}
 	out, errOut, code = execBin(t, bin, args(true)...)
 	if code != 0 || strings.TrimSpace(out) == "" {
 		t.Errorf("run with --assets: exit %d, stdout %q, stderr %q; want a run id", code, out, errOut)
+	}
+
+	// eval tinycalc prepare without --skills-root omits --assets and starts cleanly.
+	if slices.Contains(live.RunArgs("/repo", "/state", ""), "--assets") {
+		t.Errorf("RunArgs with empty skillsRoot unexpectedly contains --assets: %v", live.RunArgs("/repo", "/state", ""))
+	}
+	pEmbedded := prepare(t, bin, "")
+	if strings.Contains(pEmbedded.out, "--assets") {
+		t.Errorf("prepare without --skills-root printed --assets in prompt:\n%s", pEmbedded.out)
+	}
+	if ins := nextInstructions(t, bin, pEmbedded); len(ins) == 0 {
+		t.Error("prepared run without --skills-root issued no first instruction")
+	}
+	if resume, err := live.ResumePrompt(bin, pEmbedded.stateDir, ""); err != nil || strings.Contains(resume, "--assets") {
+		t.Errorf("ResumePrompt with empty assets = %q (%v), want no --assets", resume, err)
+	}
+	// Explicit non-empty --skills-root is still validated.
+	if _, err := live.Prepare(live.PrepareOptions{SkillsRoot: "relative/skills", Bin: bin}); err == nil || !strings.Contains(err.Error(), "must be an absolute path") {
+		t.Errorf("relative --skills-root err = %v, want absolute-path rejection", err)
+	}
+	if _, err := live.Prepare(live.PrepareOptions{SkillsRoot: filepath.Join(t.TempDir(), "missing"), Bin: bin}); err == nil || !strings.Contains(err.Error(), "is not a directory") {
+		t.Errorf("missing --skills-root err = %v, want directory rejection", err)
 	}
 }
 
@@ -500,7 +532,10 @@ func newPaged(t *testing.T, p preparedRun, session string) *pagedExecutor {
 func (c *pagedExecutor) run(verb string, args ...string) (string, int) {
 	c.t.Helper()
 	c.calls++
-	argv := append(append([]string{"wf", verb}, args...), "--state-dir", c.stateDir, "--assets", c.assets)
+	argv := append(append([]string{"wf", verb}, args...), "--state-dir", c.stateDir)
+	if c.assets != "" {
+		argv = append(argv, "--assets", c.assets)
+	}
 	var stdout, stderr bytes.Buffer
 	cmd := coordCmd(exec.Command(c.bin, argv...), c.coordEnv)
 	// Synthetic identities are an explicit operator fixture, not an agent
@@ -517,10 +552,10 @@ func (c *pagedExecutor) run(verb string, args ...string) (string, int) {
 	} else if err != nil {
 		c.t.Fatalf("%v: %v", argv, err)
 	}
-	if code != 0 {
+	if code != 0 && !(code == 7 && stdout.Len() > 0) {
 		return stdout.String() + stderr.String(), code
 	}
-	return stdout.String(), 0
+	return stdout.String(), code
 }
 
 func (c *pagedExecutor) Run(*wf.Def, map[string]string, any) (wf.RunID, error) {
@@ -1229,25 +1264,6 @@ func TestCoordinatorPromptsDistinguishPersonRequestsFromFindings(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestCoordinatorCardAfterCompaction(t *testing.T) {
-	card, err := os.ReadFile("../../../skills/super-code/coordinator-card.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{
-		"workspace, state dir, and run ID",
-		"wf next --state-dir",
-		"--run-id",
-		"wait for the person's reply",
-		"start any children it offers",
-		"finding handling",
-	} {
-		if !strings.Contains(string(card), want) {
-			t.Errorf("re-injected card lacks %q", want)
-		}
 	}
 }
 

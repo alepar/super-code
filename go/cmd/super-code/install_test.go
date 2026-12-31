@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super-code/go/evals/evalenv"
 	"github.com/alepar/super-code/go/superauto"
 	"github.com/alepar/super/wf"
@@ -91,22 +92,15 @@ func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 			want = append(want, dir+"/"+d.Skill+"/SKILL.md")
 		}
 	}
-	for _, d := range driverSkills {
-		want = append(want, ".super-code/assets/skills/"+d.Skill+"/SKILL.md", ".super-code/assets/skills/"+d.Skill+"/a-prompt.md")
-	}
-	want = append(want,
-		installAssetsManifest,
-		".super-code/assets/skills/helper/SKILL.md",
-		".super-code/assets/skills/helper/helper-prompt.md",
-		".super-code/assets/skills/helper/scripts/run",
-		".super-code/assets/skills/notes/README.md",
-	)
 	want = append(want, agentsRuleRel, codexRuleRel, ".gitignore", installBinPath, installManifest, "AGENTS.md")
 	slices.Sort(want)
 	for round := range 2 { // the second install changes nothing
 		written, err := installInto(repo, exe, root)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if _, err := os.Stat(filepath.Join(repo, installAssetsDir)); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("round %d: install created obsolete %s: %v", round, installAssetsDir, err)
 		}
 		if got := files(t, repo); !slices.Equal(got, want) {
 			t.Fatalf("round %d: files\n%v\nwant\n%v", round, got, want)
@@ -120,7 +114,7 @@ func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 					wantWritten = append(wantWritten, dir+"/"+d.Skill+"/SKILL.md")
 				}
 			}
-			wantWritten = append(wantWritten, agentsRuleRel, codexRuleRel, installAssetsDir+"/", installManifest, "AGENTS.md")
+			wantWritten = append(wantWritten, agentsRuleRel, codexRuleRel, installManifest, "AGENTS.md")
 		}
 		slices.Sort(wantWritten)
 		if slices.Sort(written); !slices.Equal(written, wantWritten) {
@@ -167,27 +161,43 @@ func TestInstallKeepsGitignore(t *testing.T) {
 
 // With no flag the root is the build checkout's skills, copied byte for byte.
 func TestInstallDefaultsToBuildCheckout(t *testing.T) {
-	b, ok := superauto.Build()
-	if !ok {
-		t.Skip("no build checkout")
-	}
+	// With no flag the driver skills come from embedded supercode.AssetsFS even
+	// if SUPER_CODE_ASSETS points at a drifted external checkout.
+	drifted := fakeCheckoutWithDriver(t, "drifted driver SKILL.md\n")
+	t.Setenv("SUPER_CODE_ASSETS", drifted)
 	repo := t.TempDir()
 	var out, er bytes.Buffer
 	if code := install([]string{"--into", repo}, &out, &er); code != 0 {
 		t.Fatalf("install exit %d: %s", code, er.String())
 	}
 	for _, d := range driverSkills {
-		src, err := os.ReadFile(filepath.Join(b.SkillsDir, d.Skill, "SKILL.md"))
+		src, err := fs.ReadFile(supercode.AssetsFS, "skills/"+d.Skill+"/SKILL.md")
 		if err != nil || len(src) == 0 {
-			t.Fatalf("%s: source %v", d.Skill, err)
+			t.Fatalf("%s: embedded source %v", d.Skill, err)
 		}
 		for _, dir := range skillDirs {
 			got, _ := os.ReadFile(filepath.Join(repo, dir, d.Skill, "SKILL.md"))
 			if !bytes.Equal(got, src) {
-				t.Errorf("%s/%s differs from the checkout's SKILL.md", dir, d.Skill)
+				t.Errorf("%s/%s differs from embedded SKILL.md", dir, d.Skill)
 			}
 		}
 	}
+}
+
+func fakeCheckoutWithDriver(t *testing.T, body string) string {
+	t.Helper()
+	root := t.TempDir()
+	for _, d := range []string{"skills/super-code/scripts", "skills/super-roast"} {
+		if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, d := range driverSkills {
+		if err := os.WriteFile(filepath.Join(root, "skills", d.Skill, "SKILL.md"), []byte("---\nname: "+d.Skill+"\n---\n"+body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
 }
 
 // A root lacking a driver skill, or no root at all, is bad input: exit 2 and
@@ -261,7 +271,6 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 	evalenv.Isolate(t) // scrubbed git/bd selectors, pinned identity, failing gh: nothing here reaches the caller's repo or tracker
 	repo := gitRepo(t, true)
 	os.WriteFile(filepath.Join(repo, "idea.md"), []byte("Add a tiny calculator\n"), 0o644)
-	skillsRoot, _ := filepath.Abs(filepath.Join("..", "..", "evals", "testdata", "skills"))
 	cli := func(args ...string) (int, string) {
 		var out, er bytes.Buffer
 		code := wf.CLI(config(), args, &out, &er)
@@ -285,7 +294,7 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 		if c.entry != "" {
 			args = append(args, c.entry)
 		}
-		args = append(args, "--state-dir", state, "--workspace", repo, "--harness", "claude", "--assets", skillsRoot, "--param", "skillVersion=6.8")
+		args = append(args, "--state-dir", state, "--workspace", repo, "--harness", "claude")
 		for _, p := range c.params {
 			args = append(args, "--param", p)
 		}
@@ -305,15 +314,15 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 		if !strings.HasPrefix(run, def+"-") {
 			t.Errorf("%s: started %q", def, run)
 		}
-		if code, out := cli("next", "--state-dir", state, "--assets", skillsRoot); code != 0 || !strings.Contains(out, "coordinator of workflow run "+run) {
+		if code, out := cli("next", "--state-dir", state); code != 0 || !strings.Contains(out, "coordinator of workflow run "+run) {
 			t.Errorf("%s: next exit %d:\n%s", def, code, out)
 		}
-		if code, out := cli("wf", "status", "--json", "--state-dir", state, "--assets", skillsRoot); code != 0 || !strings.Contains(out, `"Def": "`+def+`"`) && !strings.Contains(out, `"Def":"`+def+`"`) {
+		if code, out := cli("wf", "status", "--json", "--state-dir", state); code != 0 || !strings.Contains(out, `"Def": "`+def+`"`) && !strings.Contains(out, `"Def":"`+def+`"`) {
 			t.Errorf("%s: wf status exit %d:\n%.400s", def, code, out)
 		}
 		// A run that has already ended prints its single ended instruction and
 		// exits 7; every other entry answers with exit 0.
-		code, out = cli("wf", "next", "--state-dir", state, "--assets", skillsRoot, "0", "--json")
+		code, out = cli("wf", "next", "--state-dir", state, "0", "--json")
 		ok := code == 0
 		if c.ended {
 			ok = code == 7 && strings.Contains(out, `"kind": "ended"`)
@@ -674,10 +683,7 @@ func TestInstallUpgradeRemovesRetiredSkillFiles(t *testing.T) {
 			want = append(want, dir+"/"+d.Skill+"/SKILL.md")
 		}
 	}
-	for _, d := range driverSkills {
-		want = append(want, ".super-code/assets/skills/"+d.Skill+"/SKILL.md", ".super-code/assets/skills/"+d.Skill+"/a-prompt.md")
-	}
-	want = append(want, installAssetsManifest, agentsRuleRel, ".agents/skills/retired/retired-notes.md", codexRuleRel, ".gitignore", installBinPath, installManifest, "AGENTS.md")
+	want = append(want, agentsRuleRel, ".agents/skills/retired/retired-notes.md", codexRuleRel, ".gitignore", installBinPath, installManifest, "AGENTS.md")
 	slices.Sort(want)
 	if got := files(t, repo); !slices.Equal(got, want) {
 		t.Errorf("files after the upgrade\n%v\nwant\n%v", got, want)
@@ -825,10 +831,6 @@ func TestInstallSelfContainedAssetsSurviveDeletedCheckout(t *testing.T) {
 			t.Skipf("%s is not on PATH", tool)
 		}
 	}
-	build, ok := superauto.Build()
-	if !ok {
-		t.Skip("no build checkout")
-	}
 	bin := setup(t)
 	tmp := t.TempDir()
 	home := filepath.Join(tmp, "home")
@@ -838,7 +840,7 @@ func TestInstallSelfContainedAssetsSurviveDeletedCheckout(t *testing.T) {
 
 	// Stage a disposable source checkout with its own plugin.json version.
 	srcCheckout := filepath.Join(tmp, "src-checkout")
-	if err := os.CopyFS(filepath.Join(srcCheckout, "skills"), os.DirFS(build.SkillsDir)); err != nil {
+	if err := os.CopyFS(filepath.Join(srcCheckout, "skills"), os.DirFS(filepath.Join("..", "..", "..", "skills"))); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(srcCheckout, ".claude-plugin"), 0o755); err != nil {
@@ -850,6 +852,9 @@ func TestInstallSelfContainedAssetsSurviveDeletedCheckout(t *testing.T) {
 
 	repoA := gitRepo(t, true)
 	superRun(t, bin, home, tmp, "install", "--into", repoA, "--skills-root", filepath.Join(srcCheckout, "skills"))
+	if _, err := os.Stat(filepath.Join(repoA, installAssetsDir)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("install unexpectedly staged obsolete %s: %v", installAssetsDir, err)
+	}
 
 	// Delete the source checkout completely; the installed binary in repoA must remain self-contained.
 	if err := os.RemoveAll(srcCheckout); err != nil {
@@ -858,14 +863,15 @@ func TestInstallSelfContainedAssetsSurviveDeletedCheckout(t *testing.T) {
 	binA := filepath.Join(repoA, installBinPath)
 
 	// Chained install from repoA's installed binary into repoB with NO --skills-root flag,
-	// plus a self-reinstall into repoA itself (which must be a clean no-op on assets).
+	// plus a self-reinstall into repoA itself.
 	superRun(t, binA, home, repoA, "install", "--into", repoA)
 	repoB := gitRepo(t, true)
 	superRun(t, binA, home, repoA, "install", "--into", repoB)
 	binB := filepath.Join(repoB, installBinPath)
 
 	// Run `super run` in repoB, its install uncommitted, without --assets or --param
-	// skillVersion=... and confirm it derives 7.7.7-selfcontained.
+	// skillVersion=... and confirm it derives the binary's embedded version rather
+	// than drifting to srcCheckout's plugin.json.
 	stateB := filepath.Join(tmp, "state-b")
 	runOut, _ := superRun(t, binB, home, repoB, "run", "--state-dir", stateB, "--workspace", repoB, "--harness", "claude", "--param", "goal=self-contained", "--param", "suite-command=true")
 	runID := wf.RunID(strings.TrimSpace(runOut))
@@ -877,8 +883,8 @@ func TestInstallSelfContainedAssetsSurviveDeletedCheckout(t *testing.T) {
 	if err := json.Unmarshal(recs[0].Data, &started); err != nil {
 		t.Fatal(err)
 	}
-	if started.Params["skillVersion"] != "7.7.7-selfcontained" {
-		t.Fatalf("skillVersion = %q, want 7.7.7-selfcontained (params=%v)", started.Params["skillVersion"], started.Params)
+	if started.Params["skillVersion"] != supercode.Version {
+		t.Fatalf("skillVersion = %q, want %s (params=%v)", started.Params["skillVersion"], supercode.Version, started.Params)
 	}
 }
 
@@ -907,55 +913,21 @@ func TestInstallNotesGitInfoExcludeIgnoringSuperpowers(t *testing.T) {
 func TestInstallAndUninstallPreserveUnownedAssets(t *testing.T) {
 	root := withCompanion(t, skillsRootWith(t))
 
-	t.Run("direct_copyAssets_and_uninstallFrom", func(t *testing.T) {
-		for _, action := range []string{"install", "uninstall"} {
-			t.Run(action, func(t *testing.T) {
-				repo := t.TempDir()
-				assets := filepath.Join(repo, installAssetsDir)
-				if err := os.MkdirAll(assets, 0o755); err != nil {
-					t.Fatal(err)
-				}
-				path := filepath.Join(assets, "user-data.txt")
-				if err := os.WriteFile(path, []byte("user data"), 0o644); err != nil {
-					t.Fatal(err)
-				}
-				var err error
-				if action == "install" {
-					src := t.TempDir()
-					if err := os.WriteFile(filepath.Join(src, "prompt.md"), []byte("bundled asset"), 0o644); err != nil {
-						t.Fatal(err)
-					}
-					_, err = copyAssets(repo, src, assets)
-				} else {
-					_, err = uninstallFrom(repo)
-				}
-				if err == nil || !strings.Contains(err.Error(), "not written by install") {
-					t.Fatalf("%s accepted unowned assets dir: err=%v", action, err)
-				}
-				data, readErr := os.ReadFile(path)
-				if readErr != nil || string(data) != "user data" {
-					t.Fatalf("%s returned %v and changed user assets: data=%q error=%v", action, err, data, readErr)
-				}
-				if got := files(t, repo); !slices.Equal(got, []string{installAssetsDir + "/user-data.txt"}) {
-					t.Fatalf("%s mutated repo files: %v", action, got)
-				}
-			})
+	t.Run("install_ignores_unowned_assets_dir", func(t *testing.T) {
+		repo := t.TempDir()
+		writeTree(t, repo, map[string]string{installAssetsDir + "/user-data.txt": "user data"})
+		if _, err := installInto(repo, fakeExe(t), root); err != nil {
+			t.Fatalf("installInto with user %s present failed: %v", installAssetsDir, err)
+		}
+		got, err := os.ReadFile(filepath.Join(repo, installAssetsDir, "user-data.txt"))
+		if err != nil || string(got) != "user data" {
+			t.Fatalf("installInto altered user %s/user-data.txt: %q (%v)", installAssetsDir, got, err)
 		}
 	})
 
-	t.Run("installInto_and_uninstallFrom_refuse_before_mutating_project", func(t *testing.T) {
-		repo := t.TempDir()
-		writeTree(t, repo, map[string]string{installAssetsDir + "/user-data.txt": "user data"})
-		written, err := installInto(repo, fakeExe(t), root)
-		if err == nil || len(written) != 0 || !strings.Contains(err.Error(), "not written by install") {
-			t.Fatalf("installInto over unowned assets: written=%v err=%v", written, err)
-		}
-		if got := files(t, repo); !slices.Equal(got, []string{installAssetsDir + "/user-data.txt"}) {
-			t.Fatalf("refused installInto mutated repo: %v", got)
-		}
-
+	t.Run("uninstallFrom_refuses_unowned_assets_before_mutating_project", func(t *testing.T) {
 		// Even if an owned Codex rule and installed binary exist, an unowned
-		// .superpowers/assets directory aborts uninstallFrom before removing anything.
+		// .super-code/assets directory aborts uninstallFrom before removing anything.
 		repoWithBin := t.TempDir()
 		_, rule, err := codexRule(repoWithBin)
 		if err != nil {
@@ -976,16 +948,13 @@ func TestInstallAndUninstallPreserveUnownedAssets(t *testing.T) {
 		}
 	})
 
-	t.Run("invalid_assets_manifest_refused_without_mutation", func(t *testing.T) {
+	t.Run("invalid_assets_manifest_refused_on_uninstall_without_mutation", func(t *testing.T) {
 		repo := t.TempDir()
 		writeTree(t, repo, map[string]string{
 			installAssetsDir + "/user-data.txt": "user data",
 			installAssetsManifest:               `{"version":1,"files":{"../outside.txt":{"sha256":"` + digest([]byte("x")) + `","exec":false}}}`,
 		})
 		before := files(t, repo)
-		if written, err := installInto(repo, fakeExe(t), root); err == nil || len(written) != 0 || !strings.Contains(err.Error(), "is not install's assets manifest") {
-			t.Fatalf("installInto accepted bad assets manifest: written=%v err=%v", written, err)
-		}
 		if removed, err := uninstallFrom(repo); err == nil || len(removed) != 0 || !strings.Contains(err.Error(), "is not install's assets manifest") {
 			t.Fatalf("uninstallFrom accepted bad assets manifest: removed=%v err=%v", removed, err)
 		}
@@ -995,177 +964,96 @@ func TestInstallAndUninstallPreserveUnownedAssets(t *testing.T) {
 	})
 }
 
-func TestInstallAndUninstallPreserveUserFilesInMixedAssetsTree(t *testing.T) {
-	v1 := withCompanion(t, skillsRootWith(t))
-	writeTree(t, v1, map[string]string{
-		"retired/SKILL.md":  "---\nname: retired\n---\n",
-		"retired/prompt.md": "retired v1\n",
-	})
-	repo := t.TempDir()
+func TestUninstallCleansLegacyManagedAssetsAndPreservesUserFiles(t *testing.T) {
+	root := skillsRootWith(t)
 	exe := fakeExe(t)
-	if _, err := installInto(repo, exe, v1); err != nil {
-		t.Fatal(err)
-	}
 
-	// User adds files inside the previously installed .superpowers/assets tree.
-	userRootFile := filepath.Join(repo, installAssetsDir, "user-data.txt")
-	userNestedFile := filepath.Join(repo, installAssetsDir, "skills", "user-extra", "note.md")
-	writeTree(t, repo, map[string]string{
-		installAssetsDir + "/user-data.txt":             "user data",
-		installAssetsDir + "/skills/user-extra/note.md": "user nested note",
-	})
-
-	// Managed upgrade (v1 -> v2) updates managed assets, prunes retired managed
-	// assets, and preserves both user-added files.
-	v2 := withCompanion(t, skillsRootWith(t))
-	writeTree(t, v2, map[string]string{
-		"helper/helper-prompt.md": "helper v2\n",
-	})
-	written, err := installInto(repo, exe, v2)
-	if err != nil {
-		t.Fatalf("upgrade mixed tree: %v", err)
-	}
-	if !slices.Contains(written, installAssetsDir+"/") {
-		t.Errorf("upgrade did not report %s/: %v", installAssetsDir, written)
-	}
-	if _, err := os.Stat(filepath.Join(repo, installAssetsDir, "skills/retired")); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("retired managed asset directory still exists: %v", err)
-	}
-	if got, err := os.ReadFile(filepath.Join(repo, installAssetsDir, "skills/helper/helper-prompt.md")); err != nil || string(got) != "helper v2\n" {
-		t.Errorf("managed asset not updated: %q (%v)", got, err)
-	}
-	if got, err := os.ReadFile(userRootFile); err != nil || string(got) != "user data" {
-		t.Fatalf("upgrade lost user-data.txt: %q (%v)", got, err)
-	}
-	if got, err := os.ReadFile(userNestedFile); err != nil || string(got) != "user nested note" {
-		t.Fatalf("upgrade lost user nested file: %q (%v)", got, err)
-	}
-
-	// Idempotent re-install on the mixed tree makes zero asset changes and preserves user files.
-	writtenAgain, err := installInto(repo, exe, v2)
-	if err != nil {
-		t.Fatalf("idempotent reinstall mixed tree: %v", err)
-	}
-	if slices.Contains(writtenAgain, installAssetsDir+"/") {
-		t.Errorf("idempotent reinstall unexpectedly rewrote %s/: %v", installAssetsDir, writtenAgain)
-	}
-
-	// A user-added file colliding with a new managed asset path refuses before mutating the project.
-	v3Collide := withCompanion(t, skillsRootWith(t))
-	writeTree(t, v3Collide, map[string]string{
-		"user-extra/note.md": "bundled collision\n",
-	})
-	beforeCollide := files(t, repo)
-	if w, err := installInto(repo, exe, v3Collide); err == nil || len(w) != 0 || !strings.Contains(err.Error(), installAssetsDir+"/skills/user-extra/note.md") {
-		t.Fatalf("expected collision refusal before mutation: written=%v err=%v", w, err)
-	}
-	if got := files(t, repo); !slices.Equal(got, beforeCollide) {
-		t.Fatalf("refused colliding upgrade mutated repo: %v", got)
-	}
-	if got, _ := os.ReadFile(userNestedFile); string(got) != "user nested note" {
-		t.Fatalf("colliding upgrade overwrote user file: %q", got)
-	}
-
-	// Even when a user-added file has byte-for-byte identical content and mode to
-	// a newly introduced asset in the next release, install must refuse to adopt
-	// it into the manifest so a subsequent uninstall never deletes it.
-	userIdenticalFile := filepath.Join(repo, installAssetsDir, "skills", "same-content", "doc.md")
-	writeTree(t, repo, map[string]string{
-		installAssetsDir + "/skills/same-content/doc.md": "identical content\n",
-	})
-	v3Identical := withCompanion(t, skillsRootWith(t))
-	writeTree(t, v3Identical, map[string]string{
-		"helper/helper-prompt.md": "helper v2\n",
-		"same-content/doc.md":     "identical content\n",
-	})
-	beforeIdentical := files(t, repo)
-	if _, err := copyAssets(repo, v3Identical, filepath.Join(repo, installAssetsDir)); err == nil || !strings.Contains(err.Error(), installAssetsDir+"/skills/same-content/doc.md") {
-		t.Fatalf("expected identical-content unowned file refusal: err=%v", err)
-	}
-	if got := files(t, repo); !slices.Equal(got, beforeIdentical) {
-		t.Fatalf("refused identical-content upgrade mutated repo: %v", got)
-	}
-
-	// Locally modified managed asset is preserved (not deleted) on uninstall,
-	// alongside user-added files, while all unmodified managed assets are removed.
-	editedManaged := filepath.Join(repo, installAssetsDir, "skills/notes/README.md")
-	if err := os.WriteFile(editedManaged, []byte("locally edited readme"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	removed, err := uninstallFrom(repo)
-	if err != nil {
-		t.Fatalf("uninstall mixed tree: %v", err)
-	}
-	if want := []string{codexRuleRel, installBinPath, installAssetsDir + "/"}; !slices.Equal(removed, want) {
-		t.Errorf("uninstall removed %v, want %v", removed, want)
-	}
-	if _, err := os.Stat(filepath.Join(repo, installAssetsManifest)); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("assets manifest left behind after uninstall: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(repo, installAssetsDir, "skills/helper")); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("unmodified managed asset dir left behind after uninstall: %v", err)
-	}
-	if got, err := os.ReadFile(userRootFile); err != nil || string(got) != "user data" {
-		t.Fatalf("uninstall lost user-data.txt: %q (%v)", got, err)
-	}
-	if got, err := os.ReadFile(userNestedFile); err != nil || string(got) != "user nested note" {
-		t.Fatalf("uninstall lost user nested file: %q (%v)", got, err)
-	}
-	if got, err := os.ReadFile(userIdenticalFile); err != nil || string(got) != "identical content\n" {
-		t.Fatalf("uninstall lost identical-content user file: %q (%v)", got, err)
-	}
-	if got, err := os.ReadFile(editedManaged); err != nil || string(got) != "locally edited readme" {
-		t.Fatalf("uninstall lost locally edited asset: %q (%v)", got, err)
-	}
-}
-
-func TestFreshCopyAssetsStagesAtomicallyWithoutPartialDir(t *testing.T) {
-	// A failing fresh copyAssets leaves no partial .superpowers/assets directory
-	// and no leftover .assets-stage-* staging directory.
-	badSrc := t.TempDir()
-	outside := filepath.Join(t.TempDir(), "secret.md")
-	if err := os.WriteFile(outside, []byte("secret"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(badSrc, "a-first.md"), []byte("first"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(outside, filepath.Join(badSrc, "z-escape.md")); err != nil {
-		t.Fatal(err)
-	}
-	repo := t.TempDir()
-	assets := filepath.Join(repo, installAssetsDir)
-	if _, err := copyAssets(repo, badSrc, assets); err == nil {
-		t.Fatal("expected escaping symlink failure")
-	}
-	if _, err := os.Lstat(assets); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("failed fresh copyAssets left partial assets path: %v", err)
-	}
-	if got := files(t, repo); len(got) != 0 {
-		t.Fatalf("failed fresh copyAssets left files in repo: %v", got)
-	}
-
-	// A succeeding fresh copyAssets atomically renames the staged directory with
-	// 0755 permissions and leaves no .assets-stage-* siblings under .superpowers/.
-	goodSrc := t.TempDir()
-	if err := os.WriteFile(filepath.Join(goodSrc, "prompt.md"), []byte("ok"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	changed, err := copyAssets(repo, goodSrc, assets)
-	if err != nil || !changed {
-		t.Fatalf("fresh copyAssets: changed=%v err=%v", changed, err)
-	}
-	st, err := os.Stat(assets)
-	if err != nil || st.Mode().Perm() != 0o755 {
-		t.Fatalf("staged assets dir mode = %v (%v), want 0755", st, err)
-	}
-	entries, err := os.ReadDir(filepath.Dir(assets))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), ".assets-stage-") {
-			t.Errorf("leftover staging dir: %s", e.Name())
+	t.Run("clean_legacy_tree_removed_completely", func(t *testing.T) {
+		repo := t.TempDir()
+		if _, err := installInto(repo, exe, root); err != nil {
+			t.Fatal(err)
 		}
-	}
+		legacyHelper := "helper v1\n"
+		legacyPlugin := `{"version":"0.24.0"}` + "\n"
+		writeTree(t, repo, map[string]string{
+			installAssetsDir + "/skills/helper/helper-prompt.md": legacyHelper,
+			installAssetsDir + "/.claude-plugin/plugin.json":     legacyPlugin,
+		})
+		legacyManifest := manifest{
+			Version: manifestVersion,
+			Files: map[string]manifestEntry{
+				"skills/helper/helper-prompt.md": {SHA256: digest([]byte(legacyHelper)), Exec: false},
+				".claude-plugin/plugin.json":     {SHA256: digest([]byte(legacyPlugin)), Exec: false},
+			},
+		}
+		rawManifest, err := json.MarshalIndent(legacyManifest, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := writeFile(filepath.Join(repo, installAssetsManifest), append(rawManifest, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		removed, err := uninstallFrom(repo)
+		if err != nil {
+			t.Fatalf("uninstall legacy tree: %v", err)
+		}
+		if want := []string{codexRuleRel, installBinPath, installAssetsDir + "/"}; !slices.Equal(removed, want) {
+			t.Errorf("uninstall removed %v, want %v", removed, want)
+		}
+		if _, err := os.Stat(filepath.Join(repo, installAssetsDir)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("legacy %s left behind after clean uninstall: %v", installAssetsDir, err)
+		}
+	})
+
+	t.Run("mixed_legacy_tree_preserves_user_and_edited_files", func(t *testing.T) {
+		repo := t.TempDir()
+		if _, err := installInto(repo, exe, root); err != nil {
+			t.Fatal(err)
+		}
+		helperBody := "helper v2\n"
+		origNotes := "managed notes\n"
+		writeTree(t, repo, map[string]string{
+			installAssetsDir + "/skills/helper/helper-prompt.md": helperBody,
+			installAssetsDir + "/skills/notes/README.md":         "locally edited readme",
+			installAssetsDir + "/user-data.txt":                  "user data",
+			installAssetsDir + "/skills/user-extra/note.md":      "user nested note",
+		})
+		legacyManifest := manifest{
+			Version: manifestVersion,
+			Files: map[string]manifestEntry{
+				"skills/helper/helper-prompt.md": {SHA256: digest([]byte(helperBody)), Exec: false},
+				"skills/notes/README.md":         {SHA256: digest([]byte(origNotes)), Exec: false},
+			},
+		}
+		rawManifest, err := json.MarshalIndent(legacyManifest, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := writeFile(filepath.Join(repo, installAssetsManifest), append(rawManifest, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		removed, err := uninstallFrom(repo)
+		if err != nil {
+			t.Fatalf("uninstall mixed legacy tree: %v", err)
+		}
+		if want := []string{codexRuleRel, installBinPath, installAssetsDir + "/"}; !slices.Equal(removed, want) {
+			t.Errorf("uninstall removed %v, want %v", removed, want)
+		}
+		if _, err := os.Stat(filepath.Join(repo, installAssetsManifest)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("assets manifest left behind after uninstall: %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(repo, installAssetsDir, "skills/helper")); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("unmodified managed asset dir left behind after uninstall: %v", err)
+		}
+		if got, err := os.ReadFile(filepath.Join(repo, installAssetsDir, "user-data.txt")); err != nil || string(got) != "user data" {
+			t.Fatalf("uninstall lost user-data.txt: %q (%v)", got, err)
+		}
+		if got, err := os.ReadFile(filepath.Join(repo, installAssetsDir, "skills/user-extra/note.md")); err != nil || string(got) != "user nested note" {
+			t.Fatalf("uninstall lost user nested file: %q (%v)", got, err)
+		}
+		if got, err := os.ReadFile(filepath.Join(repo, installAssetsDir, "skills/notes/README.md")); err != nil || string(got) != "locally edited readme" {
+			t.Fatalf("uninstall lost locally edited asset: %q (%v)", got, err)
+		}
+	})
 }

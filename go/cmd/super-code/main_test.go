@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super-code/go/evals/evalenv"
 	"github.com/alepar/super-code/go/evals/live"
 	"github.com/alepar/super-code/go/evals/oracle"
@@ -1269,10 +1271,6 @@ func (s *smoke) dumpTail() {
 // Catch a missing or shared entry default, and a default overriding an explicit path.
 func TestEntryDefaultStateDirectories(t *testing.T) {
 	evalenv.Isolate(t)
-	build, ok := superauto.Build()
-	if !ok {
-		t.Fatal("no build checkout")
-	}
 	for _, tc := range []struct {
 		entry, skill string
 		params       []string
@@ -1291,10 +1289,17 @@ func TestEntryDefaultStateDirectories(t *testing.T) {
 					t.Chdir(dir)
 					want := ".super-code/state/" + tc.entry
 					installed := t.TempDir()
-					if _, err := installInto(installed, fakeExe(t), build.SkillsDir); err != nil {
+					if _, err := installIntoEmbedded(installed, fakeExe(t)); err != nil {
 						t.Fatal(err)
 					}
-					for _, root := range []string{build.SkillsDir, filepath.Join(installed, ".claude", "skills"), filepath.Join(installed, ".agents", "skills")} {
+					embeddedRaw, err := fs.ReadFile(supercode.AssetsFS, "skills/"+tc.skill+"/SKILL.md")
+					if err != nil {
+						t.Fatal(err)
+					}
+					if !strings.Contains(string(embeddedRaw), "--state-dir "+want) {
+						t.Fatalf("embedded driver %s lacks state directory %s", tc.skill, want)
+					}
+					for _, root := range []string{filepath.Join(installed, ".claude", "skills"), filepath.Join(installed, ".agents", "skills")} {
 						raw, err := os.ReadFile(filepath.Join(root, tc.skill, "SKILL.md"))
 						if err != nil {
 							t.Fatal(err)
@@ -1303,7 +1308,7 @@ func TestEntryDefaultStateDirectories(t *testing.T) {
 							t.Fatalf("driver %s lacks state directory %s", tc.skill, want)
 						}
 					}
-					args := []string{"run", tc.entry, "--workspace", dir, "--harness", "claude", "--assets", build.SkillsDir, "--param", "base=main"}
+					args := []string{"run", tc.entry, "--workspace", dir, "--harness", "claude", "--param", "base=main"}
 					for _, p := range tc.params {
 						args = append(args, "--param", p)
 					}
@@ -1350,10 +1355,6 @@ func TestEntryDefaultStateDirectories(t *testing.T) {
 func TestPhaseOneLinkedDriverContract(t *testing.T) {
 	t.Parallel()
 	bin := setup(t)
-	build, ok := superauto.Build()
-	if !ok {
-		t.Fatal("no build checkout")
-	}
 	for _, harness := range []string{"codex", "claude"} {
 		for _, explicit := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/override=%v", harness, explicit), func(t *testing.T) {
@@ -1387,7 +1388,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 					}
 					return out
 				}
-				args := []string{"run", "supercode", "--workspace", dir, "--harness", harness, "--param", "base=main", "--param", "goal=Contract", "--param", "orient=off", "--param", "suite-command=true", "--assets", build.SkillsDir}
+				args := []string{"run", "supercode", "--workspace", dir, "--harness", harness, "--param", "base=main", "--param", "goal=Contract", "--param", "orient=off", "--param", "suite-command=true"}
 				if explicit {
 					args = append(args, "--state-dir", state)
 				}
@@ -1553,7 +1554,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				if boot := cli("next", "--state-dir", state, "--run-id", string(run)); !strings.Contains(boot, line) {
 					t.Fatalf("bootstrap lost stored harness: %s", boot)
 				}
-				driver, err := os.ReadFile(filepath.Join(build.SkillsDir, "super-code/SKILL.md"))
+				driver, err := fs.ReadFile(supercode.AssetsFS, "skills/super-code/SKILL.md")
 				if err != nil || !strings.Contains(string(driver), "--state-dir .super-code/state/supercode") {
 					t.Fatalf("driver default mismatch: %v", err)
 				}

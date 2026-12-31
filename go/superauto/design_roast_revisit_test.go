@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/form"
 	"github.com/alepar/super/shell"
 	"github.com/alepar/super/wf"
@@ -442,9 +443,10 @@ func TestRoastReportBuildDeltaPreservesPreExistingThroughState(t *testing.T) {
 		WrapStart struct{}
 		WrapDone  struct{}
 	)
-	d := wf.New("test-delta-preexisting").Assets(buildAssets())
+	d := wf.New("test-delta-preexisting")
+	assets := d.Assets(supercode.AssetsFS, "skills")
 	repoP := d.Param("repo")
-	roastSub := wf.NewSub[WrapStart](d, RoastWithMCP(false), func(c wf.Ctx) RoastInput {
+	roastSub := wf.NewSub[WrapStart](d, roastWithMCPChild(assets, false), func(c wf.Ctx) RoastInput {
 		_ = c.Param(repoP)
 		return RoastInput{
 			Mode:          ModePR,
@@ -783,7 +785,7 @@ func TestStandaloneSuperRoastParityParamsAndMCPRouting(t *testing.T) {
 		for k, v := range params {
 			cp[k] = v
 		}
-		if err := roastReg.ResolveRunParams(cp, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+		if err := roastReg.ResolveRunParams(cp, wf.RunContext{Workspace: repo, Now: time.Now().UTC()}); err != nil {
 			t.Fatalf("ResolveRunParams(%v): %v", params, err)
 		}
 		return cp

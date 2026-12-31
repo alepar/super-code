@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:adb725e415598d22",
+ "hash": "sha256:8c33703b73636d54",
  "agents": {
   "total": 33,
   "noStub": 0,
@@ -197,17 +197,17 @@
    ]
   },
   {
-   "edge": "superroast/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
+   "edge": "superroast/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
    "from": "superroast/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 3,
    "agents": [
     "superroast/super-roast/RoastDedupe",
     "superroast/super-roast/RoastJudgeExplore",
-    "superroast/super-roast/super-roast-scout/RoastScoutRunOther"
+    "superroast/super-roast/super-roast-scout/RoastScoutRun"
    ]
   },
   {
@@ -349,15 +349,15 @@
    ]
   },
   {
-   "edge": "superroast/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "edge": "superroast/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
    "from": "superroast/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superroast/super-roast/super-roast-scout/RoastScoutRun"
+    "superroast/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   }
  ]

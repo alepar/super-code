@@ -100,7 +100,6 @@ func TestGitAuthorityForMatchesSection(t *testing.T) {
 // RebaseFix) carries GitAuthorityFor(); non-writing states carry none.
 func TestGitWritingInstructionsCarryGitAuthority(t *testing.T) {
 	t.Parallel()
-	assets := skillsRootDir(t)
 	checkInst := func(t *testing.T, tr *wftest.Trace, want map[string]bool) {
 		t.Helper()
 		seen := map[string]bool{}
@@ -142,10 +141,10 @@ func TestGitWritingInstructionsCarryGitAuthority(t *testing.T) {
 		}
 		return nil, false
 	})
-	tr := wftest.New(SuperCode(), wftest.WithAssets(assets), wftest.WithWorld(w), wftest.WithTB(t),
+	tr := wftest.New(SuperCode(), wftest.WithWorld(w), wftest.WithTB(t),
 		wftest.WithParams(map[string]string{
 			"slug": "auth", "goal": "demo", "base": "main", "repo": ".", "records": "/records",
-			measurementExecutableParam: "/super", "runTag": "t1", "coordinatorSource": "none: test run",
+			"runTag": "t1", "coordinatorSource": "none: test run",
 			"tools": "workflow", "skillVersion": "v", "pluginRepo": "p", "pluginRef": "r",
 			SuiteParam: "go test ./...", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 		}),

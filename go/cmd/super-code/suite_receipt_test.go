@@ -146,8 +146,8 @@ func TestSuiteReceiptExternalCLI(t *testing.T) {
 				if err := json.Unmarshal(r.Data, &start); err != nil {
 					t.Fatal(err)
 				}
-				if start.Params["measurementExecutable"] != base.first {
-					t.Fatalf("wrong executable: %v, want %s", start.Params, base.first)
+				if _, ok := start.Params["measurementExecutable"]; ok {
+					t.Fatalf("unexpected measurementExecutable param: %v", start.Params)
 				}
 			}
 		}

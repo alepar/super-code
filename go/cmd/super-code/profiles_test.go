@@ -424,10 +424,6 @@ func commitProfileTestFile(t *testing.T, worktree, relPath, content, msg string)
 
 func driveProfileDispatches(t *testing.T, files map[string]string, flags ...string) map[string]wf.DispatchHints {
 	t.Helper()
-	bc, ok := superauto.Build()
-	if !ok {
-		t.Fatal("no build checkout")
-	}
 	repo := gitRepo(t, false)
 	t.Chdir(repo)
 	state := filepath.Join(t.TempDir(), "state")
@@ -438,7 +434,6 @@ func driveProfileDispatches(t *testing.T, files map[string]string, flags ...stri
 		"run", superauto.EntrySuperCode,
 		"--workspace", repo,
 		"--state-dir", state,
-		"--assets", bc.SkillsDir,
 		"--harness", "claude",
 		"--param", "slug=" + slug,
 		"--param", "base=main",
@@ -460,7 +455,6 @@ func driveProfileDispatches(t *testing.T, files map[string]string, flags ...stri
 	def := defByName(t, superauto.EntrySuperCode)
 	e := wf.NewEngine(wf.FileJournal(state), registry(), wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    bc.SkillsDir,
 		Workspace: repo,
 		StateRoot: state,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(state, "runs", string(r)) },

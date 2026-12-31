@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/form"
 	"github.com/alepar/super/fsx"
 	"github.com/alepar/super/git"
@@ -504,7 +505,6 @@ func TestClusteredPRJudgePanelsEndToEnd(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -735,7 +735,6 @@ func TestDeltaRoastFollowUpScopesDiffAndFallsBackWhenNotAncestor(t *testing.T) {
 		stateDir := filepath.Join(t.TempDir(), "state")
 		x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 			Defs:      []*wf.Def{d},
-			Assets:    skillsRootDir(t),
 			Harness:   "claude",
 			Workspace: repo,
 			RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -894,6 +893,7 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 		Done     struct{}
 	)
 	d := wf.New("effort-recover-tier-harness")
+	assets := d.Assets(supercode.AssetsFS, "skills")
 	d.Param("slug")
 	sg := wf.NewSpawnGraph[RunGraph](d, func(wf.Ctx) (wf.GraphSpec, error) {
 		return buildInitialTaskGraph(DesignPlan{
@@ -902,8 +902,8 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 			Tasks:    []TaskSpec{{ID: "T1", Title: "scaffold task", Goal: "g", Paths: []form.Of[form.RepoPath]{pA}, Effort: "low"}},
 		}, "effort-demo", intTree, intBranch, baseSHA, "true", ""), nil
 	}).
-		Template("task-worker", taskWorkerChild().Def()).
-		Template("land-task", landTaskChild().Def()).
+		Template("task-worker", taskWorkerChild(assets).Def()).
+		Template("land-task", landTaskChild(assets).Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 4, MaxExpandRounds: 4}).
 		OnSiblingFailure(wf.ContinueSiblings)
 	done := wf.NewTerminal[Done](d, wf.Success)
@@ -918,7 +918,6 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -964,7 +963,6 @@ func TestProductCritiqueVerifyRunsFreshAtTipWithPriorDefectsAndFixSummary(t *tes
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -1097,7 +1095,6 @@ func TestSpecExploreWave1GatingAndForkedWorkers(t *testing.T) {
 		stateDir := filepath.Join(t.TempDir(), "state")
 		x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 			Defs:      []*wf.Def{def},
-			Assets:    skillsRootDir(t),
 			Harness:   "claude",
 			Workspace: repo,
 			RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },

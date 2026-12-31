@@ -32,9 +32,6 @@ func TestMain(m *testing.M) {
 
 func realSkillsDir(t *testing.T) string {
 	t.Helper()
-	if bc, ok := superauto.Build(); ok && bc.SkillsDir != "" {
-		return bc.SkillsDir
-	}
 	abs, err := filepath.Abs(filepath.Join("..", "..", "..", "skills"))
 	if err != nil {
 		t.Fatalf("resolve skills dir: %v", err)

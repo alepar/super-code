@@ -14,7 +14,7 @@ import (
 // no allowlist: a new finding is fixed, not pinned.
 func TestExecLint(t *testing.T) {
 	t.Parallel()
-	for _, r := range paramsWith(BuildCheckout{}, false) {
+	for _, r := range Registrations() {
 		var params []string
 		for _, p := range r.Params {
 			params = append(params, p.Name)

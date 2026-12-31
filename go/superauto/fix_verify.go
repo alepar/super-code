@@ -781,7 +781,7 @@ func collectDeclineJudgeResults(j wf.MapResult[string, DeclineJudgeResult], expe
 	return out
 }
 
-func declineJudgeChild() wf.Child[DeclineJudgeItem, DeclineJudgeResult] {
+func declineJudgeChild(assets wf.AssetSet) wf.Child[DeclineJudgeItem, DeclineJudgeResult] {
 	type (
 		DeclineJudgeItemPrep struct{}
 		DeclineJudgeRun      struct{}
@@ -821,7 +821,7 @@ func declineJudgeChild() wf.Child[DeclineJudgeItem, DeclineJudgeResult] {
 	run.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DeclineJudgeRun")+"-{findingId}",
-			SkillPrompt("super-roast/decline-judge-prompt.tmpl.md"),
+			assets.File("super-roast/decline-judge-prompt.tmpl.md"),
 			wf.Label("FINDING_ID", wf.OutField(prep, "findingId")),
 			wf.Label("SEVERITY", wf.OutField(prep, "severity")),
 			wf.Untrusted("LOCATION", wf.OutField(prep, "location")),

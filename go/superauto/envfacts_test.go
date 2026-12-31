@@ -92,7 +92,7 @@ func TestCacheWritable(t *testing.T) {
 // prompt may bind them.
 func TestEveryEntryDerivesEnvFacts(t *testing.T) {
 	t.Parallel()
-	for _, r := range paramsWith(BuildCheckout{}, false) {
+	for _, r := range Registrations() {
 		for _, name := range []string{NetworkParam, ToolchainCacheParam} {
 			found := false
 			for _, p := range r.Params {

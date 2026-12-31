@@ -137,7 +137,6 @@ func TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -321,7 +320,6 @@ func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -464,7 +462,6 @@ func TestDesignTrimCountsAcrossRoastAndRefineConfigs(t *testing.T) {
 			stateDir := filepath.Join(t.TempDir(), "state")
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{d},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -654,7 +651,6 @@ func TestDesignTrimPartialSpecEditNotPromotedOnFailure(t *testing.T) {
 			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -826,7 +822,6 @@ func TestDesignTrimRejectsRemovalWithoutStagedSpec(t *testing.T) {
 			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -965,7 +960,6 @@ func TestDesignTrimRejectsMismatchedSpecPath(t *testing.T) {
 	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -1107,7 +1101,6 @@ func TestDesignTrimPromoteCommitFailureKeepsOriginalPair(t *testing.T) {
 	def := SuperCode()
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },

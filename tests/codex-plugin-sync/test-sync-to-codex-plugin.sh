@@ -179,7 +179,6 @@ write_upstream_fixture() {
         "$repo/.private-journal" \
         "$repo/assets" \
         "$repo/evals/drill" \
-        "$repo/hooks" \
         "$repo/scripts" \
         "$repo/skills/example"
 
@@ -243,40 +242,8 @@ EOF
 
     printf 'png fixture\n' > "$repo/assets/app-icon.png"
     printf 'eval harness fixture\n' > "$repo/evals/drill/README.md"
-
-    cat > "$repo/hooks/hooks-codex.json" <<'EOF'
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|resume|clear",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${PLUGIN_ROOT}/hooks/run-hook.cmd\" session-start-codex",
-            "async": false
-          }
-        ]
-      }
-    ]
-  }
-}
-EOF
-
-    cat > "$repo/hooks/session-start" <<'EOF'
-#!/usr/bin/env sh
-echo "session-start fixture"
-EOF
-    cat > "$repo/hooks/session-start-codex" <<'EOF'
-#!/usr/bin/env sh
-echo "session-start-codex fixture"
-EOF
-
-    cat > "$repo/hooks/run-hook.cmd" <<'EOF'
-@echo off
-echo run-hook fixture
-EOF
-    chmod +x "$repo/hooks/session-start" "$repo/hooks/session-start-codex" "$repo/hooks/run-hook.cmd"
+    printf 'package supercode\n' > "$repo/embed.go"
+    printf 'package supercode\n' > "$repo/embed_test.go"
 
     cat > "$repo/skills/example/SKILL.md" <<'EOF'
 # Example Skill
@@ -298,11 +265,9 @@ EOF
         .pre-commit-config.yaml \
         assets/app-icon.png \
         assets/superpowers-small.svg \
+        embed.go \
+        embed_test.go \
         evals/drill/README.md \
-        hooks/hooks-codex.json \
-        hooks/run-hook.cmd \
-        hooks/session-start \
-        hooks/session-start-codex \
         package.json \
         scripts/sync-to-codex-plugin.sh \
         skills/example/SKILL.md
@@ -360,7 +325,6 @@ write_synced_destination_fixture() {
         "$repo/plugins/super-code/.codex-plugin" \
         "$repo/plugins/super-code/.private-journal" \
         "$repo/plugins/super-code/assets" \
-        "$repo/plugins/super-code/hooks" \
         "$repo/plugins/super-code/skills/example/agents" \
         "$repo/plugins/super-code/skills/example"
 
@@ -376,40 +340,6 @@ EOF
 EOF
 
     printf 'png fixture\n' > "$repo/plugins/super-code/assets/app-icon.png"
-
-    cat > "$repo/plugins/super-code/hooks/hooks-codex.json" <<'EOF'
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|resume|clear",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${PLUGIN_ROOT}/hooks/run-hook.cmd\" session-start-codex",
-            "async": false
-          }
-        ]
-      }
-    ]
-  }
-}
-EOF
-
-    cat > "$repo/plugins/super-code/hooks/session-start" <<'EOF'
-#!/usr/bin/env sh
-echo "session-start fixture"
-EOF
-    cat > "$repo/plugins/super-code/hooks/session-start-codex" <<'EOF'
-#!/usr/bin/env sh
-echo "session-start-codex fixture"
-EOF
-
-    cat > "$repo/plugins/super-code/hooks/run-hook.cmd" <<'EOF'
-@echo off
-echo run-hook fixture
-EOF
-    chmod +x "$repo/plugins/super-code/hooks/session-start" "$repo/plugins/super-code/hooks/session-start-codex" "$repo/plugins/super-code/hooks/run-hook.cmd"
 
     cat > "$repo/plugins/super-code/skills/example/SKILL.md" <<'EOF'
 # Example Skill
@@ -429,10 +359,6 @@ EOF
         plugins/super-code/.codex-plugin/plugin.json \
         plugins/super-code/assets/app-icon.png \
         plugins/super-code/assets/superpowers-small.svg \
-        plugins/super-code/hooks/hooks-codex.json \
-        plugins/super-code/hooks/run-hook.cmd \
-        plugins/super-code/hooks/session-start \
-        plugins/super-code/hooks/session-start-codex \
         plugins/super-code/skills/example/agents/openai.yaml \
         plugins/super-code/skills/example/SKILL.md \
         plugins/super-code/.private-journal/keep.txt
@@ -445,13 +371,16 @@ write_stale_ignored_destination_fixture() {
 
     mkdir -p \
         "$repo/plugins/super-code/.kimi-plugin" \
-        "$repo/plugins/super-code/.private-journal"
+        "$repo/plugins/super-code/.private-journal" \
+        "$repo/plugins/super-code/hooks"
     printf 'fixture keep\n' > "$repo/plugins/super-code/.fixture-keep"
     printf '{"name":"stale-kimi"}\n' > "$repo/plugins/super-code/.kimi-plugin/plugin.json"
+    printf '{"hooks":{}}\n' > "$repo/plugins/super-code/hooks/hooks-codex.json"
     printf 'stale ignored leak\n' > "$repo/plugins/super-code/.private-journal/leak.txt"
     git -C "$repo" add \
         plugins/super-code/.fixture-keep \
-        plugins/super-code/.kimi-plugin/plugin.json
+        plugins/super-code/.kimi-plugin/plugin.json \
+        plugins/super-code/hooks/hooks-codex.json
 
     commit_fixture "$repo" "Initial stale ignored destination fixture"
 }
@@ -654,10 +583,9 @@ main() {
     assert_not_contains "$preview_section" ".kimi-plugin/plugin.json" "Preview excludes Kimi manifest from Codex sync"
     assert_contains "$preview_section" "assets/superpowers-small.svg" "Preview includes SVG asset"
     assert_contains "$preview_section" "assets/app-icon.png" "Preview includes PNG asset"
-    assert_contains "$preview_section" "hooks/hooks-codex.json" "Preview includes Codex hook manifest"
-    assert_contains "$preview_section" "hooks/session-start" "Preview includes session-start hook"
-    assert_contains "$preview_section" "hooks/session-start-codex" "Preview includes Codex session-start hook"
-    assert_contains "$preview_section" "hooks/run-hook.cmd" "Preview includes hook command wrapper"
+    assert_not_contains "$preview_section" "embed.go" "Preview excludes root embed.go"
+    assert_not_contains "$preview_section" "embed_test.go" "Preview excludes root embed_test.go"
+    assert_not_contains "$preview_section" "hooks/" "Preview excludes retired hooks directory"
     assert_contains "$preview_section" ".private-journal/keep.txt" "Preview includes tracked ignored file"
     assert_not_contains "$preview_section" ".private-journal/leak.txt" "Preview excludes ignored untracked file"
     assert_not_contains "$preview_section" "ignored-cache/" "Preview excludes pure ignored directories"
@@ -681,6 +609,7 @@ main() {
     echo "Convergence assertions..."
     assert_equals "$stale_preview_status" "0" "Stale ignored destination preview exits successfully"
     assert_matches "$stale_preview_section" "\\*deleting +\\.kimi-plugin/plugin\\.json" "Preview deletes stale Kimi manifest from Codex plugin"
+    assert_matches "$stale_preview_section" "\\*deleting +hooks/hooks-codex\\.json" "Preview deletes stale hooks from Codex plugin"
     assert_matches "$stale_preview_section" "\\*deleting +\\.private-journal/leak\\.txt" "Preview deletes stale ignored destination file"
 
     echo ""

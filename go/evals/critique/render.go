@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super-code/go/superauto"
 	"github.com/alepar/super/prompttmpl"
 	"github.com/alepar/super/wf"
@@ -38,13 +40,16 @@ func productCritiqueSchema() prompttmpl.Schema {
 }
 
 // RenderOptions configures RenderPromptWithOptions.
+// When SkillsDir is empty, templates and surface hazard cards are read from
+// embedded supercode.AssetsFS.
 type RenderOptions struct {
-	SkillsDir    string
-	Fixture      Fixture
-	Worktree     string
-	Scratch      string
-	Mode         string
-	DisableCards bool
+	SkillsDir           string
+	CritiqueProfilesDir string
+	Fixture             Fixture
+	Worktree            string
+	Scratch             string
+	Mode                string
+	DisableCards        bool
 }
 
 // RenderPrompt renders skillsDir/super-code/product-critique-prompt.tmpl.md for
@@ -60,10 +65,11 @@ func RenderPrompt(skillsDir string, fx Fixture, worktree, scratch, mode string) 
 	})
 }
 
-// RenderPromptWithOptions renders skillsDir/super-code/product-critique-prompt.tmpl.md
-// with optional surface hazard card ablation (DisableCards).
+// RenderPromptWithOptions renders super-code/product-critique-prompt.tmpl.md
+// from opts.SkillsDir (or embedded supercode.AssetsFS when empty) with optional
+// surface hazard card ablation (DisableCards).
 func RenderPromptWithOptions(opts RenderOptions) (string, error) {
-	skillsDir := opts.SkillsDir
+	skillsDir := strings.TrimSpace(opts.SkillsDir)
 	fx := opts.Fixture
 	worktree := opts.Worktree
 	scratch := opts.Scratch
@@ -73,9 +79,6 @@ func RenderPromptWithOptions(opts RenderOptions) (string, error) {
 	case "quick", "standard", "deep":
 	default:
 		return "", fmt.Errorf("unsupported critique mode %q (want quick, standard, or deep)", mode)
-	}
-	if strings.TrimSpace(skillsDir) == "" {
-		return "", fmt.Errorf("skillsDir is required")
 	}
 	if strings.TrimSpace(worktree) == "" {
 		return "", fmt.Errorf("worktree is required")
@@ -132,8 +135,21 @@ func RenderPromptWithOptions(opts RenderOptions) (string, error) {
 		vals["BUILD_COMMAND"] = mustJSON(fx.BuildCommand)
 	}
 	if !opts.DisableCards {
-		profilesDir := filepath.Join(skillsDir, "super-code", "critique-profiles")
-		if info, err := os.Stat(profilesDir); err == nil && info.IsDir() {
+		switch {
+		case strings.TrimSpace(opts.CritiqueProfilesDir) != "":
+			vals["CRITIQUE_PROFILES_DIR"] = mustJSON(opts.CritiqueProfilesDir)
+		case skillsDir != "":
+			profilesDir := filepath.Join(skillsDir, "super-code", "critique-profiles")
+			if info, err := os.Stat(profilesDir); err == nil && info.IsDir() {
+				vals["CRITIQUE_PROFILES_DIR"] = mustJSON(profilesDir)
+			}
+		default:
+			profilesDir := filepath.Join(scratch, "critique-profiles")
+			if info, err := os.Stat(scratch); err == nil && info.IsDir() {
+				if err := materializeEmbeddedCritiqueProfiles(profilesDir); err != nil {
+					return "", err
+				}
+			}
 			vals["CRITIQUE_PROFILES_DIR"] = mustJSON(profilesDir)
 		}
 	}
@@ -173,38 +189,75 @@ func RenderPromptWithOptions(opts RenderOptions) (string, error) {
 	return rendered, nil
 }
 
+func embeddedSkillsFS() (fs.FS, error) {
+	return fs.Sub(supercode.AssetsFS, "skills")
+}
+
+func materializeEmbeddedCritiqueProfiles(dstDir string) error {
+	skillsFS, err := embeddedSkillsFS()
+	if err != nil {
+		return fmt.Errorf("sub embedded skills fs: %w", err)
+	}
+	entries, err := fs.ReadDir(skillsFS, "super-code/critique-profiles")
+	if err != nil {
+		return fmt.Errorf("read embedded critique-profiles: %w", err)
+	}
+	if err := os.MkdirAll(dstDir, 0o755); err != nil {
+		return fmt.Errorf("mkdir %s: %w", dstDir, err)
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		raw, err := fs.ReadFile(skillsFS, path.Join("super-code/critique-profiles", e.Name()))
+		if err != nil {
+			return fmt.Errorf("read embedded profile %s: %w", e.Name(), err)
+		}
+		if err := os.WriteFile(filepath.Join(dstDir, e.Name()), raw, 0o644); err != nil {
+			return fmt.Errorf("write profile %s: %w", e.Name(), err)
+		}
+	}
+	return nil
+}
+
 func loadCritiqueTemplates(skillsDir string) (map[string]string, error) {
+	if strings.TrimSpace(skillsDir) == "" {
+		skillsFS, err := embeddedSkillsFS()
+		if err != nil {
+			return nil, fmt.Errorf("sub embedded skills fs: %w", err)
+		}
+		return loadCritiqueTemplatesFS(skillsFS, "embedded supercode.AssetsFS/skills")
+	}
+	return loadCritiqueTemplatesFS(os.DirFS(skillsDir), skillsDir)
+}
+
+func loadCritiqueTemplatesFS(skillsFS fs.FS, label string) (map[string]string, error) {
 	sources := make(map[string]string)
-	scratchRaw, err := os.ReadFile(filepath.Join(skillsDir, "scratch.tmpl.md"))
+	scratchRaw, err := fs.ReadFile(skillsFS, "scratch.tmpl.md")
 	if err != nil {
 		return nil, fmt.Errorf("read scratch.tmpl.md: %w", err)
 	}
 	sources["scratch.tmpl.md"] = string(scratchRaw)
 
-	superCodeDir := filepath.Join(skillsDir, "super-code")
-	err = filepath.WalkDir(superCodeDir, func(p string, d fs.DirEntry, err error) error {
+	err = fs.WalkDir(skillsFS, "super-code", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() || !strings.HasSuffix(d.Name(), ".tmpl.md") {
 			return nil
 		}
-		rel, err := filepath.Rel(skillsDir, p)
+		raw, err := fs.ReadFile(skillsFS, p)
 		if err != nil {
 			return err
 		}
-		raw, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		sources[filepath.ToSlash(rel)] = string(raw)
+		sources[p] = string(raw)
 		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("load super-code templates: %w", err)
 	}
 	if _, ok := sources["super-code/product-critique-prompt.tmpl.md"]; !ok {
-		return nil, fmt.Errorf("missing super-code/product-critique-prompt.tmpl.md under %s", skillsDir)
+		return nil, fmt.Errorf("missing super-code/product-critique-prompt.tmpl.md under %s", label)
 	}
 	return sources, nil
 }

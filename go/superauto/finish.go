@@ -4,14 +4,13 @@ import (
 	"fmt"
 	"strings"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/bd"
 	"github.com/alepar/super/fsx"
 	"github.com/alepar/super/git"
 	"github.com/alepar/super/shell"
 	"github.com/alepar/super/wf"
 )
-
-const HandoffScript = "{assets}/super-code/scripts/handoff"
 
 type MenuAnswer string
 
@@ -81,6 +80,15 @@ type (
 //   - optional bd.Close ONLY when BeadOrEpicID != "" && Assessment.Ready && humanAccepted
 //   - Done terminal with PartialWhen(!in.Assessment.Ready)
 func Finish() wf.Child[FinishInput, FinishResult] {
+	d := wf.New("finish")
+	return buildFinish(d, d.Assets(supercode.AssetsFS, "skills"))
+}
+
+func finishChild(assets wf.AssetSet) wf.Child[FinishInput, FinishResult] {
+	return buildFinish(wf.New("finish"), assets)
+}
+
+func buildFinish(d *wf.Def, assets wf.AssetSet) wf.Child[FinishInput, FinishResult] {
 	type (
 		HandOffCheck     struct{}
 		HandOff          struct{}
@@ -98,7 +106,6 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		CloseDecision    struct{}
 	)
 
-	d := wf.New("finish")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	coordinatorP := d.Param(CoordinatorParam)
@@ -151,9 +158,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return p, nil
 	}
 
+	handoffRef := assets.File("super-code/scripts/handoff").Ref()
+	stopRef := assets.File("super-code/scripts/stop-run-processes").Ref()
 	handoffCheck := wf.NewCompute[HandOffCheck](d, planHandoff).Observes(landTip)
 	coordinatorCheck := wf.NewCompute[CoordinatorCheck](d, planHandoff).Observes(landTip)
-	handOff := shell.Command[HandOff](d, shell.Run("bash", HandoffScript, "{handoff}", "{coordinator}", "{branch}", "{tip}").WithStdin("{handoffMessage}").In("{workdir}"))
+	handOff := shell.Command[HandOff](d, shell.Run("bash", handoffRef, "{handoff}", "{coordinator}", "{branch}", "{tip}").WithStdin("{handoffMessage}").In("{workdir}"))
 	handedOff := wf.NewCompute[HandedOff](d, func(wf.Ctx) (FinishOutcome, error) { return FinishHandedOffOutcome, nil })
 
 	menu := wf.NewGate[Menu, MenuAnswer](d,
@@ -172,9 +181,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	keep := wf.NewCompute[Keep](d, func(wf.Ctx) (FinishOutcome, error) { return FinishKeptOutcome, nil })
 	discard := wf.NewCompute[Discard](d, func(wf.Ctx) (FinishOutcome, error) { return FinishDiscardedOutcome, nil })
 
-	stop := InvokeBase[CleanupStop](d, StopRunProcesses, wf.PathTemplate("{worktree}"))
+	stop := InvokeBase[CleanupStop](d, stopRunProcessesScript(assets), wf.PathTemplate("{worktree}"))
 	removeWorktree := wf.NewCompute[CleanupRemove](d, func(wf.Ctx) (bool, error) { return true, nil })
-	stopCheck := shell.Observe(shell.Run("bash", "{assets}/super-code/scripts/stop-run-processes", "--check", wf.PathTemplate("{worktree}")).In("."))
+	stopCheck := shell.Observe(shell.Run("bash", stopRef, "--check", wf.PathTemplate("{worktree}")).In("."))
 	facts := wf.NewCompute[RecordCleanup](d, func(c wf.Ctx) (CleanupFacts, error) {
 		in := wf.InputOf[FinishInput](c)
 		present, err := wf.Observed(c, fsx.Exists("{worktree}"))

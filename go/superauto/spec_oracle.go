@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -127,8 +126,6 @@ type specOracleFreezeObsRaw struct {
 	PorcelainLines []string         `json:"porcelainLines,omitempty"`
 	HasSymlink     bool             `json:"hasSymlink,omitempty"`
 	ExtraEntries   []string         `json:"extraEntries,omitempty"`
-	AbsVisibleRoot string           `json:"absVisibleRoot"`
-	AbsOracleDir   string           `json:"absOracleDir"`
 	Files          []OracleFileHash `json:"files,omitempty"`
 }
 
@@ -136,10 +133,7 @@ type specOracleFreezeOut struct {
 	OracleActive          bool             `json:"oracleActive"`
 	WorktreeClean         bool             `json:"worktreeClean"`
 	DisableReason         string           `json:"disableReason,omitempty"`
-	OracleDir             string           `json:"oracleDir,omitempty"`
-	VisibleRootDir        string           `json:"visibleRootDir,omitempty"`
-	VisibleDir            string           `json:"visibleDir,omitempty"`
-	VisibleManifest       string           `json:"visibleManifest,omitempty"`
+	HasVisibleCases       bool             `json:"hasVisibleCases,omitempty"`
 	ManifestJSON          string           `json:"manifestJson"`
 	ManifestSHA256        string           `json:"manifestSha256,omitempty"`
 	VisibleManifestJSON   string           `json:"visibleManifestJson"`
@@ -151,8 +145,6 @@ type specOracleFreezeOut struct {
 
 type specOracleEvalReq struct {
 	IntegrationWorktree   string           `json:"integrationWorktree"`
-	VisibleRootDir        string           `json:"visibleRootDir"`
-	OracleDir             string           `json:"oracleDir"`
 	ManifestSHA256        string           `json:"manifestSha256"`
 	VisibleManifestSHA256 string           `json:"visibleManifestSha256"`
 	Cases                 []OracleCase     `json:"cases"`
@@ -427,7 +419,7 @@ def emit(d):
     sys.exit(0)
 
 if len(sys.argv) < 4:
-    emit(dict(gitStatusOk=False, dirtyError="missing arguments", absVisibleRoot="", absOracleDir=""))
+    emit(dict(gitStatusOk=False, dirtyError="missing arguments"))
 
 vis_root = sys.argv[1]
 oracle_dir = sys.argv[2]
@@ -518,8 +510,6 @@ emit(dict(
     porcelainLines=porcelain,
     hasSymlink=has_symlink,
     extraEntries=extra_entries,
-    absVisibleRoot=abs_vis,
-    absOracleDir=abs_oracle,
     files=files,
 ))
 `
@@ -542,8 +532,6 @@ func buildSpecOracleEvalReqJSON(freeze specOracleFreezeOut, integrationWorktree 
 	waived = slices.Compact(waived)
 	req := specOracleEvalReq{
 		IntegrationWorktree:   integrationWorktree,
-		VisibleRootDir:        freeze.VisibleRootDir,
-		OracleDir:             freeze.OracleDir,
 		ManifestSHA256:        freeze.ManifestSHA256,
 		VisibleManifestSHA256: freeze.VisibleManifestSHA256,
 		Cases:                 freeze.Cases,
@@ -634,18 +622,10 @@ func buildSpecOracleFreeze(oracleOut SpecOracleOutput, prePorcelain []string, in
 	fullJSON := string(fullBytes) + "\n"
 	visJSON := string(visBytes) + "\n"
 
-	var visDir, visManifestPath string
-	if len(visibleCases) > 0 && raw.AbsVisibleRoot != "" {
-		visDir = raw.AbsVisibleRoot
-		visManifestPath = filepath.Join(raw.AbsVisibleRoot, "visible-manifest.json")
-	}
 	out := specOracleFreezeOut{
 		OracleActive:          true,
 		WorktreeClean:         true,
-		OracleDir:             raw.AbsOracleDir,
-		VisibleRootDir:        raw.AbsVisibleRoot,
-		VisibleDir:            visDir,
-		VisibleManifest:       visManifestPath,
+		HasVisibleCases:       len(visibleCases) > 0,
 		ManifestJSON:          fullJSON,
 		ManifestSHA256:        sha256HexString(fullJSON),
 		VisibleManifestJSON:   visJSON,
@@ -684,9 +664,8 @@ def emit(d):
     sys.stdout.write(json.dumps(d))
     sys.exit(0)
 
-records_anchor = ""
-if len(sys.argv) >= 2:
-    records_anchor = sys.argv[1].strip()
+vis_root = sys.argv[1].strip() if len(sys.argv) >= 2 else ""
+held_root = sys.argv[2].strip() if len(sys.argv) >= 3 else ""
 
 raw_in = sys.stdin.read().strip()
 if not raw_in:
@@ -698,8 +677,11 @@ except Exception as ex:
     emit(dict(ran=False, evalUnavailable=True, integrityOk=True, unavailableReason="invalid eval request json: " + str(ex)))
 
 wt = str(req.get("integrationWorktree") or "").strip()
-vis_root = str(req.get("visibleRootDir") or "").strip()
-held_root = str(req.get("oracleDir") or "").strip()
+if not vis_root:
+    vis_root = str(req.get("visibleRootDir") or "").strip()
+if not held_root:
+    held_root = str(req.get("oracleDir") or "").strip()
+records_anchor = held_root or vis_root
 want_manifest_sha = str(req.get("manifestSha256") or "").strip()
 want_vis_manifest_sha = str(req.get("visibleManifestSha256") or "").strip()
 cases = list(req.get("cases") or [])
@@ -1129,7 +1111,9 @@ emit(dict(
 
 func observeSpecOracleEval(stdinField string) wf.Observation[shell.Result] {
 	return shell.Observe(
-		shell.Run("python3", "-c", specOracleEvalPy, inRecords(SpecOracleDirPath)).
+		shell.Run("python3", "-c", specOracleEvalPy,
+			inRecords(SpecOracleVisibleRootPath),
+			inRecords(SpecOracleDirPath)).
 			WithStdin("{" + stdinField + "}").
 			In("."),
 	)
@@ -1186,7 +1170,7 @@ func sanitizeHeldOutText(s, oracleDir string) string {
 	return heldoutPathLeakRE.ReplaceAllString(s, "<heldout-check>")
 }
 
-func buildSpecOracleAdjudicateRecord(adj SpecOracleAdjudication, freeze specOracleFreezeOut, eval specOracleEvalOut) specOracleAdjudicateRecordOut {
+func buildSpecOracleAdjudicateRecord(adj SpecOracleAdjudication, freeze specOracleFreezeOut, eval specOracleEvalOut, oracleDir string) specOracleAdjudicateRecordOut {
 	caseByID := make(map[string]OracleCase, len(freeze.Cases))
 	for _, c := range freeze.Cases {
 		caseByID[c.ID] = c
@@ -1224,15 +1208,15 @@ func buildSpecOracleAdjudicateRecord(adj SpecOracleAdjudication, freeze specOrac
 			if tier == OracleTierHeldOut {
 				// Held-out cases keep their scripts/commands opaque to fix workers;
 				// FinalAcceptanceReplay verifies held-out closure deterministically.
-				ev = sanitizeHeldOutText(ev, freeze.OracleDir)
+				ev = sanitizeHeldOutText(ev, oracleDir)
 				if obsTail != "" {
-					ev += "\nObserved failing symptom (exit " + fmt.Sprintf("%d", er.ExitCode) + "):\n" + sanitizeHeldOutText(obsTail, freeze.OracleDir)
+					ev += "\nObserved failing symptom (exit " + fmt.Sprintf("%d", er.ExitCode) + "):\n" + sanitizeHeldOutText(obsTail, oracleDir)
 				}
 				reqNote := ""
 				if len(oc.RequirementIDs) > 0 {
 					reqNote = " [" + strings.Join(oc.RequirementIDs, ", ") + "]"
 				}
-				claim = fmt.Sprintf("[SpecOracle %s%s] %s", cid, reqNote, sanitizeHeldOutText(oneLine(j.Rationale), freeze.OracleDir))
+				claim = fmt.Sprintf("[SpecOracle %s%s] %s", cid, reqNote, sanitizeHeldOutText(oneLine(j.Rationale), oracleDir))
 			} else {
 				if obsTail != "" {
 					ev += "\nObserved failing oracle output:\n" + obsTail
@@ -1268,7 +1252,7 @@ func buildSpecOracleAdjudicateRecord(adj SpecOracleAdjudication, freeze specOrac
 				Paths:                j.Paths,
 				Claim:                claim,
 				Evidence:             ev,
-				FixShape:             sanitizeHeldOutText(strings.TrimSpace(j.FixGuidance), freeze.OracleDir),
+				FixShape:             sanitizeHeldOutText(strings.TrimSpace(j.FixGuidance), oracleDir),
 				LedgerID:             RoastID("spec-oracle:"+cid, cid),
 				Repro:                repro,
 			})

@@ -45,7 +45,7 @@ func TestStubsCompileAndLint(t *testing.T) {
 				t.Errorf("%s: name lacks the stub- prefix", c.name)
 			}
 		}
-		if ps := c.def.Assets(fixtureAssets(t)).Lint(); len(ps) != 0 {
+		if ps := c.def.Lint(); len(ps) != 0 {
 			t.Errorf("%s: lint problems: %v", c.name, ps)
 		}
 		n := 0

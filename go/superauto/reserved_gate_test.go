@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/form"
 	"github.com/alepar/super/git"
 	"github.com/alepar/super/wf"
@@ -74,12 +75,10 @@ func finishTestWorld() *wftest.World {
 
 func TestReservedFinishGateDelivery(t *testing.T) {
 	t.Parallel()
-	assets := skillsRootDir(t)
 	for _, gate := range []string{"Menu", "ConfirmDiscard"} {
 		t.Run(gate, func(t *testing.T) {
 			factory := func() *wftest.Sim {
 				return wftest.New(finishTestHarness(),
-					wftest.WithAssets(assets),
 					wftest.WithParams(finishTestParams(t)),
 					wftest.WithWorld(finishTestWorld()))
 			}
@@ -103,6 +102,7 @@ func landInfraTestHarness() *wf.Def {
 		Done    struct{}
 	)
 	d := wf.New("land-infra-harness")
+	assets := d.Assets(supercode.AssetsFS, "skills")
 	d.Param("slug")
 	sg := wf.NewSpawnGraph[RunLand](d, func(wf.Ctx) (wf.GraphSpec, error) {
 		return wf.GraphSpec{
@@ -123,7 +123,7 @@ func landInfraTestHarness() *wf.Def {
 			}},
 		}, nil
 	}).
-		Template("land-task", landTaskChild().Def()).
+		Template("land-task", landTaskChild(assets).Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 2, MaxExpandRounds: 2}).
 		OnSiblingFailure(wf.ContinueSiblings)
 	done := wf.NewTerminal[Done](d, wf.Success)
@@ -151,7 +151,6 @@ func TestReservedLandInfraGateDelivery(t *testing.T) {
 // land-task LandInfraGate, and DesignGate wf.Reserved gates covered above.
 func TestReservedDesignGateDelivery(t *testing.T) {
 	t.Parallel()
-	assets := skillsRootDir(t)
 	spec := form.MustParse[form.RepoPath]("docs/super-code/specs/demo/design.md")
 	plan := DesignPlan{
 		SpecPath: &spec,
@@ -177,27 +176,25 @@ func TestReservedDesignGateDelivery(t *testing.T) {
 				wftest.Set(w, git.WorktreeList("."), []git.Worktree{})
 				wftest.Set(w, git.Status(".worktrees/super-code/demo"), git.StatusResult{Clean: true})
 				params := map[string]string{
-					"goal":                     "demo goal",
-					"slug":                     "demo",
-					"runTag":                   "demo-tag",
-					"repo":                     ".",
-					"base":                     "main",
-					"tools":                    DefaultTools,
-					"skillVersion":             "0.1.0",
-					"suite-command":            "true",
-					"build-command":            "",
-					DesignModeParam:            string(DesignModeInteractive),
-					OrientParam:                string(DepthOff),
-					DesignRoastParam:           string(DepthOff),
-					CodeRoastParam:             string(DepthOff),
-					measurementExecutableParam: "super",
+					"goal":           "demo goal",
+					"slug":           "demo",
+					"runTag":         "demo-tag",
+					"repo":           ".",
+					"base":           "main",
+					"tools":          DefaultTools,
+					"skillVersion":   "0.1.0",
+					"suite-command":  "true",
+					"build-command":  "",
+					DesignModeParam:  string(DesignModeInteractive),
+					OrientParam:      string(DepthOff),
+					DesignRoastParam: string(DepthOff),
+					CodeRoastParam:   string(DepthOff),
 				}
 				if tc.name == EntrySuperCode {
 					params["pluginRepo"] = DefaultPluginRepo
 					params["pluginRef"] = "v0.1.0"
 				}
 				return wftest.New(tc.def,
-					wftest.WithAssets(assets),
 					wftest.WithParams(params),
 					wftest.WithOptions(tc.opts),
 					wftest.WithWorld(w))
@@ -233,7 +230,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 		t.Fatalf("add delivery scenarios for changed finish gates: %v", tested)
 	}
 	landGates := 0
-	for _, state := range wf.Inspect(landTaskChild().Def()).States {
+	for _, state := range wf.Inspect(landTaskChild(wf.New("probe").Assets(supercode.AssetsFS, "skills")).Def()).States {
 		if state.Reservation == "reserved" {
 			tested[state.Name] = state
 			landGates++

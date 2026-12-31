@@ -325,7 +325,6 @@ func TestUsageLabelsOfflineSummaryAndRender(t *testing.T) {
 	def := SuperRoast()
 	e := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: t.TempDir(),
 		StateRoot: stateDir,

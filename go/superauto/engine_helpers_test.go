@@ -9,12 +9,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
 	"unicode/utf8"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/shell"
 	"github.com/alepar/super/wf"
 	"github.com/alepar/super/wftest"
@@ -213,25 +213,7 @@ func derive(t *testing.T, ws string, entry string, params ...string) (map[string
 
 func buildVersion(t *testing.T) string {
 	t.Helper()
-	bc, ok := Build()
-	if !ok {
-		t.Fatal("no build checkout")
-	}
-	v, err := checkoutVersion(bc.SkillsDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return v
-}
-
-type suiteProbe struct{}
-
-func helperArgv(t *testing.T, f SuiteFlags) []string {
-	t.Helper()
-	d := wf.New("suite-probe")
-	d.Param(SuiteParam)
-	SuiteStep[suiteProbe](d, f)
-	return wf.Inspect(d).States[0].Argv
+	return supercode.Version
 }
 
 type scriptRepo struct {
@@ -281,20 +263,11 @@ func (r *scriptRepo) commit(path, text string) {
 	r.git("commit", "-q", "-m", "c "+path)
 }
 
-func (r *scriptRepo) receiptPath() string { return filepath.Join(r.records, "suite-receipt.json") }
+func (r *scriptRepo) receiptPath() string { return filepath.Join(r.records, SuiteReceiptFile) }
 
-func (r *scriptRepo) suite(f SuiteFlags, cmd string) (int, string) {
+func (r *scriptRepo) suite(cmd string) (int, string) {
 	r.t.Helper()
-	argv := slices.Clone(helperArgv(r.t, f))
-	for i, a := range argv {
-		if a == wf.PathTemplate("{records}") {
-			a = "{records}"
-		}
-		a = strings.ReplaceAll(a, "{suite-command}", "echo run >> "+r.log+"; "+cmd)
-		a = strings.ReplaceAll(a, "{records}", r.records)
-		argv[i] = strings.ReplaceAll(a, "{slug}", "demo")
-	}
-	c := exec.Command(argv[0], argv[1:]...)
+	c := exec.Command("bash", "-c", verifySuiteScript, "verify-suite", "echo run >> "+r.log+"; "+cmd, r.receiptPath())
 	c.Dir = r.dir
 	c.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
 	out, err := c.Output()
@@ -304,20 +277,15 @@ func (r *scriptRepo) suite(f SuiteFlags, cmd string) (int, string) {
 	} else if err != nil {
 		r.t.Fatal(err)
 	}
+	raw, err := os.ReadFile(r.receiptPath())
+	if err == nil {
+		if parsed, perr := ParseSuiteReceiptFile(string(raw)); perr == nil {
+			r.last = parsed
+			return code, string(out)
+		}
+	}
 	r.last = wf.RunResult{Exit: code, Stdout: string(out)}
-	r.writeReceipt(r.last)
 	return code, string(out)
-}
-
-func (r *scriptRepo) writeReceipt(run wf.RunResult) {
-	r.t.Helper()
-	b, err := json.Marshal(run)
-	if err != nil {
-		r.t.Fatal(err)
-	}
-	if err := os.WriteFile(r.receiptPath(), b, 0o644); err != nil {
-		r.t.Fatal(err)
-	}
 }
 
 func (r *scriptRepo) measurement() SuiteMeasurement {
@@ -350,8 +318,3 @@ func (r *scriptRepo) runs() int {
 	b, _ := os.ReadFile(r.log)
 	return strings.Count(string(b), "run\n")
 }
-
-var (
-	sweepFlags  = SuiteFlags{OnRed: SuiteFixOnce}
-	finishFlags = SuiteFlags{OnRed: SuiteStall, SkipIfGreen: true}
-)

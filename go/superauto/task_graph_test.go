@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/form"
 	"github.com/alepar/super/fsx"
 	"github.com/alepar/super/git"
@@ -279,6 +280,7 @@ func runLandSubWithHandlers(t *testing.T, repo, intTree, taskTree, branch, taskH
 		Done    struct{}
 	)
 	d := wf.New("land-harness")
+	assets := d.Assets(supercode.AssetsFS, "skills")
 	d.Param("slug")
 	sg := wf.NewSpawnGraph[RunLand](d, func(wf.Ctx) (wf.GraphSpec, error) {
 		return wf.GraphSpec{
@@ -299,7 +301,7 @@ func runLandSubWithHandlers(t *testing.T, repo, intTree, taskTree, branch, taskH
 			}},
 		}, nil
 	}).
-		Template("land-task", landTaskChild().Def()).
+		Template("land-task", landTaskChild(assets).Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 2, MaxExpandRounds: 2}).
 		OnSiblingFailure(wf.ContinueSiblings)
 	done := wf.NewTerminal[Done](d, wf.Success)
@@ -314,7 +316,6 @@ func runLandSubWithHandlers(t *testing.T, repo, intTree, taskTree, branch, taskH
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -490,6 +491,7 @@ func TestLandTaskInfraErrorGateRetryPreservesDownstreamNodes(t *testing.T) {
 		Done     struct{}
 	)
 	d := wf.New("land-retry-harness")
+	assets := d.Assets(supercode.AssetsFS, "skills")
 	d.Param("slug")
 	specPath, err := form.Parse[form.RepoPath]("docs/spec.md")
 	if err != nil {
@@ -505,8 +507,8 @@ func TestLandTaskInfraErrorGateRetryPreservesDownstreamNodes(t *testing.T) {
 			},
 		}, "demo", intTree, intBranch, baseSHA, "true", ""), nil
 	}).
-		Template("task-worker", taskWorkerChild().Def()).
-		Template("land-task", landTaskChild().Def()).
+		Template("task-worker", taskWorkerChild(assets).Def()).
+		Template("land-task", landTaskChild(assets).Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 8, MaxDepth: 4, MaxExpandRounds: 4}).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onTaskNodeSettled)
@@ -529,7 +531,6 @@ func TestLandTaskInfraErrorGateRetryPreservesDownstreamNodes(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -827,7 +828,6 @@ func TestTaskGraphEnforcesParallelParam(t *testing.T) {
 			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },

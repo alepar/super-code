@@ -24,15 +24,15 @@ func linkedSuiteRepo(t *testing.T) (*scriptRepo, *scriptRepo) {
 	return client, engine
 }
 
-// A change to either repository after a green run is a different identity: the
-// finish runs, and the measurement says pass only when the new tree is clean.
-// An engine HEAD change with an unchanged client tip never skips.
+// A change to either repository after a green run produces a fresh measurement:
+// verifySuiteScript passes only when the new tree is clean and fails fast as
+// invalid on dirty or broken trees without running the suite command.
 func TestSuiteIdentityRejectsChangedInputs(t *testing.T) {
 	t.Parallel()
 	for _, kind := range []string{"engine-commit", "client-commit", "engine-unstaged", "engine-staged", "engine-untracked", "client-unstaged", "client-staged", "client-untracked", "retarget", "missing-link"} {
 		t.Run(kind, func(t *testing.T) {
 			c, e := linkedSuiteRepo(t)
-			if code, _ := c.suite(finishFlags, "true"); code != 0 {
+			if code, _ := c.suite("true"); code != 0 {
 				t.Fatal(code)
 			}
 			tip := c.git("rev-parse", "HEAD")
@@ -69,13 +69,18 @@ func TestSuiteIdentityRejectsChangedInputs(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if code, _ := c.suite(finishFlags, "true"); code == suiteExitSkipped || c.runs() != 2 {
-				t.Fatalf("changed %s reused green: exit=%d runs=%d", kind, code, c.runs())
-			}
+			code, _ := c.suite("true")
 			m := c.measurement()
 			want := "pass"
+			wantRuns := 2
+			wantCode := 0
 			if strings.Contains(kind, "staged") || strings.Contains(kind, "untracked") || kind == "missing-link" {
 				want = "invalid"
+				wantRuns = 1
+				wantCode = 1
+			}
+			if code != wantCode || c.runs() != wantRuns {
+				t.Fatalf("changed %s: exit=%d (want %d) runs=%d (want %d)", kind, code, wantCode, c.runs(), wantRuns)
 			}
 			if m.Status != want {
 				t.Fatalf("status=%v, want %s", m.Status, want)
@@ -102,7 +107,7 @@ func TestSuiteIdentityMeasurementOutcomes(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, _ := linkedSuiteRepo(t)
-			if code, _ := c.suite(sweepFlags, tc.cmd); code != tc.exit {
+			if code, _ := c.suite(tc.cmd); code != tc.exit {
 				t.Fatalf("exit %d want %d", code, tc.exit)
 			}
 			m := c.measurement()
@@ -115,17 +120,12 @@ func TestSuiteIdentityMeasurementOutcomes(t *testing.T) {
 			if tc.status == "invalid" && m.Before == m.After {
 				t.Fatalf("invalid run measured one identity: %+v", m)
 			}
-			if tc.status != "pass" {
-				if code, _ := c.suite(finishFlags, "true"); code == suiteExitSkipped {
-					t.Fatalf("a %s receipt skipped", tc.status)
-				}
-			}
 		})
 	}
 }
 
 // The identity is the actual link target on every observation, before and after
-// the command, and a skip needs the same pair.
+// the command.
 func TestSuiteIdentityResolvesActualTargetBeforeAndAfter(t *testing.T) {
 	t.Parallel()
 	c, e := linkedSuiteRepo(t)
@@ -140,19 +140,16 @@ func TestSuiteIdentityResolvesActualTargetBeforeAndAfter(t *testing.T) {
 	if err := os.Symlink(target, link); err != nil {
 		t.Fatal(err)
 	}
-	if code, _ := c.suite(sweepFlags, "true"); code != 0 {
+	if code, _ := c.suite("true"); code != 0 {
 		t.Fatal(code)
 	}
 	m := c.measurement()
 	if m.Status != "pass" || m.Before.EngineTarget != target || m.Before.Engine.Root != e.dir || m.Before.Client.Root != c.dir || m.Before.Engine.Revision != e.git("rev-parse", "HEAD") || m.Before.Client.Revision != c.git("rev-parse", "HEAD") || m.Before != m.After {
 		t.Fatalf("wrong actual identity: %+v", m)
 	}
-	if code, _ := c.suite(finishFlags, "true"); code != suiteExitSkipped {
-		t.Fatalf("unchanged linked pair did not skip: %d", code)
-	}
 	other := filepath.Join(t.TempDir(), "clone")
 	e.git("clone", "-q", e.dir, other)
-	if code, _ := c.suite(sweepFlags, "ln -sfn '"+other+"' go/.engine"); code != 0 {
+	if code, _ := c.suite("ln -sfn '" + other + "' go/.engine"); code != 0 {
 		t.Fatal(code)
 	}
 	m = c.measurement()
@@ -166,7 +163,7 @@ func TestSuiteIdentityResolvesActualTargetBeforeAndAfter(t *testing.T) {
 func TestSuiteIdentityRecordsRootIsOutsideTheTree(t *testing.T) {
 	t.Parallel()
 	c, _ := linkedSuiteRepo(t)
-	if code, _ := c.suite(sweepFlags, "true"); code != 0 {
+	if code, _ := c.suite("true"); code != 0 {
 		t.Fatal(code)
 	}
 	m := c.measurement()
@@ -174,8 +171,8 @@ func TestSuiteIdentityRecordsRootIsOutsideTheTree(t *testing.T) {
 		t.Fatalf("records outside the checkout: %+v", m)
 	}
 	c.write("docs/super-code/runs/demo/run.md", "in-tree run artifact\n")
-	if code, _ := c.suite(sweepFlags, "true"); code != 0 {
-		t.Fatal(code)
+	if code, _ := c.suite("true"); code == 0 {
+		t.Fatal("dirty checkout unexpectedly passed pre-suite cleanliness gate")
 	}
 	if m := c.measurement(); m.Status != "invalid" {
 		t.Errorf("an untracked file in the checkout measured %+v, want invalid: no run directory is excluded", m)

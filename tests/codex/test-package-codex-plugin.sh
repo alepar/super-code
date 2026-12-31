@@ -141,6 +141,24 @@ EOF
 
 echo "Codex package archive tests"
 
+PACKAGE_REPO="$REPO_ROOT"
+if [[ -n "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=all -- .codex-plugin CODE_OF_CONDUCT.md LICENSE README.md assets hooks skills scripts/package-codex-plugin.sh)" ]]; then
+  PACKAGE_REPO="$TEST_ROOT/package-repo"
+  git clone -q --no-local "$REPO_ROOT" "$PACKAGE_REPO"
+  for rel in .codex-plugin CODE_OF_CONDUCT.md LICENSE README.md assets hooks skills scripts/package-codex-plugin.sh; do
+    rm -rf "${PACKAGE_REPO:?}/$rel"
+    if [[ -e "$REPO_ROOT/$rel" ]]; then
+      mkdir -p "$(dirname "$PACKAGE_REPO/$rel")"
+      cp -a "$REPO_ROOT/$rel" "$PACKAGE_REPO/$rel"
+    fi
+  done
+  git -C "$PACKAGE_REPO" add -A
+  if [[ -n "$(git -C "$PACKAGE_REPO" status --porcelain)" ]]; then
+    git -C "$PACKAGE_REPO" -c user.name=Test -c user.email=test@example.invalid commit -q -m "working-tree snapshot"
+  fi
+fi
+SCRIPT_UNDER_TEST="$PACKAGE_REPO/scripts/package-codex-plugin.sh"
+
 metadata_source="$TEST_ROOT/metadata-source"
 archive="$TEST_ROOT/super-code"
 default_meta_archive="$TEST_ROOT/super-code-default-meta.zip"
@@ -149,8 +167,8 @@ extracted="$TEST_ROOT/extracted"
 tar_extracted="$TEST_ROOT/tar-extracted"
 write_metadata_fixture "$metadata_source"
 
-source_hooks="$(python3 -c 'import json; print(json.load(open("'"$REPO_ROOT"'/.codex-plugin/plugin.json")).get("hooks"))')"
-assert_equals "$source_hooks" "./hooks/hooks-codex.json" "source Codex manifest names the Codex-only hook file"
+source_has_hooks="$(python3 -c 'import json; print("hooks" in json.load(open("'"$REPO_ROOT"'/.codex-plugin/plugin.json")))')"
+assert_equals "$source_has_hooks" "False" "source Codex manifest has no hooks field"
 
 if default_meta_output="$("$SCRIPT_UNDER_TEST" --allow-dirty --output "$default_meta_archive" 2>&1)"; then
   pass "package script works without --metadata-source using in-repo openai.yaml"
@@ -180,15 +198,15 @@ assert_contains "$output" "SHA-256: $zip_checksum" "reports the ZIP archive chec
 extract_archive "$archive" "$extracted"
 
 archive_paths="$(list_archive "$archive" | normalize_archive_paths)"
-unexpected_pattern='(^super-code/|^superpowers/|^\.agents/|^go/|^go\.mod$|^go\.sum$|^hooks/(hooks\.json|session-start|session-start-runblock|hooks-cursor\.json)$|package\.json$|^\.git|^\.pytest_cache|^\.ruff_cache|^scripts/|^tests/|^docs/|^evals/|^lib/|^\.claude|^\.cursor|^\.devin|^\.hermes|^\.kimi|^\.opencode|^\.pi|^AGENTS\.md$|^COORDINATOR\.md$|^CLAUDE\.md$|^GEMINI\.md$|^RELEASE-NOTES\.md$|^CHANGELOG\.md$)'
+unexpected_pattern='(^super-code/|^superpowers/|^\.agents/|^go/|^go\.mod$|^go\.sum$|^embed(_test)?\.go$|^hooks(/|$)|package\.json$|^\.git|^\.pytest_cache|^\.ruff_cache|^scripts/|^tests/|^docs/|^evals/|^lib/|^\.claude|^\.cursor|^\.devin|^\.hermes|^\.kimi|^\.opencode|^\.pi|^AGENTS\.md$|^COORDINATOR\.md$|^CLAUDE\.md$|^GEMINI\.md$|^RELEASE-NOTES\.md$|^CHANGELOG\.md$)'
 assert_not_matches "$archive_paths" "$unexpected_pattern" "archive excludes source-only and Go module paths"
 assert_contains "$archive_paths" ".codex-plugin/plugin.json" "archive includes Codex manifest"
-codex_hook_paths="$(printf '%s\n' "$archive_paths" | grep -E '^hooks(/|$)' | tr '\n' ' ')"
-assert_equals "$codex_hook_paths" "hooks hooks/hooks-codex.json hooks/run-block.sh hooks/run-hook.cmd hooks/session-start-codex " "archive carries exactly the Codex hook files"
-for hook in hooks/session-start-codex hooks/run-hook.cmd; do
-  if [[ -x "$extracted/$hook" ]]; then pass "archive keeps $hook executable"; else fail "archive keeps $hook executable"; fi
-done
-assert_not_matches "$archive_paths" '^hooks/(hooks\.json|session-start|session-start-runblock|hooks-cursor\.json)$' "archive excludes the Claude Code hook files"
+assert_not_matches "$archive_paths" '^hooks(/|$)' "archive excludes hooks directory"
+if [[ ! -e "$extracted/hooks" ]]; then
+  pass "extracted archive has no hooks directory"
+else
+  fail "extracted archive has no hooks directory"
+fi
 assert_contains "$archive_paths" "skills/super-code/SKILL.md" "archive includes super-code skill"
 assert_contains "$archive_paths" "skills/super-roast/SKILL.md" "archive includes super-roast skill"
 assert_contains "$archive_paths" "skills/super-code/agents/openai.yaml" "archive includes OpenAI skill metadata for super-code"
@@ -198,9 +216,9 @@ assert_contains "$(read_archive_file "$archive" skills/super-code/agents/openai.
 assert_contains "$archive_paths" "assets/app-icon.png" "archive includes app icon"
 assert_contains "$archive_paths" "assets/superpowers-small.svg" "archive includes composer icon"
 
-manifest_summary="$(read_archive_file "$archive" .codex-plugin/plugin.json | python3 -c 'import json,sys; data=json.load(sys.stdin); print("\t".join([data["name"], data["version"], data["skills"], str(data.get("hooks"))]))')"
+manifest_summary="$(read_archive_file "$archive" .codex-plugin/plugin.json | python3 -c 'import json,sys; data=json.load(sys.stdin); print("\t".join([data["name"], data["version"], data["skills"], str("hooks" in data)]))')"
 expected_version="$(python3 -c 'import json; print(json.load(open("'"$REPO_ROOT"'/.codex-plugin/plugin.json"))["version"])')"
-assert_equals "$manifest_summary" "super-code	$expected_version	./skills/	$source_hooks" "archive manifest preserves source hooks"
+assert_equals "$manifest_summary" "super-code	$expected_version	./skills/	False" "archive manifest has no hooks field"
 
 skill_count="$(find "$extracted/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
 metadata_count="$(find "$extracted/skills" -path '*/agents/openai.yaml' -type f | wc -l | tr -d ' ')"
@@ -298,7 +316,7 @@ assert_contains "$present_output" "ERROR: metadata source is incomplete" \
   "incomplete metadata reports clear error"
 
 dirty_repo="$TEST_ROOT/dirty-repo"
-git clone -q --no-local "$REPO_ROOT" "$dirty_repo"
+git clone -q --no-local "$PACKAGE_REPO" "$dirty_repo"
 printf '\n# dirty fixture\n' >>"$dirty_repo/README.md"
 set +e
 dirty_output="$(

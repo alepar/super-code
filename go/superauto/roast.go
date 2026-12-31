@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/form"
 	"github.com/alepar/super/git"
 	"github.com/alepar/super/shell"
@@ -373,6 +374,7 @@ func checkRoastReport(r RoastReportResult) error {
 // judging states get MCP, and the tiers of its scouts and of the steps that
 // group and check their findings.
 type roastBuild struct {
+	assets         wf.AssetSet
 	suffix         string
 	modeLabel      string
 	mcp            bool
@@ -447,7 +449,7 @@ func scoutChild(b roastBuild, forkUpstream wf.State) wf.Child[RoastScoutItem, Ro
 		return tieredPromptTemplateFor(
 			stateOf(d, state)+"-{mode}-{round}-{laneName}",
 			func(it RoastScoutItem) string { return string(it.Mode) },
-			SkillPrompt("super-roast/scout-prompt.tmpl.md"),
+			b.assets.File("super-roast/scout-prompt.tmpl.md"),
 			[]string{string(ModePR), string(ModeDesign)},
 			wf.Label("LANE_NAME", wf.OutField(pick, "laneName")),
 			wf.Untrusted("LANE_FOCUS", wf.OutField(pick, "laneFocus")),
@@ -562,7 +564,7 @@ func seatChild(name string, forkUpstream wf.State, b roastBuild) *wf.Def {
 		tieredPromptTemplateFor(
 			stateOf(d, "RoastSeatJudge")+"-{mode}-{round}-{finding.id}-{name}",
 			func(s RoastSeat) string { return string(s.Mode) + "-" + s.Name },
-			SkillPrompt("super-roast/judge-seat-prompts.tmpl.md"),
+			b.assets.File("super-roast/judge-seat-prompts.tmpl.md"),
 			[]string{"pr-ground", "pr-reproduce", "pr-reproduce-or-ground", "pr-refute", "design-ground", "design-ground-and-refute", "design-reproduce", "design-refute"},
 			wf.As("FINDING_JSON", wf.Out(payload)),
 			wf.Untrusted("INPUTS", wf.OutField(prep, "inputsText")),
@@ -639,7 +641,7 @@ func identityChild(b roastBuild) *wf.Def {
 	judge.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "RoastIdentityJudge")+"-{mode}-{round}-{key}",
-			SkillPrompt("super-roast/identity-judge-prompt.tmpl.md"),
+			b.assets.File("super-roast/identity-judge-prompt.tmpl.md"),
 			wf.As("IDENTITY_JSON", wf.ChildInput()),
 		),
 		wf.Attempts(1, judge.To(lost, "identity judge lost")).
@@ -917,22 +919,52 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 // mcpEnabled is false, all roast agent states set wf.MCPNone().
 //
 // Design roasts use DesignModeRoast.
-func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
+func roastBuildForMCP(mcpEnabled bool) roastBuild {
 	b := roastBuild{modeLabel: "code", mcp: mcpEnabled, scouts: wf.TierStrong, checks: codeCheckTier}
 	if !mcpEnabled {
 		b.suffix = "-nomcp"
 	}
-	return buildRoast(b)
+	return b
+}
+
+func roastBuildForDesign() roastBuild {
+	return roastBuild{suffix: "-design", modeLabel: "design", mcp: true, scouts: wf.TierTop, checks: designCheckTier}
+}
+
+func newRoastDef(b roastBuild) *wf.Def {
+	return wf.New("super-roast"+b.suffix).Labels("roast", b.modeLabel)
+}
+
+func RoastWithMCP(mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
+	b := roastBuildForMCP(mcpEnabled)
+	d := newRoastDef(b)
+	b.assets = d.Assets(supercode.AssetsFS, "skills")
+	return buildRoastWith(d, b)
+}
+
+func roastWithMCPChild(assets wf.AssetSet, mcpEnabled bool) wf.Child[RoastInput, RoastResult] {
+	b := roastBuildForMCP(mcpEnabled)
+	b.assets = assets
+	return buildRoastWith(newRoastDef(b), b)
 }
 
 // DesignModeRoast builds the graph for design roasts: RoastWithMCP(true) with
 // scouts at the top tier and every other agent at strong. The PR-only states
 // are in it too, unreached.
 func DesignModeRoast() wf.Child[RoastInput, RoastResult] {
-	return buildRoast(roastBuild{suffix: "-design", modeLabel: "design", mcp: true, scouts: wf.TierTop, checks: designCheckTier})
+	b := roastBuildForDesign()
+	d := newRoastDef(b)
+	b.assets = d.Assets(supercode.AssetsFS, "skills")
+	return buildRoastWith(d, b)
 }
 
-func buildRoast(b roastBuild) wf.Child[RoastInput, RoastResult] {
+func designModeRoastChild(assets wf.AssetSet) wf.Child[RoastInput, RoastResult] {
+	b := roastBuildForDesign()
+	b.assets = assets
+	return buildRoastWith(newRoastDef(b), b)
+}
+
+func buildRoastWith(d *wf.Def, b roastBuild) wf.Child[RoastInput, RoastResult] {
 	type (
 		RoastPreFlight      struct{}
 		RoastExplorePrep    struct{}
@@ -950,7 +982,6 @@ func buildRoast(b roastBuild) wf.Child[RoastInput, RoastResult] {
 		RoastFinalize       struct{}
 	)
 
-	d := wf.New("super-roast"+b.suffix).Labels("roast", b.modeLabel)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	headObs := git.RevParse("{worktree}", "HEAD")
@@ -1800,7 +1831,7 @@ func buildRoast(b roastBuild) wf.Child[RoastInput, RoastResult] {
 		tieredPromptTemplateFor(
 			stateOf(d, "RoastExplore")+"-{mode}-{round}",
 			func(in RoastInput) string { return string(in.Mode) },
-			SkillPrompt("super-roast/explore-prompt.tmpl.md"),
+			b.assets.File("super-roast/explore-prompt.tmpl.md"),
 			[]string{string(ModePR), string(ModeDesign)},
 			wf.As("ROUND", wf.OutField(pre, "round")),
 			wf.As("LATE_ROUND", wf.OutField(pre, "lateRound")),
@@ -1853,7 +1884,7 @@ func buildRoast(b roastBuild) wf.Child[RoastInput, RoastResult] {
 	dedupe.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "RoastDedupe")+"-{mode}-{round}",
-			SkillPrompt("super-roast/dedupe-prompt.tmpl.md"),
+			b.assets.File("super-roast/dedupe-prompt.tmpl.md"),
 			wf.As("FINDINGS_JSON", wf.Out(dedupePrep)),
 			wf.OptionalInput(wf.As("LEDGER_CANDIDATES_JSON", wf.OutField(rawPool, "candidates"))),
 			wf.AuthorText("MODE", wf.OutField(rawPool, "mode")),
@@ -1907,7 +1938,7 @@ func buildRoast(b roastBuild) wf.Child[RoastInput, RoastResult] {
 	judgeExplore.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "RoastJudgeExplore")+"-{mode}-{round}",
-			SkillPrompt("super-roast/explore-prompt.tmpl.md"),
+			b.assets.File("super-roast/explore-prompt.tmpl.md"),
 			wf.As("ROUND", wf.OutField(pre, "round")),
 			wf.As("LATE_ROUND", wf.OutField(pre, "lateRound")),
 			wf.OptionalInput(wf.Untrusted("TARGET", wf.OutField(pre, "target"))),

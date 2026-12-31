@@ -95,7 +95,7 @@ func writeRecordEffect(keyName, recPath, tmplField string) wf.Effect {
 	)
 }
 
-func postOracleEvalChild() *wf.Def {
+func postOracleEvalChild(assets wf.AssetSet) *wf.Def {
 	type (
 		SpecOracleEval             struct{}
 		SpecOracleAdjudicate       struct{}
@@ -125,10 +125,12 @@ func postOracleEvalChild() *wf.Def {
 
 	specOracleAdjudicateRecord := wf.NewCompute[SpecOracleAdjudicateRecord](d, func(c wf.Ctx) (specOracleAdjudicateRecordOut, error) {
 		in := wf.InputOf[PostOracleEvalInput](c)
+		oracleDir, _ := wf.ResolvePath(c, inRecords(SpecOracleDirPath))
 		rec := buildSpecOracleAdjudicateRecord(
 			wf.OutputOf(c, specOracleAdjudicate),
 			in.Freeze,
 			wf.ComputedOf(c, specOracleEval),
+			oracleDir,
 		)
 		rec.Slug = in.Slug
 		return rec, nil
@@ -154,7 +156,7 @@ func postOracleEvalChild() *wf.Def {
 	specOracleAdjudicate.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "SpecOracleAdjudicate"),
-			SkillPrompt("super-code/spec-oracle-adjudicate-prompt.tmpl.md"),
+			assets.File("super-code/spec-oracle-adjudicate-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", wf.OutField(specOracleEval, "goal")),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(specOracleEval, "nfr"))),
 			wf.BoundPath("WORKTREE", "{integrationWorktree}"),
@@ -209,7 +211,7 @@ func postOracleEvalChild() *wf.Def {
 	return wf.Typed[PostOracleEvalInput, PostOracleEvalResult](d).Def()
 }
 
-func postProductCritiqueChild() *wf.Def {
+func postProductCritiqueChild(assets wf.AssetSet) *wf.Def {
 	type (
 		ProductCritiquePrep     struct{}
 		ProductCritique         struct{}
@@ -258,7 +260,7 @@ func postProductCritiqueChild() *wf.Def {
 	productCritique.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "ProductCritique"),
-			SkillPrompt("super-code/product-critique-prompt.tmpl.md"),
+			assets.File("super-code/product-critique-prompt.tmpl.md"),
 			wf.Label("ROUND", wf.OutField(prep, "round")),
 			wf.As("CRITIQUE_MODE", wf.OutField(prep, "critiqueMode")),
 			wf.Untrusted("GOAL", wf.OutField(prep, "goal")),
@@ -273,7 +275,7 @@ func postProductCritiqueChild() *wf.Def {
 			wf.OptionalInput(wf.Untrusted("PRIOR_DEFECTS", wf.OutField(prep, "priorDefects"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_FIX_SUMMARY", wf.OutField(prep, "priorFixSummary"))),
 			wf.OptionalInput(wf.Untrusted("SCENARIO_REPLAY_RESULTS", wf.OutField(prep, "scenarioReplaySummary"))),
-			wf.OptionalInput(wf.BoundPath("CRITIQUE_PROFILES_DIR", "{assets}/super-code/critique-profiles")),
+			wf.OptionalInput(wf.BoundAssetDir("CRITIQUE_PROFILES_DIR", assets.Dir("super-code/critique-profiles"))),
 			wf.LastRefusal(),
 			wf.ModelClass(),
 		),
@@ -301,7 +303,7 @@ func postProductCritiqueChild() *wf.Def {
 	return wf.Typed[PostProductCritiqueInput, PostProductCritiqueResult](d).Def()
 }
 
-func postTestDiffAuditChild() *wf.Def {
+func postTestDiffAuditChild(assets wf.AssetSet) *wf.Def {
 	type (
 		TestDiffAuditPrep     struct{}
 		TestDiffAudit         struct{}
@@ -341,7 +343,7 @@ func postTestDiffAuditChild() *wf.Def {
 	audit.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "TestDiffAudit"),
-			SkillPrompt("super-roast/test-diff-audit-prompt.tmpl.md"),
+			assets.File("super-roast/test-diff-audit-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", wf.OutField(prep, "goal")),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(prep, "nfr"))),
 			wf.OptionalInput(wf.Untrusted("SPEC_PATH", wf.OutField(prep, "specPath"))),

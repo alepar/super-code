@@ -630,7 +630,7 @@ func TestOrientSpikeCapZeroResearchCapAndOrientLabel(t *testing.T) {
 		"skillVersion": "0.6.0",
 		"design-mode":  "autonomous",
 	}
-	if err := codeReg.ResolveRunParams(pDeep, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+	if err := codeReg.ResolveRunParams(pDeep, wf.RunContext{Workspace: repo, Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("ResolveRunParams: %v", err)
 	}
 	pfDeep := preflightInfo{OrientEnabled: true, OrientItemCap: 6, OrientSpikeCap: 4, WorktreePath: ".worktrees/super-code/demo"}

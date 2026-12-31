@@ -52,9 +52,6 @@ func PrepareSuite(opts PrepareOptions) (EvalManifest, error) {
 	if strings.TrimSpace(opts.OutDir) == "" {
 		return EvalManifest{}, fmt.Errorf("out directory is required")
 	}
-	if strings.TrimSpace(opts.SkillsDir) == "" {
-		return EvalManifest{}, fmt.Errorf("skills directory is required")
-	}
 	mode := strings.TrimSpace(opts.Mode)
 	if mode == "" {
 		mode = "standard"
@@ -79,9 +76,17 @@ func PrepareSuite(opts PrepareOptions) (EvalManifest, error) {
 	if err != nil {
 		return EvalManifest{}, fmt.Errorf("resolve out dir: %w", err)
 	}
-	absSkills, err := filepath.Abs(opts.SkillsDir)
-	if err != nil {
-		return EvalManifest{}, fmt.Errorf("resolve skills dir: %w", err)
+	var absSkills, profilesDir string
+	if strings.TrimSpace(opts.SkillsDir) != "" {
+		absSkills, err = filepath.Abs(opts.SkillsDir)
+		if err != nil {
+			return EvalManifest{}, fmt.Errorf("resolve skills dir: %w", err)
+		}
+	} else if !opts.DisableCards {
+		profilesDir = filepath.Join(absOut, "critique-profiles")
+		if err := materializeEmbeddedCritiqueProfiles(profilesDir); err != nil {
+			return EvalManifest{}, err
+		}
 	}
 
 	workspacesRoot := filepath.Join(absOut, "workspaces")
@@ -110,12 +115,13 @@ func PrepareSuite(opts PrepareOptions) (EvalManifest, error) {
 		}
 
 		promptText, err := RenderPromptWithOptions(RenderOptions{
-			SkillsDir:    absSkills,
-			Fixture:      fx,
-			Worktree:     wsDir,
-			Scratch:      scDir,
-			Mode:         mode,
-			DisableCards: opts.DisableCards,
+			SkillsDir:           absSkills,
+			CritiqueProfilesDir: profilesDir,
+			Fixture:             fx,
+			Worktree:            wsDir,
+			Scratch:             scDir,
+			Mode:                mode,
+			DisableCards:        opts.DisableCards,
 		})
 		if err != nil {
 			return EvalManifest{}, fmt.Errorf("render prompt for %s (%s): %w", slot, fx.ID, err)

@@ -38,12 +38,10 @@ Options:
   -h, --help               Show this help.
 
 The archive is rootless: .codex-plugin/, assets/, skills/, README.md, LICENSE,
-and CODE_OF_CONDUCT.md sit at the archive root, plus the Codex-only hook files
-(hooks/hooks-codex.json, hooks/session-start-codex, hooks/run-block.sh,
-hooks/run-hook.cmd). Go sources (go/, go.mod, go.sum), Claude Code hooks, tests,
-docs, and other harness manifests are intentionally not shipped; the packaged
-skills/super-code/scripts/super-code launcher installs the matching release tag
-via `go install` on first use.
+and CODE_OF_CONDUCT.md sit at the archive root. Go sources (go/, go.mod,
+go.sum), hooks, tests, docs, and other harness manifests are intentionally not
+shipped; the packaged skills/super-code/scripts/super-code launcher installs the
+matching release tag via `go install` on first use.
 EOF
 }
 
@@ -251,10 +249,6 @@ git -C "$REPO_ROOT" -c tar.umask=0022 archive --format=tar "$REF" -- \
   LICENSE \
   README.md \
   assets \
-  hooks/hooks-codex.json \
-  hooks/session-start-codex \
-  hooks/run-block.sh \
-  hooks/run-hook.cmd \
   skills \
   | tar -xpf - -C "$STAGE"
 
@@ -351,7 +345,7 @@ esac
 
 unexpected_paths="$(
   printf '%s\n' "$archive_paths" \
-    | grep -E '(^super-code/|^superpowers/|^\.agents/|^go/|^go\.mod$|^go\.sum$|^hooks/(hooks\.json|session-start|session-start-runblock|hooks-cursor\.json)$|package\.json$|^\.git|^\.pytest_cache|^\.ruff_cache|^scripts/|^tests/|^docs/|^evals/|^lib/|^\.claude|^\.cursor|^\.devin|^\.hermes|^\.kimi|^\.opencode|^\.pi|^AGENTS\.md$|^COORDINATOR\.md$|^CLAUDE\.md$|^GEMINI\.md$|^RELEASE-NOTES\.md$|^CHANGELOG\.md$)' || true
+    | grep -E '(^super-code/|^superpowers/|^\.agents/|^go/|^go\.mod$|^go\.sum$|^embed(_test)?\.go$|^hooks(/|$)|package\.json$|^\.git|^\.pytest_cache|^\.ruff_cache|^scripts/|^tests/|^docs/|^evals/|^lib/|^\.claude|^\.cursor|^\.devin|^\.hermes|^\.kimi|^\.opencode|^\.pi|^AGENTS\.md$|^COORDINATOR\.md$|^CLAUDE\.md$|^GEMINI\.md$|^RELEASE-NOTES\.md$|^CHANGELOG\.md$)' || true
 )"
 if [[ -n "$unexpected_paths" ]]; then
   printf '%s\n' "$unexpected_paths" | sed 's/^/  /' >&2

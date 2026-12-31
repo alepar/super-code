@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/fsx"
 	"github.com/alepar/super/git"
 	"github.com/alepar/super/shell"
@@ -17,7 +18,8 @@ import (
 
 func TestJudgeSeatValidVotesSettleCompletedOnlyDeadStopped(t *testing.T) {
 	t.Parallel()
-	v := wf.Inspect(seatChild("super-roast-judge-seat", nil, roastBuild{mcp: true, checks: wf.TierStandard}))
+	probeAssets := wf.New("probe").Assets(supercode.AssetsFS, "skills")
+	v := wf.Inspect(seatChild("super-roast-judge-seat", nil, roastBuild{assets: probeAssets, mcp: true, checks: wf.TierStandard}))
 	terminals := map[string]string{}
 	for _, s := range v.States {
 		if s.Kind == "terminal" {
@@ -92,7 +94,6 @@ func TestPerFindingPanelsTwelveFindingsSynthetic(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -513,7 +514,6 @@ func TestSingleJudgeAndDeepPanelModes(t *testing.T) {
 			stateDir := filepath.Join(t.TempDir(), "state")
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{d},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -747,7 +747,6 @@ func TestTwoFindingPRFileForksDirectlyFromJudgeExploreWithoutClusterHop(t *testi
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },

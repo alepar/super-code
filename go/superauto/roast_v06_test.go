@@ -226,21 +226,21 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		regs[reg.Def.Name()] = &reg
 	}
 	pAuto := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0"}
-	if err := regs[EntrySuperCode].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+	if err := regs[EntrySuperCode].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("supercode ResolveRunParams: %v", err)
 	}
 	if pAuto[ProductCritiqueParam] != string(DepthStandard) {
 		t.Errorf("supercode default product-critique = %q, want standard", pAuto[ProductCritiqueParam])
 	}
 	pInherit := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthDeep)}
-	if err := regs[EntrySuperCode].ResolveRunParams(pInherit, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+	if err := regs[EntrySuperCode].ResolveRunParams(pInherit, wf.RunContext{Workspace: repo, Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("supercode ResolveRunParams inherit: %v", err)
 	}
 	if pInherit[ProductCritiqueParam] != string(DepthDeep) {
 		t.Errorf("supercode inherited product-critique = %q, want deep", pInherit[ProductCritiqueParam])
 	}
 	pOverride := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthDeep), ProductCritiqueParam: string(DepthOff)}
-	if err := regs[EntrySuperCode].ResolveRunParams(pOverride, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+	if err := regs[EntrySuperCode].ResolveRunParams(pOverride, wf.RunContext{Workspace: repo, Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("supercode ResolveRunParams override: %v", err)
 	}
 	if pOverride[ProductCritiqueParam] != string(DepthOff) {

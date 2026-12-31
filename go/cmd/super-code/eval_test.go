@@ -19,9 +19,9 @@ func TestEvalVerbWiring(t *testing.T) {
 		args   []string
 		stderr []string
 	}{
-		{[]string{"eval"}, []string{"super-code eval tinycalc prepare", "super-code eval tinycalc verify"}},
-		{[]string{"eval", "tinycalc"}, []string{"super-code eval tinycalc prepare", "super-code eval tinycalc verify"}},
-		{[]string{"eval", "tinycalc", "prepare"}, []string{"--skills-root and --super-bin"}},
+		{[]string{"eval"}, []string{"super-code eval tinycalc prepare --super-bin <abs> [--skills-root <abs>]", "super-code eval tinycalc verify"}},
+		{[]string{"eval", "tinycalc"}, []string{"super-code eval tinycalc prepare --super-bin <abs> [--skills-root <abs>]", "super-code eval tinycalc verify"}},
+		{[]string{"eval", "tinycalc", "prepare"}, []string{"--super-bin is required"}},
 		{[]string{"eval", "tinycalc", "verify"}, []string{"--dir and --run"}},
 	}
 	for _, c := range cases {

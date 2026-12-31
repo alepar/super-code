@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/form"
 	"github.com/alepar/super/fsx"
 	"github.com/alepar/super/git"
@@ -351,6 +352,7 @@ func TestTaskWorkerBlockedRoutesToRecoverWithoutRecoveryPause(t *testing.T) {
 		Partial  struct{}
 	)
 	parent := wf.New("test-task-worker-recovery")
+	parentAssets := parent.Assets(supercode.AssetsFS, "skills")
 	g := wf.NewSpawnGraph[RunGraph](parent, func(wf.Ctx) (wf.GraphSpec, error) {
 		return wf.GraphSpec{
 			Nodes: []wf.NodeSpec{{
@@ -374,7 +376,7 @@ func TestTaskWorkerBlockedRoutesToRecoverWithoutRecoveryPause(t *testing.T) {
 			}},
 		}, nil
 	}).
-		Template("task-worker", taskWorkerChild().Def()).
+		Template("task-worker", taskWorkerChild(parentAssets).Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 2, MaxExpandRounds: 2})
 	allDone := wf.NewTerminal[AllDone](parent, wf.Success)
 	partial := wf.NewTerminal[Partial](parent, wf.Partial)
@@ -389,7 +391,6 @@ func TestTaskWorkerBlockedRoutesToRecoverWithoutRecoveryPause(t *testing.T) {
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{parent},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -652,7 +653,6 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 			def := SuperCode()
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{def},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -1217,10 +1217,8 @@ func TestProductCritiqueProfilesWiringAndRound1UnverifiedCarryover(t *testing.T)
 		}
 	}
 	stateDir := filepath.Join(t.TempDir(), "state")
-	assetsDir := skillsRootDir(t)
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    assetsDir,
 		Harness:   "claude",
 		Workspace: repo,
 		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -1241,7 +1239,7 @@ func TestProductCritiqueProfilesWiringAndRound1UnverifiedCarryover(t *testing.T)
 	}
 
 	intWT := filepath.Join(repo, ".worktrees/super-code", slug)
-	wantProfilesDir := filepath.Join(assetsDir, "super-code", "critique-profiles")
+	runDir := filepath.Join(stateDir, "runs", string(runID))
 	var r1Ins, r2Ins *wf.Instruction
 
 	for range 160 {
@@ -1325,11 +1323,16 @@ func TestProductCritiqueProfilesWiringAndRound1UnverifiedCarryover(t *testing.T)
 	if r1Ins == nil || r2Ins == nil {
 		t.Fatalf("r1Ins=%v r2Ins=%v, expected both critique rounds to run", r1Ins != nil, r2Ins != nil)
 	}
-	if got := r1Ins.Inputs["CRITIQUE_PROFILES_DIR"]; got != wantProfilesDir {
-		t.Errorf("Round-1 CRITIQUE_PROFILES_DIR = %q, want %q", got, wantProfilesDir)
+	r1Profiles := r1Ins.Inputs["CRITIQUE_PROFILES_DIR"]
+	r2Profiles := r2Ins.Inputs["CRITIQUE_PROFILES_DIR"]
+	if !strings.HasPrefix(r1Profiles, runDir+string(filepath.Separator)) || !strings.HasSuffix(r1Profiles, filepath.Join("super-code", "critique-profiles")) {
+		t.Errorf("Round-1 CRITIQUE_PROFILES_DIR = %q, want materialized embedded dir under %q", r1Profiles, runDir)
 	}
-	if got := r2Ins.Inputs["CRITIQUE_PROFILES_DIR"]; got != wantProfilesDir {
-		t.Errorf("Round-2 CRITIQUE_PROFILES_DIR = %q, want %q", got, wantProfilesDir)
+	if r2Profiles != r1Profiles {
+		t.Errorf("Round-2 CRITIQUE_PROFILES_DIR = %q, want %q", r2Profiles, r1Profiles)
+	}
+	if _, err := os.Stat(filepath.Join(r1Profiles, "cli.md")); err != nil {
+		t.Errorf("materialized CRITIQUE_PROFILES_DIR missing cli.md: %v", err)
 	}
 	if !strings.Contains(r1Ins.Prompt, "### Surface hazard cards") || !strings.Contains(r2Ins.Prompt, "### Surface hazard cards") {
 		t.Error("expected both Round-1 and Round-2 prompts to render Surface hazard cards index")

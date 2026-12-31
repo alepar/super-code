@@ -17,26 +17,28 @@ func TestCLI(t *testing.T) {
 	testroot.RequireTools(t, "critique-eval CLI test", "git")
 	evalenv.Isolate(t)
 
-	var skillsDir string
-	if bc, ok := superauto.Build(); ok && bc.SkillsDir != "" {
-		skillsDir = bc.SkillsDir
-	} else {
-		var err error
-		skillsDir, err = filepath.Abs(filepath.Join("..", "..", "..", "..", "..", "skills"))
-		if err != nil {
-			t.Fatal(err)
-		}
+	skillsDir, err := filepath.Abs(filepath.Join("..", "..", "..", "..", "..", "skills"))
+	if err != nil {
+		t.Fatal(err)
 	}
 	outDir := filepath.Join(t.TempDir(), "eval-out")
-	if code := run([]string{"prepare", "--out", outDir, "--skills-dir", skillsDir, "--mode", "standard"}); code != 0 {
-		t.Fatalf("critique-eval prepare exit = %d, want 0", code)
+	if code := run([]string{"prepare", "--out", outDir, "--mode", "standard"}); code != 0 {
+		t.Fatalf("critique-eval prepare (embedded default) exit = %d, want 0", code)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "manifest.json")); err != nil {
 		t.Fatalf("missing manifest.json: %v", err)
 	}
+	if _, err := os.Stat(filepath.Join(outDir, "critique-profiles", "cli.md")); err != nil {
+		t.Fatalf("missing materialized critique-profiles/cli.md: %v", err)
+	}
 	promptWithCards, err := os.ReadFile(filepath.Join(outDir, "prompts", "prompt-01.md"))
 	if err != nil || !strings.Contains(string(promptWithCards), "### Surface hazard cards") {
 		t.Fatalf("default prepare prompt-01.md missing Surface hazard cards (err=%v)", err)
+	}
+
+	overrideDir := filepath.Join(t.TempDir(), "eval-override")
+	if code := run([]string{"prepare", "--out", overrideDir, "--skills-dir", skillsDir, "--mode", "standard"}); code != 0 {
+		t.Fatalf("critique-eval prepare --skills-dir exit = %d, want 0", code)
 	}
 
 	noCardsDir := filepath.Join(t.TempDir(), "eval-no-cards")

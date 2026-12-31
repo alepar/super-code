@@ -52,30 +52,12 @@ if not plugin_manifest.exists():
 manifest = json.loads(plugin_manifest.read_text(encoding="utf-8"))
 assert_equal(manifest.get("name"), plugin.get("name"), "plugin manifest name")
 
-# Codex auto-discovers a plugin's hooks/hooks.json whenever the Codex manifest
-# has no `hooks` field (or an empty one): load_plugin_hooks falls back to a
-# hardcoded DEFAULT_HOOKS_CONFIG_FILE = "hooks/hooks.json" and registers it. That
-# file is the Claude Code SessionStart hook, it is tracked in this repo, and this
-# marketplace installs the whole repo root (source url "./"), so on Codex the
-# fallback would re-register the Claude bootstrap hook and its install-time trust
-# prompt. An absent field, an empty array ([]), and an empty inline list all
-# collapse back to the fallback, so the manifest must name the Codex-only hook
-# file (hooks/hooks-codex.json: the compact-only run-block re-inject) explicitly.
-hooks_config = repo_root / "hooks" / "hooks.json"
-if not hooks_config.exists():
-    raise AssertionError("hooks/hooks.json must exist (Claude Code SessionStart hook)")
-
-assert_equal(
-    manifest.get("hooks"),
-    "./hooks/hooks-codex.json",
-    "Codex manifest must point hooks at the Codex-only hook file",
-)
-codex_hooks = repo_root / "hooks" / "hooks-codex.json"
-if not codex_hooks.exists():
-    raise AssertionError("hooks/hooks-codex.json must exist")
-json.loads(codex_hooks.read_text(encoding="utf-8"))
-if "hooks/hooks.json" in str(manifest.get("hooks")):
-    raise AssertionError("Codex manifest hooks must never resolve to hooks/hooks.json")
+# Codex auto-discovers hooks/hooks.json whenever a plugin manifest omits `hooks`.
+# Neither a manifest `hooks` field nor a repo `hooks/` directory may exist.
+if "hooks" in manifest:
+    raise AssertionError(f"Codex manifest must not declare hooks, got {manifest.get('hooks')!r}")
+if (repo_root / "hooks").exists():
+    raise AssertionError("hooks/ directory must not exist")
 
 print("Codex marketplace manifest looks good")
 PY

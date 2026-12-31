@@ -72,6 +72,8 @@ EXCLUDES=(
   "/COORDINATOR.md"
   "/GEMINI.md"
   "/RELEASE-NOTES.md"
+  "/embed.go"
+  "/embed_test.go"
   "/gemini-extension.json"
   "/go.mod"
   "/go.sum"
@@ -431,7 +433,7 @@ if [[ $BOOTSTRAP -eq 1 ]]; then
   COMMIT_TITLE="bootstrap super-code v$UPSTREAM_VERSION from upstream main @ $UPSTREAM_SHORT"
   PR_BODY="Initial bootstrap of the super-code plugin from upstream \`main\` @ \`$UPSTREAM_SHORT\` (v$UPSTREAM_VERSION).
 
-Creates \`plugins/super-code/\` by copying the tracked plugin files from upstream, including \`.codex-plugin/plugin.json\`, \`assets/\`, and \`hooks/\`.
+Creates \`plugins/super-code/\` by copying the tracked plugin files from upstream, including \`.codex-plugin/plugin.json\`, \`assets/\`, and \`skills/\`.
 
 Run via: \`scripts/sync-to-codex-plugin.sh --bootstrap\`
 Upstream commit: https://github.com/alepar/super-code/commit/$UPSTREAM_SHA
@@ -441,7 +443,7 @@ else
   COMMIT_TITLE="sync super-code v$UPSTREAM_VERSION from upstream main @ $UPSTREAM_SHORT"
   PR_BODY="Automated sync from super-code upstream \`main\` @ \`$UPSTREAM_SHORT\` (v$UPSTREAM_VERSION).
 
-Copies the tracked plugin files from upstream, including the committed Codex manifest, assets, and hooks.
+Copies the tracked plugin files from upstream, including the committed Codex manifest, assets, and skills.
 
 Run via: \`scripts/sync-to-codex-plugin.sh\`
 Upstream commit: https://github.com/alepar/super-code/commit/$UPSTREAM_SHA

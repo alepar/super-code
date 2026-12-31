@@ -3,6 +3,7 @@ package superauto
 import (
 	"strings"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/wf"
 )
 
@@ -54,7 +55,8 @@ func SuperRoast() *wf.Def {
 		StopHard       struct{}
 	)
 
-	d := wf.New(EntrySuperRoast).Version(2).Assets(buildAssets()).Describe(describeRoast)
+	d := wf.New(EntrySuperRoast).Version(2).Describe(describeRoast)
+	assets := d.Assets(supercode.AssetsFS, "skills")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	opts := wf.Options[Options](d)
@@ -81,8 +83,8 @@ func SuperRoast() *wf.Def {
 	handoffP := d.Param(HandoffParam)
 	d.RunKey(slugP)
 
-	roastMCP := RoastWithMCP(true)
-	roastNoMCP := RoastWithMCP(false)
+	roastMCP := roastWithMCPChild(assets, true)
+	roastNoMCP := roastWithMCPChild(assets, false)
 
 	pre := wf.NewCompute[Preflight](d, func(c wf.Ctx) (roastPre, error) {
 		_ = c.Param(runTagP)
@@ -172,7 +174,7 @@ func SuperRoast() *wf.Def {
 
 	roastRun := wf.NewSub[RoastRun](d, roastNoMCP, roastInput)
 	roastRunMCP := wf.NewSub[RoastRunMCP](d, roastMCP, roastInput)
-	roastRunDesign := wf.NewSub[RoastRunDesign](d, DesignModeRoast(), roastInput)
+	roastRunDesign := wf.NewSub[RoastRunDesign](d, designModeRoastChild(assets), roastInput)
 
 	done := wf.NewTerminal[Done](d, wf.Success)
 	done.PartialWhen(func(c wf.Ctx) bool {

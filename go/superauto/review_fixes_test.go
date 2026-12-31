@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/form"
 	"github.com/alepar/super/fsx"
 	"github.com/alepar/super/git"
@@ -603,20 +604,16 @@ func TestReviewFix_SpecOracleEnvBlockedUpheldDeclineAndDirtySnapshot(t *testing.
 		obsCleanDelta, _ := json.Marshal(specOracleFreezeObsRaw{
 			GitStatusOK:    true,
 			PorcelainLines: []string{"?? pre_existing.tmp"},
-			AbsVisibleRoot: "/abs/vis",
-			AbsOracleDir:   "/abs/held",
 			Files:          []OracleFileHash{{RelPath: "visible/o1.sh", SHA256: "abc"}},
 		})
 		frozen := buildSpecOracleFreeze(oracleOut, []string{"?? pre_existing.tmp"}, "/wt", shell.Result{Exit: 0, Stdout: string(obsCleanDelta)}, nil)
-		if !frozen.OracleActive || !frozen.WorktreeClean {
+		if !frozen.OracleActive || !frozen.WorktreeClean || !frozen.HasVisibleCases {
 			t.Fatalf("pre-existing untracked file falsely blamed on SpecOracle: %+v", frozen)
 		}
 
 		obsNewDirty, _ := json.Marshal(specOracleFreezeObsRaw{
 			GitStatusOK:    true,
 			PorcelainLines: []string{"?? pre_existing.tmp", "?? dirtied_by_oracle.tmp"},
-			AbsVisibleRoot: "/abs/vis",
-			AbsOracleDir:   "/abs/held",
 			Files:          []OracleFileHash{{RelPath: "visible/o1.sh", SHA256: "abc"}},
 		})
 		disabled := buildSpecOracleFreeze(oracleOut, []string{"?? pre_existing.tmp"}, "/wt", shell.Result{Exit: 0, Stdout: string(obsNewDirty)}, nil)
@@ -641,6 +638,90 @@ func TestReviewFix_SpecOracleEnvBlockedUpheldDeclineAndDirtySnapshot(t *testing.
 		doc := RenderReport(facts, a)
 		if !strings.Contains(doc.ReportMarkdown, "- SpecOracle: disabled (") || !strings.Contains(doc.ReportMarkdown, "## SpecOracle\n\n- Disabled:") {
 			t.Errorf("report.md missing SpecOracle disable reason visibility:\n%s", doc.ReportMarkdown)
+		}
+	})
+
+	t.Run("relocated_records_dir_between_freeze_and_eval_succeeds", func(t *testing.T) {
+		t.Parallel()
+		repo := preflightReadyRepo(t, "main")
+		_ = commitReviewFile(t, repo, "greeting.txt", "HELLO\n", "greeting")
+		_ = commitReviewFile(t, repo, "farewell.txt", "BYE\n", "farewell")
+
+		parentDir := t.TempDir()
+		recordsA := filepath.Join(parentDir, "state-a", "runs", "r1", "records")
+		visDirA := filepath.Join(recordsA, SpecOracleVisibleDirPath)
+		heldDirA := filepath.Join(recordsA, SpecOracleHeldOutDirPath)
+		if err := os.MkdirAll(visDirA, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(heldDirA, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(visDirA, "o1.sh"), []byte("#!/bin/sh\ngrep -qx HELLO greeting.txt\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(heldDirA, "o2.sh"), []byte("#!/bin/sh\ngrep -qx BYE farewell.txt\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		freezeCmd := exec.Command("python3", "-c", specOracleFreezePy,
+			filepath.Join(recordsA, SpecOracleVisibleRootPath),
+			filepath.Join(recordsA, SpecOracleDirPath),
+			repo,
+		)
+		freezeStdout, err := freezeCmd.Output()
+		if err != nil {
+			t.Fatalf("specOracleFreezePy failed: %v", err)
+		}
+		if strings.Contains(string(freezeStdout), recordsA) {
+			t.Fatalf("specOracleFreezePy leaked host records path %q into stdout:\n%s", recordsA, freezeStdout)
+		}
+
+		oracleOut := SpecOracleOutput{
+			Summary: "1 visible and 1 heldout case",
+			Cases: []OracleCase{
+				{ID: "O1", Tier: OracleTierVisible, Title: "greeting", RequirementIDs: []string{"R1"}, Command: "sh \"$ORACLE_DIR/visible/o1.sh\"", Expected: "HELLO", Files: []string{"visible/o1.sh"}},
+				{ID: "O2", Tier: OracleTierHeldOut, Title: "farewell", RequirementIDs: []string{"R2"}, Command: "sh \"$ORACLE_DIR/heldout/o2.sh\"", Expected: "BYE", Files: []string{"heldout/o2.sh"}},
+			},
+		}
+		frozen := buildSpecOracleFreeze(oracleOut, nil, repo, shell.Result{Exit: 0, Stdout: string(freezeStdout)}, nil)
+		if !frozen.OracleActive || !frozen.HasVisibleCases {
+			t.Fatalf("freeze inactive: %+v", frozen)
+		}
+		frozenBytes, _ := json.Marshal(frozen)
+		if strings.Contains(string(frozenBytes), recordsA) || strings.Contains(frozen.OracleEvalReqJSON, recordsA) {
+			t.Fatalf("specOracleFreezeOut persisted host records path %q:\n%s", recordsA, frozenBytes)
+		}
+		if err := os.WriteFile(filepath.Join(recordsA, SpecOracleManifestPath), []byte(frozen.ManifestJSON), 0o444); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(recordsA, SpecOracleVisibleManifestPath), []byte(frozen.VisibleManifestJSON), 0o444); err != nil {
+			t.Fatal(err)
+		}
+
+		// Move the entire state directory so recordsA no longer exists on disk.
+		stateA := filepath.Join(parentDir, "state-a")
+		stateB := filepath.Join(parentDir, "state-b")
+		if err := os.Rename(stateA, stateB); err != nil {
+			t.Fatalf("rename state dir: %v", err)
+		}
+		recordsB := filepath.Join(stateB, "runs", "r1", "records")
+
+		evalCmd := exec.Command("python3", "-c", specOracleEvalPy,
+			filepath.Join(recordsB, SpecOracleVisibleRootPath),
+			filepath.Join(recordsB, SpecOracleDirPath),
+		)
+		evalCmd.Stdin = strings.NewReader(frozen.OracleEvalReqJSON)
+		evalStdout, err := evalCmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("specOracleEvalPy after moving records dir failed: %v\n%s", err, evalStdout)
+		}
+		evalOut := decodeSpecOracleEval(shell.Result{Exit: 0, Stdout: string(evalStdout)}, nil)
+		if !evalOut.Ran || !evalOut.IntegrityOK || len(evalOut.TamperedFiles) > 0 {
+			t.Fatalf("relocated eval falsely reported tamper or unavailable: %+v", evalOut)
+		}
+		if evalOut.VisiblePassed != 1 || evalOut.HeldOutPassed != 1 || evalOut.VisibleFailed != 0 || evalOut.HeldOutFailed != 0 {
+			t.Fatalf("unexpected relocated eval counts: %+v", evalOut)
 		}
 	})
 }
@@ -803,7 +884,8 @@ func TestReviewFix_MultiRoundFindingIdentityCarryOverAndDeclineValidation(t *tes
 			Stop   struct{}
 		)
 		parent := wf.New("test-decline-id-check")
-		sub := wf.NewSub[RunFix](parent, taskWorkerChild(), func(wf.Ctx) TaskWorkerInput {
+		parentAssets := parent.Assets(supercode.AssetsFS, "skills")
+		sub := wf.NewSub[RunFix](parent, taskWorkerChild(parentAssets), func(wf.Ctx) TaskWorkerInput {
 			return TaskWorkerInput{
 				Mode:               WorkerModeFix,
 				TaskID:             "fix-r1-1",
@@ -833,7 +915,6 @@ func TestReviewFix_MultiRoundFindingIdentityCarryOverAndDeclineValidation(t *tes
 		stateDir := filepath.Join(t.TempDir(), "state")
 		x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 			Defs:      []*wf.Def{parent},
-			Assets:    skillsRootDir(t),
 			Harness:   "claude",
 			Workspace: repo,
 			RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },

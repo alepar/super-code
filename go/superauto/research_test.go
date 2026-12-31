@@ -300,7 +300,7 @@ func newResearchRun(t *testing.T, mode string, extra map[string]string) *researc
 	stateDir := filepath.Join(t.TempDir(), "state")
 	runDir := func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) }
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
-		Defs: []*wf.Def{d}, Assets: skillsRootDir(t), Harness: "claude", Workspace: repo, RunDir: runDir,
+		Defs: []*wf.Def{d}, Harness: "claude", Workspace: repo, RunDir: runDir,
 	})
 	params := map[string]string{
 		"slug": "research-demo", "base": "main", "repo": ".", "goal": "Add a --quiet flag.",

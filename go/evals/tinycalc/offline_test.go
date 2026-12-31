@@ -152,9 +152,6 @@ func driveDef(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.Def,
 // driveDefOn is driveDef on the named harness with an optional --model-map.
 func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.Def, root string, params map[string]string, harness string, modelMap map[string]string) evalRun {
 	t.Helper()
-	if slices.Contains(wf.Inspect(d).Params, "measurementExecutable") {
-		params["measurementExecutable"] = testroot.SuperBinary(t, "../../..")
-	}
 	// ./super run derives the environment facts by probing; the offline eval
 	// states them, so no run depends on the host's network.
 	for f, v := range superauto.StatedEnvFacts() {
@@ -654,14 +651,6 @@ func TestOfflineAssessmentAndReportLiveInRecords(t *testing.T) {
 	}
 }
 
-func buildSkillsDir() string {
-	bc, ok := superauto.Build()
-	if !ok {
-		return ""
-	}
-	return bc.SkillsDir
-}
-
 func snapshotTree(t *testing.T, root string) []string {
 	t.Helper()
 	var out []string
@@ -690,16 +679,21 @@ func TestOfflineSuperAutoRealRoot(t *testing.T) {
 	if testing.Short() {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
-	root := testroot.Resolve(t, buildSkillsDir())
-	for _, tool := range []string{"node", "jq"} {
-		if _, err := exec.LookPath(tool); err != nil {
-			t.Skipf("%s is not on PATH; the real skills scripts need it", tool)
+	root := os.Getenv(testroot.Env)
+	var before []string
+	if root != "" {
+		for _, tool := range []string{"jq"} {
+			if _, err := exec.LookPath(tool); err != nil {
+				t.Skipf("%s is not on PATH; the real skills scripts need it", tool)
+			}
 		}
+		if _, err := os.Stat(filepath.Join(root, "_stub", "lib.sh")); err == nil {
+			t.Fatalf("%s is the stub root, not the real one", root)
+		}
+		before = snapshotTree(t, root)
+	} else {
+		testroot.RequireTools(t, "the real-root tier ("+testroot.Env+" is not set)", "jq")
 	}
-	if _, err := os.Stat(filepath.Join(root, "_stub", "lib.sh")); err == nil {
-		t.Fatalf("%s is the stub root, not the real one", root)
-	}
-	before := snapshotTree(t, root)
 
 	table := oracle.TinyCalc(tinycalc.Expectation)
 	placeholder := regexp.MustCompile(`\{\{[A-Za-z][A-Za-z0-9_]*\}\}`)
@@ -754,12 +748,18 @@ func TestOfflineSuperAutoRealRoot(t *testing.T) {
 			}
 			e := intents[d.Intent]
 			argv, _ := json.Marshal(e.Args["argv"])
-			if e.Adapter == "shell" && !d.OK && strings.Contains(string(argv), root) {
+			scriptRoot := root
+			if scriptRoot == "" {
+				scriptRoot = filepath.Join(r.stateDir, "runs", string(r.run))
+			}
+			if e.Adapter == "shell" && !d.OK && strings.Contains(string(argv), scriptRoot) {
 				t.Errorf("shell effect %s on a script under the real root failed: %s %s", argv, d.Outcome, d.Error)
 			}
 		}
 	}
-	if after := snapshotTree(t, root); !slices.Equal(before, after) {
-		t.Error("the drive changed the real skills root")
+	if root != "" {
+		if after := snapshotTree(t, root); !slices.Equal(before, after) {
+			t.Error("the drive changed the real skills root")
+		}
 	}
 }

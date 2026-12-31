@@ -12,12 +12,12 @@ func TestPrepareMeasurementExecutableBinding(t *testing.T) {
 		t.Skip("long scenario; the pin gate runs it without -short")
 	}
 	t.Parallel()
-	// The shared plain run: prepare journaled its executable, installed nothing,
-	// and one coordinator drove it to the end.
+	// The shared plain run: prepare installed nothing into the workspace,
+	// journaled no measurementExecutable param, and drove VerifySuite to the end.
 	r := sharedPlainRun(t)
-	p, bin, start := r.p, r.bin, r.start
-	if start.Params["measurementExecutable"] != bin {
-		t.Fatalf("prepare executable=%q, want %q", start.Params["measurementExecutable"], bin)
+	p, start := r.p, r.start
+	if _, ok := start.Params["measurementExecutable"]; ok {
+		t.Fatalf("unexpected dead measurementExecutable param in RunStarted: %v", start.Params)
 	}
 	if !r.prepped {
 		t.Fatal("unexpected install: prepare left a workspace binary")

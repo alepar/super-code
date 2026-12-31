@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sync"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/shell"
 	"github.com/alepar/super/wf"
 )
@@ -73,10 +74,6 @@ func exitName(code int, names map[int]string) string {
 
 const codeSource = "superpowers@34fd607:skills/super-code/scripts/"
 
-func argv(skill, script string, mode ...string) []string {
-	return append([]string{"bash", "{assets}/" + skill + "/scripts/" + script}, mode...)
-}
-
 // StopExit is stop-run-processes' exit set.
 type StopExit int
 
@@ -91,12 +88,18 @@ func (e StopExit) String() string {
 	return exitName(int(e), map[int]string{0: "ok", 2: "bad-input", 3: "survived", 4: "unknown"})
 }
 
-var StopRunProcesses = Script[StopExit]{
-	Name: "stop-run-processes", Source: codeSource + "stop-run-processes", Exit: "StopExit",
-	Argv:  argv("super-code", "stop-run-processes"),
-	Usage: "[--check] WORKTREE",
-	Codes: []StopExit{StopOK, StopBadInput, StopSurvived, StopUnknown},
+func stopRunProcessesScript(assets wf.AssetSet) Script[StopExit] {
+	return Script[StopExit]{
+		Name:   "stop-run-processes",
+		Source: codeSource + "stop-run-processes",
+		Exit:   "StopExit",
+		Argv:   []string{"bash", assets.File("super-code/scripts/stop-run-processes").Ref()},
+		Usage:  "[--check] WORKTREE",
+		Codes:  []StopExit{StopOK, StopBadInput, StopSurvived, StopUnknown},
+	}
 }
+
+var StopRunProcesses = stopRunProcessesScript(wf.New("scripts").Assets(supercode.AssetsFS, "skills"))
 
 type scriptInfo struct {
 	name, mode, source, exit string

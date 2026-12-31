@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:edb2c18503971434",
+ "hash": "sha256:aea306ddcba2202e",
  "agents": {
   "total": 81,
   "noStub": 0,
@@ -518,6 +518,22 @@
    ]
   },
   {
+   "edge": "supercode/FixPostRoute/edge[1]",
+   "from": "supercode/FixPostRoute",
+   "to": "RoastCode",
+   "label": "re-roast after fixes",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 5,
+   "agents": [
+    "supercode/super-roast-nomcp/RoastDedupe",
+    "supercode/super-roast-nomcp/RoastExplore",
+    "supercode/super-roast-nomcp/RoastJudgeExplore",
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
+    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
+   ]
+  },
+  {
    "edge": "supercode/FixPostRoute/edge[2]",
    "from": "supercode/FixPostRoute",
    "to": "RoastCodeMCP",
@@ -531,22 +547,6 @@
     "supercode/super-roast/RoastJudgeExplore",
     "supercode/super-roast/super-roast-scout/RoastScoutRun",
     "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
-   ]
-  },
-  {
-   "edge": "supercode/FixPostRoute/edge[3]",
-   "from": "supercode/FixPostRoute",
-   "to": "FinalFixRoast",
-   "label": "review the landed final fix delta",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 5,
-   "agents": [
-    "supercode/super-roast-nomcp/RoastDedupe",
-    "supercode/super-roast-nomcp/RoastExplore",
-    "supercode/super-roast-nomcp/RoastJudgeExplore",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRun",
-    "supercode/super-roast-nomcp/super-roast-scout-nomcp/RoastScoutRunOther"
    ]
   },
   {
@@ -685,17 +685,17 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 3,
    "agents": [
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastJudgeExplore",
-    "supercode/super-roast/super-roast-scout/RoastScoutRun"
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -1216,15 +1216,15 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+    "supercode/super-roast/super-roast-scout/RoastScoutRun"
    ]
   },
   {

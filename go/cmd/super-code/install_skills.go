@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"path"
@@ -15,6 +16,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	supercode "github.com/alepar/super-code"
 )
 
 // installManifest records every skill file install owns in the repo, relative
@@ -110,9 +113,25 @@ type skillFile struct {
 	mode os.FileMode
 }
 
+// readEmbeddedSkills reads the driver SKILL.md files from the compile-time
+// supercode.AssetsFS for every harness when --skills-root is not passed.
+func readEmbeddedSkills() ([]skillFile, error) {
+	var out []skillFile
+	for _, d := range driverSkills {
+		raw, err := fs.ReadFile(supercode.AssetsFS, "skills/"+d.Skill+"/SKILL.md")
+		if err != nil {
+			return nil, fmt.Errorf("embedded skills/%s/SKILL.md: %w", d.Skill, err)
+		}
+		for _, dir := range skillDirs {
+			out = append(out, skillFile{dir + "/" + d.Skill + "/SKILL.md", raw, 0o644})
+		}
+	}
+	return out, nil
+}
+
 // readSkills reads what install puts in the repo from root, for every harness:
 // ONLY the driver skills (super-code and super-roast SKILL.md files). Runtime
-// prompts and scripts are copied separately into .super-code/assets/.
+// prompts and scripts are embedded in the binary at compile time.
 func readSkills(root string) ([]skillFile, error) {
 	var out []skillFile
 	for _, d := range driverSkills {

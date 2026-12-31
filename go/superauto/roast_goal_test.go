@@ -46,7 +46,6 @@ func TestDesignRoastRendersOriginalGoalInScoutAndJudgePrompts(t *testing.T) {
 			stateDir := filepath.Join(t.TempDir(), "state")
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{d},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
@@ -288,7 +287,6 @@ func TestRoastOmitsOriginalGoalWhenUnset(t *testing.T) {
 			stateDir := filepath.Join(t.TempDir(), "state")
 			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 				Defs:      []*wf.Def{d},
-				Assets:    skillsRootDir(t),
 				Harness:   "claude",
 				Workspace: repo,
 				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },

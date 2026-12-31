@@ -4,12 +4,15 @@ package main
 // Does not: assert coordinator prose; the binary owns the procedure.
 
 import (
+	"bytes"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super-code/go/superauto"
 )
 
@@ -50,10 +53,7 @@ func indentedBlocks(text string) string {
 var superRunRe = regexp.MustCompile(`super-code run (?:--help )?([A-Za-z0-9_-]+)`)
 
 func TestDriverSkills(t *testing.T) {
-	bc, ok := superauto.Build()
-	if !ok {
-		t.Fatal("no build checkout: the driver skills are read from <checkout>/skills")
-	}
+	repoSkillsDir := filepath.Join("..", "..", "..", "skills")
 	registered := map[string]bool{}
 	required := map[string][]string{} // entry -> Required param names
 	for _, r := range superauto.Registrations() {
@@ -66,9 +66,17 @@ func TestDriverSkills(t *testing.T) {
 	}
 	for _, d := range driverSkills {
 		t.Run(d.Skill, func(t *testing.T) {
-			raw, err := os.ReadFile(filepath.Join(bc.SkillsDir, d.Skill, "SKILL.md"))
+			raw, err := fs.ReadFile(supercode.AssetsFS, "skills/"+d.Skill+"/SKILL.md")
 			if err != nil {
 				t.Fatal(err)
+			}
+			diskPath := filepath.Join(repoSkillsDir, d.Skill, "SKILL.md")
+			onDisk, err := os.ReadFile(diskPath)
+			if err != nil {
+				t.Fatalf("read on-disk %s: %v", diskPath, err)
+			}
+			if !bytes.Equal(raw, onDisk) {
+				t.Errorf("embedded skills/%s/SKILL.md differs from on-disk %s", d.Skill, diskPath)
 			}
 			text := string(raw)
 			name, desc := driverFrontmatter(t, text)

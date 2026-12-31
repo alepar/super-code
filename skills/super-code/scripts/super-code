@@ -1,17 +1,60 @@
 #!/bin/sh
 # Auto-install launcher for super-code.
-# Resolves the plugin version from plugin.json, builds and caches the versioned
-# super-code binary (including its pinned github.com/alepar/super engine) on
-# first use, exports SUPER_CODE_ASSETS, and execs the binary.
+# Resolves symlinks on $0, reads the plugin version from the available manifest,
+# builds and caches an immutable versioned or dev-stamped self-contained
+# super-code binary (with embedded assets) on first use, and execs the binary
+# without setting or exporting SUPER_CODE_ASSETS.
 set -eu
 
-PLUGIN_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../../.." && pwd)
+resolve_script() {
+  p="$1"
+  case "$p" in
+    */*) ;;
+    *) p=$(command -v -- "$p" 2>/dev/null || printf '%s\n' "$p") ;;
+  esac
+  hops=0
+  while [ -L "$p" ]; do
+    hops=$((hops + 1))
+    if [ "$hops" -gt 40 ]; then
+      echo "super-code: too many symlink levels resolving $1" >&2
+      exit 1
+    fi
+    dir=$(CDPATH='' cd -- "$(dirname -- "$p")" && pwd)
+    target=""
+    if command -v readlink >/dev/null 2>&1; then
+      target=$(readlink "$p" 2>/dev/null || true)
+    fi
+    if [ -z "$target" ]; then
+      # shellcheck disable=SC2012
+      target=$(ls -ld -- "$p" | sed 's/.* -> //')
+    fi
+    case "$target" in
+      /*) p="$target" ;;
+      *) p="$dir/$target" ;;
+    esac
+  done
+  dir=$(CDPATH='' cd -- "$(dirname -- "$p")" && pwd)
+  printf '%s/%s\n' "$dir" "$(basename -- "$p")"
+}
 
-manifest="$PLUGIN_ROOT/.claude-plugin/plugin.json"
-if [ ! -f "$manifest" ]; then
-  manifest="$PLUGIN_ROOT/.codex-plugin/plugin.json"
-fi
-if [ ! -f "$manifest" ]; then
+SCRIPT_PATH=$(resolve_script "$0")
+PLUGIN_ROOT=$(CDPATH='' cd -- "$(dirname -- "$SCRIPT_PATH")/../../.." && pwd)
+
+manifest=""
+for candidate in \
+  ".claude-plugin/plugin.json" \
+  ".codex-plugin/plugin.json" \
+  ".cursor-plugin/plugin.json" \
+  ".devin-plugin/plugin.json" \
+  ".kimi-plugin/plugin.json" \
+  "package.json"
+do
+  if [ -f "$PLUGIN_ROOT/$candidate" ]; then
+    manifest="$PLUGIN_ROOT/$candidate"
+    break
+  fi
+done
+if [ -z "$manifest" ]; then
   echo "super-code: plugin manifest not found under $PLUGIN_ROOT" >&2
   exit 1
 fi
@@ -34,6 +77,73 @@ read_version() {
   sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | sed -n '1p'
 }
 
+hash12() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | awk '{print substr($1, 1, 12)}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | awk '{print substr($1, 1, 12)}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 | awk '{print substr($NF, 1, 12)}'
+  else
+    cksum | awk '{print $1 "-" $2}'
+  fi
+}
+
+resolve_git_slot() {
+  root="$1"
+  version="$2"
+  head_short=$(git -C "$root" rev-parse --short=12 HEAD 2>/dev/null || true)
+  if [ -z "$head_short" ]; then
+    printf 'v%s\n' "$version"
+    return 0
+  fi
+  head_full=$(git -C "$root" rev-parse --verify HEAD 2>/dev/null || true)
+  tag_commit=$(git -C "$root" rev-parse --verify "refs/tags/v${version}^{commit}" 2>/dev/null || true)
+  # Restrict dirty checks to actual Go + //go:embed build inputs so
+  # unrelated files (notes, .scratch/, reports/, missing CLAUDE.md) neither
+  # slow down launcher calls nor churn cached binaries.
+  set -- \
+    "go.mod" \
+    "go.sum" \
+    "package.json" \
+    ":(top,glob)*.go" \
+    "go" \
+    "skills/scratch.tmpl.md" \
+    "skills/super-code/*.tmpl.md" \
+    "skills/super-code/critique-profiles" \
+    "skills/super-code/scripts/handoff" \
+    "skills/super-code/scripts/stop-run-processes" \
+    "skills/super-code/SKILL.md" \
+    "skills/super-roast/*.tmpl.md" \
+    "skills/super-roast/SKILL.md"
+  porcelain=$(git -C "$root" status --porcelain -- "$@" 2>/dev/null || true)
+  if [ -n "$porcelain" ]; then
+    dirty_hash=$(
+      {
+        printf '%s\n' "$porcelain"
+        git -C "$root" diff --no-ext-diff --binary HEAD -- "$@" 2>/dev/null || true
+        git -C "$root" -c core.quotePath=false ls-files --others --exclude-standard -- "$@" 2>/dev/null | LC_ALL=C sort | while IFS= read -r rel; do
+          [ -n "$rel" ] || continue
+          p="$root/$rel"
+          if [ -L "$p" ]; then
+            printf 'symlink:%s\n' "$rel"
+            # shellcheck disable=SC2012
+            ls -ld -- "$p" | sed 's/.* -> //'
+          elif [ -f "$p" ]; then
+            printf 'file:%s\n' "$rel"
+            git -C "$root" hash-object --no-filters -- "$rel" 2>/dev/null || cat -- "$p"
+          fi
+        done
+      } | hash12
+    )
+    printf 'dev-%s-%s\n' "$head_short" "$dirty_hash"
+  elif [ -z "$tag_commit" ] || [ "$head_full" != "$tag_commit" ]; then
+    printf 'dev-%s\n' "$head_short"
+  else
+    printf 'v%s\n' "$version"
+  fi
+}
+
 ver=$(read_version "$manifest")
 case "$ver" in
   '' | */* | ..* | *..*)
@@ -42,7 +152,17 @@ case "$ver" in
     ;;
 esac
 
-BIN="${SUPER_CODE_BIN:-${XDG_CACHE_HOME:-$HOME/.cache}/super-code/bin/v${ver}/super-code}"
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/super-code/bin"
+
+if [ -n "${SUPER_CODE_BIN:-}" ]; then
+  BIN="$SUPER_CODE_BIN"
+else
+  slot="v${ver}"
+  if [ -f "$PLUGIN_ROOT/go.mod" ] && [ -e "$PLUGIN_ROOT/.git" ] && command -v git >/dev/null 2>&1; then
+    slot=$(resolve_git_slot "$PLUGIN_ROOT" "$ver")
+  fi
+  BIN="$cache_root/$slot/super-code"
+fi
 
 if [ ! -x "$BIN" ]; then
   if ! command -v go >/dev/null 2>&1; then
@@ -54,7 +174,7 @@ if [ ! -x "$BIN" ]; then
   if [ -f "$PLUGIN_ROOT/go.mod" ]; then
     tmp_bin=$(mktemp "$bin_dir/.super-code.XXXXXX")
     trap 'rm -f "$tmp_bin"' EXIT HUP INT TERM
-    (cd "$PLUGIN_ROOT" && go build -o "$tmp_bin" ./go/cmd/super-code)
+    (cd "$PLUGIN_ROOT" && go build -trimpath -o "$tmp_bin" ./go/cmd/super-code)
     chmod +x "$tmp_bin"
     mv -f "$tmp_bin" "$BIN"
     trap - EXIT HUP INT TERM
@@ -69,6 +189,4 @@ if [ ! -x "$BIN" ]; then
   fi
 fi
 
-SUPER_CODE_ASSETS="${SUPER_CODE_ASSETS:-$PLUGIN_ROOT}"
-export SUPER_CODE_ASSETS
 exec "$BIN" "$@"

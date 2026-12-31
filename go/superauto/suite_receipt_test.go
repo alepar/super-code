@@ -1,11 +1,7 @@
 package superauto
 
 import (
-	"encoding/base64"
 	"encoding/json"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -127,47 +123,52 @@ func TestSuiteEvidence(t *testing.T) {
 	}
 }
 
-// The receipt write is atomic, creates the records root, and keeps the result
-// byte for byte, braces and all.
-func TestSuiteReceiptTransport(t *testing.T) {
+func TestPortableIdentityAndObserveSuiteReceiptFile(t *testing.T) {
 	t.Parallel()
-	isolate(t)
-	path := filepath.Join(t.TempDir(), "records", "suite-receipt.json")
-	literal := `{"Exit":1,"Stdout":"FAIL literal {not_a_workflow_binding}","Stderr":"diagnostic"}`
-	cmd := exec.Command("bash", "-c", suiteReceiptScript, "suite-receipt", path)
-	cmd.Stdin = strings.NewReader(base64.StdEncoding.EncodeToString([]byte(literal)))
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("receipt transport: %v: %s", err, out)
+	raw := SuiteIdentity{
+		Available:         true,
+		Client:            SuiteRepository{Root: "/host/work/client", Revision: "abc123", Clean: true},
+		Engine:            SuiteRepository{Root: "/host/work/engine", Revision: "def456", Clean: true},
+		EngineTarget:      "/host/work/engine/api",
+		ArtifactDirectory: "/host/state/runs/r1/records",
 	}
-	raw, err := os.ReadFile(path)
+	p := portableIdentity(raw)
+	for _, root := range []string{p.Client.Root, p.Engine.Root, p.EngineTarget, p.ArtifactDirectory} {
+		if !strings.HasPrefix(root, "sha256:") {
+			t.Errorf("portableIdentity root %q lacks sha256: prefix", root)
+		}
+	}
+	if portableIdentity(p) != p {
+		t.Errorf("portableIdentity is not idempotent: %+v != %+v", portableIdentity(p), p)
+	}
+
+	m := SuiteMeasurement{Before: raw, After: raw, Command: "go test ./...", Exit: 1, Status: "fail", DurationMs: 450, Tip: "abc123"}
+	run := wf.RunResult{
+		Exit:   1,
+		Stdout: "FAIL /host/work/client/pkg/foo_test.go:12\n" + measurementLine(t, m),
+		Stderr: "artifact at /host/state/runs/r1/records/log.txt",
+	}
+	pr := portableReceipt(run)
+	if strings.Contains(pr.Stdout, "/host/work/client") || strings.Contains(pr.Stderr, "/host/state/runs/r1/records") {
+		t.Errorf("portableReceipt leaked raw host path: stdout=%q stderr=%q", pr.Stdout, pr.Stderr)
+	}
+	pm, err := ParseSuiteReceipt(pr)
+	if err != nil || pm.Before != p || pm.After != p {
+		t.Errorf("portableReceipt measurement = %+v (%v), want portable identity %+v", pm, err, p)
+	}
+
+	rawReceipt, err := json.Marshal(run)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(raw) != literal {
-		t.Fatalf("receipt data changed: %s", raw)
+	sum := parseSuiteReceiptSummary(shell.Result{Exit: 0, Stdout: string(rawReceipt)}, nil)
+	if !sum.Present || sum.Status != "fail" || sum.DurationMs != 450 || sum.Tip != "abc123" || !strings.Contains(sum.OutputTail, "foo_test.go") {
+		t.Errorf("unexpected parseSuiteReceiptSummary: %+v", sum)
 	}
-	run, err := ParseSuiteReceiptFile(string(raw))
-	if err != nil || run.Exit != 1 || !strings.Contains(run.Stdout, "{not_a_workflow_binding}") {
-		t.Fatalf("receipt file parsed as %+v (%v)", run, err)
+	if empty := parseSuiteReceiptSummary(shell.Result{Exit: 0, Stdout: ""}, nil); empty.Present {
+		t.Errorf("empty receipt marked present: %+v", empty)
 	}
-}
-
-// The effect a site attaches writes the result it was handed to the receipt.
-func TestPersistSuiteReceiptCarriesTheResult(t *testing.T) {
-	t.Parallel()
-	run := wf.RunResult{Exit: 3, Stdout: "x\n" + suiteMeasurementPrefix + "{}\n"}
-	e := persistSuiteReceipt(run)
-	raw, _ := json.Marshal(e)
-	text := string(raw)
-	for _, want := range []string{"suite-receipt", "{records}/suite-receipt.json", base64.StdEncoding.EncodeToString(mustJSON(t, run))} {
-		if !strings.Contains(text, want) {
-			t.Errorf("effect %s lacks %q", text, want)
-		}
-	}
-	other, _ := json.Marshal(persistSuiteReceipt(wf.RunResult{Exit: 4}))
-	if string(other) == text {
-		t.Error("two different results share one effect: a keyed replay would drop the later write")
-	}
+	_ = ObserveSuiteReceiptFile("{integrationWorktree}", SuiteReceiptFile)
 }
 
 func mustJSON(t *testing.T, v any) []byte {

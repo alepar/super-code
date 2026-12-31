@@ -747,9 +747,9 @@ Two rules this enforces, which you must respect:
 - Don't write per-OS variants of the hook script. One extensionless bash script
   plus the polyglot wrapper covers all three platforms.
 
-`hooks/run-hook.cmd` itself is the authoritative implementation — read it. See
-`docs/windows/polyglot-hooks.md` for the background and rationale behind the
-dispatcher pattern.
+`hooks/run-hook.cmd` in upstream Superpowers is the reference implementation
+(note: `super-code` itself no longer ships a `hooks/` directory or `tests/hooks/`,
+relying on native skill discovery and the `super` engine's coordinator Stop hooks).
 
 ---
 
@@ -769,9 +769,9 @@ dispatcher pattern.
 
 ---
 
-## Appendix A — Reference integrations (current)
+## Appendix A — Reference integrations (upstream Superpowers)
 
-Use this as the live index; when in doubt, read the files, not this table.
+*(Historical upstream Superpowers reference table; `super-code` itself ships no `hooks/` directory or `tests/hooks/`.)*
 
 | Harness | Entry point | Bootstrap mechanism | Tool mapping | Tests | Distribution |
 |---|---|---|---|---|---|

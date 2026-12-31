@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/bd"
 	"github.com/alepar/super/fsx"
 	"github.com/alepar/super/git"
@@ -74,7 +75,6 @@ type preflightInfo struct {
 	BuildCommandOpt          string `json:"buildCommand,omitempty"`
 	Tools                    string `json:"tools"`
 	RunTag                   string `json:"runTag"`
-	MeasurementExec          string `json:"measurementExecutable"`
 	// Orient (pre-design orientation and prior-art discovery).
 	OrientDepth    string `json:"orientDepth"`
 	OrientEnabled  bool   `json:"orientEnabled,omitempty"`
@@ -199,22 +199,26 @@ type stepBackAdvice struct {
 }
 
 func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
-	roastMCP := RoastWithMCP(true)
-	roastNoMCP := RoastWithMCP(false)
-	roastDesign := DesignModeRoast()
-	finishChild := Finish()
-	taskWorkerTyped := taskWorkerChild()
+	d := wf.New(entryName).Version(2).Describe(desc)
+	assets := d.Assets(supercode.AssetsFS, "skills")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked)
+
+	roastMCP := roastWithMCPChild(assets, true)
+	roastNoMCP := roastWithMCPChild(assets, false)
+	roastDesign := designModeRoastChild(assets)
+	finishSubDef := finishChild(assets)
+	taskWorkerTyped := taskWorkerChild(assets)
 	taskWorkerDef := taskWorkerTyped.Def()
-	landTaskTyped := landTaskChild()
+	landTaskTyped := landTaskChild(assets)
 	landTaskDef := landTaskTyped.Def()
-	declineJudgeDef := declineJudgeChild()
-	postOracleDef := postOracleEvalChild()
-	postCritiqueDef := postProductCritiqueChild()
-	postTestAuditDef := postTestDiffAuditChild()
+	declineJudgeDef := declineJudgeChild(assets)
+	postOracleDef := postOracleEvalChild(assets)
+	postCritiqueDef := postProductCritiqueChild(assets)
+	postTestAuditDef := postTestDiffAuditChild(assets)
 	postRoastCodeDef := postRoastCodeChild("post-roast-code", roastNoMCP)
 	postRoastCodeMCPDef := postRoastCodeChild("post-roast-code-mcp", roastMCP)
 	critiqueReplayDef := critiqueScenarioReplayChild()
-	elevateLensDef := elevateLensChild()
+	elevateLensDef := elevateLensChild(assets)
 
 	type (
 		Preflight                 struct{}
@@ -283,10 +287,6 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		StopHard                  struct{}
 	)
 
-	d := wf.New(entryName).Version(2).Assets(buildAssets()).Describe(desc)
-	d.OnFailureAs(wf.Uncertain, wf.Blocked)
-	d.Param(measurementExecutableParam).Path(wf.WorkspaceRelative)
-
 	opts := wf.Options[Options](d)
 	goalP := d.Param("goal")
 	suiteP := d.Param(SuiteParam)
@@ -327,7 +327,6 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	hostOSP := d.Param(HostOSParam)
 	hostArchP := d.Param(HostArchParam)
 	devicesP := d.Param(DevicesParam)
-	measP := d.Param(measurementExecutableParam)
 	d.RunKey(slugP)
 
 	fixRound := d.Counter("fixRound")
@@ -431,7 +430,6 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			Devices:                  strings.TrimSpace(c.Param(devicesP)),
 			Tools:                    c.Param(toolsP),
 			RunTag:                   c.Param(runTagP),
-			MeasurementExec:          c.Param(measP),
 			OrientDepth:              string(orientCfg.Depth),
 			OrientEnabled:            orientCfg.Enabled,
 			OrientMaxWaves:           orientCfg.MaxWaves,
@@ -826,7 +824,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return decodeSpecExploreBundle(wave1Count, plan.SpecPathString(), res, err), nil
 	}).Observes(specExploreBundleObs)
 	specExplore := wf.NewAgent[SpecExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.MCPNone()).Labels("code", "explore")
-	taskWorkerForkedDef := taskWorkerChild(withTaskWorkerFork("task-worker-forked", specExplore)).Def()
+	taskWorkerForkedDef := taskWorkerChild(assets, withTaskWorkerFork("task-worker-forked", specExplore)).Def()
 
 	taskGraph := wf.NewSpawnGraph[TaskGraph](d, func(c wf.Ctx) (wf.GraphSpec, error) {
 		pf := wf.ComputedOf(c, preflight)
@@ -837,8 +835,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		remPlan.Tasks = remTasks
 		spec := buildInitialTaskGraph(remPlan, c.Param(slugP), pf.WorktreePath, pf.IntegrationBr, pf.BaseCommit, pf.SuiteCommand, pf.BuildCommand)
 		attachResearchDossier(&spec, remPlan, epicRequired || pf.ResearchDossierPath != "")
-		if sof := wf.ComputedOf(c, specOracleFreeze); sof.OracleActive {
-			attachOracleVisible(&spec, sof.VisibleDir, sof.VisibleManifest)
+		if sof := wf.ComputedOf(c, specOracleFreeze); sof.OracleActive && sof.HasVisibleCases {
+			attachOracleVisible(&spec)
 		}
 		spec.Parallel = pf.Parallel
 		return spec, nil
@@ -1252,10 +1250,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			sb = wf.OutputOf(c, stepBack)
 		}
 		fixesDone := c.Count(fixRound)
-		var visDir, visManifest string
-		if sof := wf.ComputedOf(c, specOracleFreeze); sof.OracleActive {
-			visDir = sof.VisibleDir
-			visManifest = sof.VisibleManifest
+		var visDir string
+		hasVisOracle := false
+		if sof := wf.ComputedOf(c, specOracleFreeze); sof.OracleActive && sof.HasVisibleCases {
+			hasVisOracle = true
+			visDir, _ = wf.ResolvePath(c, inRecords(SpecOracleVisibleRootPath))
 		}
 		spec := groupFindingsIntoFixTasksWithOracle(
 			activeConfirmedFindings(c, fixesDone),
@@ -1268,8 +1267,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			pf.BaseCommit,
 			pf.SuiteCommand,
 			pf.BuildCommand,
+			hasVisOracle,
 			visDir,
-			visManifest,
 			sb.FixEfforts...,
 		)
 		spec.Parallel = pf.Parallel
@@ -2035,11 +2034,13 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 		statusReadable := false
 		var statusErr string
+		var runID string
 		var degraded []wf.DegradedData
 		if rs, err := wf.Observed(c, statusSnapObs); err != nil {
 			statusErr = err.Error()
 		} else {
 			statusReadable = true
+			runID = string(rs.Run)
 			degraded = rs.Degraded
 		}
 
@@ -2156,8 +2157,12 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 		reportRef := wf.RefOf(c, reportArt)
 		recordsDir := filepath.Dir(reportRef.Path)
+		if runID == "" && filepath.Base(recordsDir) == "records" && filepath.Base(filepath.Dir(filepath.Dir(recordsDir))) == "runs" {
+			runID = filepath.Base(filepath.Dir(recordsDir))
+		}
 
 		facts := ReadinessFacts{
+			RunID:                        runID,
 			Slug:                         c.Param(slugP),
 			Goal:                         c.Param(goalP),
 			Summary:                      plan.Summary,
@@ -2233,7 +2238,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	reportArt = wf.NewArtifact[string](assess, "report.md", inRecords(ReportPath))
 
 	// 13. Finish (Sub(Finish)) — state name "Finish" preserved for eval.py.
-	finish := wf.NewSub[Finish](d, finishChild, func(c wf.Ctx) FinishInput {
+	finish := wf.NewSub[Finish](d, finishSubDef, func(c wf.Ctx) FinishInput {
 		pf := wf.ComputedOf(c, preflight)
 		doc := wf.ComputedOf(c, assess)
 		return FinishInput{
@@ -2295,7 +2300,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}, bsToDesign)
 		baselineSuite.Retry(wf.Attempts(1, bsToDesign).OnClass(wf.Blocked, bsToDesign).OnClass(wf.Unavailable, bsToDesign))
 	} else {
-		orient := addOrientPhase(d, preflight, goalP, nfrP, slugP, design)
+		orient := addOrientPhase(d, assets, preflight, goalP, nfrP, slugP, design)
 		designRoastR, dossierMerge = addResearchRoast(d, roastDesign, preflight, orient.compile, designRoastRound, designRoastInput, designExit, designRoastGate)
 		wsToDesign := workspace.To(design, "worktree ready").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
@@ -2361,7 +2366,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	design.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "Design"),
-			SkillPrompt("super-code/design-prompt.tmpl.md"),
+			assets.File("super-code/design-prompt.tmpl.md"),
 			designInputs...,
 		).Section("initial"),
 		wf.Attempts(3, design.To(stopHard, "design exhausted").Ends(endsStalled)).
@@ -2416,7 +2421,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	elevateDesignApply.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "ElevateDesignApply"),
-			SkillPrompt("super-code/elevate-design-prompt.tmpl.md"),
+			assets.File("super-code/elevate-design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
@@ -2439,7 +2444,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	elevateDesignQuick.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "ElevateDesignQuick"),
-			SkillPrompt("super-code/elevate-design-prompt.tmpl.md"),
+			assets.File("super-code/elevate-design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
@@ -2463,7 +2468,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designTrim.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignTrim"),
-			SkillPrompt("super-code/design-prompt.tmpl.md"),
+			assets.File("super-code/design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
@@ -2551,7 +2556,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designStepBack.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignStepBack"),
-			SkillPrompt("super-code/design-step-back-prompt.tmpl.md"),
+			assets.File("super-code/design-step-back-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
@@ -2599,7 +2604,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designRefine.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignRefine"),
-			SkillPrompt("super-code/design-prompt.tmpl.md"),
+			assets.File("super-code/design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
@@ -2713,7 +2718,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	specOracle.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "SpecOracle"),
-			SkillPrompt("super-code/spec-oracle-prompt.tmpl.md"),
+			assets.File("super-code/spec-oracle-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.OptionalInput(wf.Untrusted("REQUIREMENT_CHECKLIST", wf.OutField(specOraclePrep, "requirementChecklist"))),
@@ -2777,7 +2782,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	specExplore.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "SpecExplore"),
-			SkillPrompt("super-code/spec-explore-prompt.tmpl.md"),
+			assets.File("super-code/spec-explore-prompt.tmpl.md"),
 			wf.BoundPath("WORKTREE", "{integrationWorktree}"),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
 			wf.OptionalInput(wf.Untrusted("SPEC_BUNDLE", wf.OutField(specExplorePrep, "bundle"))),
@@ -2865,7 +2870,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	stepBack.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "StepBack"),
-			SkillPrompt("super-code/step-back-prompt.tmpl.md"),
+			assets.File("super-code/step-back-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
 			wf.As("ROUND", wf.OutField(fixDecision, "round")),
@@ -3025,7 +3030,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	verifyRecover.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "VerifyRecover"),
-			SkillPrompt("super-code/verify-recover-prompt.tmpl.md"),
+			assets.File("super-code/verify-recover-prompt.tmpl.md"),
 			wf.Label("ATTEMPT", wf.OutField(verifyRecoverPrep, "attempt")),
 			wf.Label("MAX_ATTEMPTS", wf.OutField(verifyRecoverPrep, "maxAttempts")),
 			wf.Untrusted("GOAL", goalP),
@@ -3095,7 +3100,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	productCritiqueVerify.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "ProductCritiqueVerify"),
-			SkillPrompt("super-code/product-critique-prompt.tmpl.md"),
+			assets.File("super-code/product-critique-prompt.tmpl.md"),
 			wf.Label("ROUND", wf.OutField(productCritiqueVerifyPrep, "round")),
 			wf.As("CRITIQUE_MODE", wf.OutField(productCritiqueVerifyPrep, "critiqueMode")),
 			wf.Untrusted("GOAL", goalP),
@@ -3110,7 +3115,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.OptionalInput(wf.Untrusted("PRIOR_DEFECTS", wf.OutField(productCritiqueVerifyPrep, "priorDefects"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_FIX_SUMMARY", wf.OutField(productCritiqueVerifyPrep, "priorFixSummary"))),
 			wf.OptionalInput(wf.Untrusted("SCENARIO_REPLAY_RESULTS", wf.OutField(productCritiqueVerifyPrep, "scenarioReplaySummary"))),
-			wf.OptionalInput(wf.BoundPath("CRITIQUE_PROFILES_DIR", "{assets}/super-code/critique-profiles")),
+			wf.OptionalInput(wf.BoundAssetDir("CRITIQUE_PROFILES_DIR", assets.Dir("super-code/critique-profiles"))),
 			wf.LastRefusal(),
 			wf.ModelClass(),
 		),

@@ -1,6 +1,8 @@
 package superauto
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/alepar/super-code/go/internal/testroot"
@@ -10,8 +12,10 @@ import (
 func realRoot(t *testing.T) string {
 	t.Helper()
 	var skills string
-	if bc, ok := Build(); ok {
-		skills = bc.SkillsDir
+	if cand, err := filepath.Abs(filepath.Join(guardRepoRoot, "skills")); err == nil {
+		if info, statErr := os.Stat(cand); statErr == nil && info.IsDir() {
+			skills = cand
+		}
 	}
 	return testroot.Resolve(t, skills)
 }

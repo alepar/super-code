@@ -3,12 +3,11 @@ package superauto
 import (
 	"fmt"
 	"maps"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/form"
 	"github.com/alepar/super/wf"
 )
@@ -74,23 +73,6 @@ func deriveRunTag(rc wf.RunContext) (string, error) {
 
 func deriveBase(rc wf.RunContext) (string, error) { return currentBranch(rc.Workspace) }
 
-const measurementExecutableParam = "measurementExecutable"
-
-func deriveMeasurementExecutable(wf.RunContext) (string, error) {
-	executable, err := os.Executable()
-	if err != nil {
-		return "", fmt.Errorf("locating the running executable: %w", err)
-	}
-	if !filepath.IsAbs(executable) {
-		return "", fmt.Errorf("running executable is not absolute: %q", executable)
-	}
-	return executable, nil
-}
-
-func measurementExecutableSpec() wf.ParamSpec {
-	return wf.ParamSpec{Name: measurementExecutableParam, Value: "<executable path>", Source: "the running executable", Derive: deriveMeasurementExecutable}
-}
-
 func commonParams(slugFrom string, own []wf.ParamSpec, base func(wf.RunContext) (string, error)) []wf.ParamSpec {
 	ps := append([]wf.ParamSpec{}, own...)
 	ps = append(ps,
@@ -104,8 +86,8 @@ func commonParams(slugFrom string, own []wf.ParamSpec, base func(wf.RunContext) 
 	return append(ps, envFactParams()...)
 }
 
-func deriveSkillVersion(rc wf.RunContext) (string, error) {
-	return checkoutVersion(rc.Assets)
+func deriveSkillVersion(_ wf.RunContext) (string, error) {
+	return supercode.Version, nil
 }
 
 func derivePluginRef(rc wf.RunContext) (string, error) { return "v" + rc.Params["skillVersion"], nil }
@@ -234,18 +216,10 @@ func roastResearchPreflight() wf.PreflightCheck {
 func DefaultOptions() Options { return Options{Autonomous: true} }
 
 func Registrations() []wf.Registration {
-	bc, ok := Build()
-	return paramsWith(bc, ok)
-}
-
-func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
-	if !ok {
-		bc = BuildCheckout{}
-	}
 	code := append(commonParams("goal", []wf.ParamSpec{
-		goalParam, suiteParam, buildParam, beadIDParam, epicOptSpec, nfrParam, measurementExecutableSpec(),
+		goalParam, suiteParam, buildParam, beadIDParam, epicOptSpec, nfrParam,
 	}, deriveBase),
-		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
+		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "version embedded in the super-code binary", Derive: deriveSkillVersion},
 		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the super-code repository the skill version is checked against"},
 		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
 		judgeCapParamSpec,
@@ -276,14 +250,10 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		spikeCapParamSpec,
 	}, deriveRoastBase)
 	opts := DefaultOptions()
-	registrations := []wf.Registration{
+	return []wf.Registration{
 		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{retiredHeadlessRolesPreflight(), judgeCapPreflight(), parallelPreflight(), depthPreflight(), orientPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), specOraclePreflight(), designModePreflight(), baselineSuitePreflight(), elevateDesignPreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{retiredHeadlessRolesPreflight(), judgeCapPreflight(), depthPreflight(), roastResearchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
 	}
-	for i := range registrations {
-		registrations[i].Def.Assets(bc.SkillsDir)
-	}
-	return registrations
 }
 
 func deriveRoastBase(rc wf.RunContext) (string, error) {

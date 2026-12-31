@@ -1,9 +1,10 @@
 package superauto
 
 import (
-	"github.com/alepar/super/wf"
 	"strings"
 	"testing"
+
+	"github.com/alepar/super/wf"
 )
 
 func TestRegistrationsOwnAssetIdentity(t *testing.T) {
@@ -26,11 +27,16 @@ func TestRegistrationsOwnAssetIdentity(t *testing.T) {
 	}
 }
 
+func isContentDigest(digest string) bool {
+	return (strings.HasPrefix(digest, "sha256:") && len(digest) == 71) ||
+		(strings.HasPrefix(digest, "dir-sha256:") && len(digest) == 75)
+}
+
 // A wrapper entry may bind all its files in child definitions.
 func countAssets(t *testing.T, v wf.DefView) int {
 	t.Helper()
 	for path, digest := range v.Assets {
-		if digest != "directory" && (!strings.HasPrefix(digest, "sha256:") || len(digest) != 71) {
+		if !isContentDigest(digest) {
 			t.Errorf("%s asset %s lacks content hash: %s", v.Name, path, digest)
 		}
 	}

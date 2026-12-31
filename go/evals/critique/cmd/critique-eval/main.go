@@ -38,21 +38,17 @@ func run(args []string) int {
 
 func printUsage(w *os.File) {
 	fmt.Fprintln(w, "usage:")
-	fmt.Fprintln(w, "  critique-eval prepare --out <dir> --skills-dir <dir> [--mode <quick|standard|deep>] [--suite <core|stress|all>] [--no-cards]")
+	fmt.Fprintln(w, "  critique-eval prepare --out <dir> [--skills-dir <dir>] [--mode <quick|standard|deep>] [--suite <core|stress|all>] [--no-cards]")
 	fmt.Fprintln(w, "  critique-eval score --results <path>")
 }
 
 func runPrepare(args []string) int {
-	defaultSkills := ""
-	if bc, ok := superauto.Build(); ok {
-		defaultSkills = bc.SkillsDir
-	}
 	fs := flag.NewFlagSet("prepare", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
 	var outDir, skillsDir, mode, suite string
 	var noCards bool
 	fs.StringVar(&outDir, "out", "", "Output root directory for workspaces, prompts, scratch, and manifest.json")
-	fs.StringVar(&skillsDir, "skills-dir", defaultSkills, "Path to skills directory containing scratch.tmpl.md and super-code/")
+	fs.StringVar(&skillsDir, "skills-dir", "", "Optional path to skills directory override (default: embedded assets)")
 	fs.StringVar(&mode, "mode", "standard", "Critique mode: quick, standard, or deep")
 	fs.StringVar(&suite, "suite", "core", "Fixture suite: core, stress, or all")
 	fs.BoolVar(&noCards, "no-cards", false, "Omit CRITIQUE_PROFILES_DIR surface hazard cards (Prompt-Only ablation)")

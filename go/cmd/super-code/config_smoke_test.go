@@ -10,7 +10,6 @@ import (
 
 	"github.com/alepar/super-code/go/evals/evalenv"
 	"github.com/alepar/super-code/go/evals/verify"
-	"github.com/alepar/super-code/go/superauto"
 	"github.com/alepar/super/wf"
 )
 
@@ -26,15 +25,11 @@ var entryRunParams = map[string][]string{
 // returns its exit code, stderr and state dir.
 func runEntry(t *testing.T, entry string, flags ...string) (code int, stderr, stateDir string) {
 	t.Helper()
-	build, ok := superauto.Build()
-	if !ok {
-		t.Fatal("no build checkout")
-	}
 	dir := gitRepo(t, false)
 	t.Chdir(dir)
 	stateDir = filepath.Join(dir, "state")
 	args := []string{"run", entry, "--workspace", dir, "--state-dir", stateDir,
-		"--assets", build.SkillsDir, "--param", "base=main"}
+		"--param", "base=main"}
 	for _, p := range entryRunParams[entry] {
 		args = append(args, "--param", p)
 	}

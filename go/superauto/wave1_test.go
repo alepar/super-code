@@ -34,7 +34,6 @@ func newWave1Engine(t *testing.T, def *wf.Def, repo string) (*wf.Engine, string)
 	stateDir := filepath.Join(t.TempDir(), "state")
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{def},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		StateRoot: stateDir,

@@ -15,7 +15,7 @@ echo "engine: $(go list -m -f '{{.Path}} {{if .Version}}{{.Version}}{{else}}(wor
 engine_before=$(bash go/scripts/affected-packages --stamp)
 go build ./...
 go vet ./...
-unformatted=$(gofmt -l go)
+unformatted=$(gofmt -l embed.go embed_test.go go)
 if [ -n "$unformatted" ]; then
   echo "gofmt -l is not empty:" >&2
   echo "$unformatted" >&2

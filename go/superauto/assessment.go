@@ -10,6 +10,7 @@ import (
 
 // ReadinessFacts is the single immutable typed-facts snapshot fed into ComputeAssessment.
 type ReadinessFacts struct {
+	RunID        string `json:"runId,omitempty"`
 	Slug         string `json:"slug"`
 	Goal         string `json:"goal"`
 	Summary      string `json:"summary,omitempty"`
@@ -669,6 +670,9 @@ func RenderReport(f ReadinessFacts, a ReadinessAssessment) ReportDocument {
 	handoffMsg := strings.Join(handoffLines, "\n") + "\n"
 
 	handback := fmt.Sprintf("%s\n%s\n\nrecords: %s\nreport: %s\n", a.StatusLine, outcomeLine, recordsDir, reportPath)
+	if runID := strings.TrimSpace(f.RunID); runID != "" {
+		handback = fmt.Sprintf("%s\n%s\n\nrun: %s\nrecords: %s\nreport: %s\n", a.StatusLine, outcomeLine, runID, recordsDir, reportPath)
+	}
 
 	return ReportDocument{
 		Assessment:     a,

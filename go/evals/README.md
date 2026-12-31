@@ -83,10 +83,11 @@ phase), never by `go test`.
    prompt filled in:
 
    ```
-   "$SUPER_CODE" eval tinycalc prepare --skills-root <absolute path of the real skills root> --super-bin "$SUPER_CODE"
+   "$SUPER_CODE" eval tinycalc prepare --super-bin "$SUPER_CODE"
    ```
 
-   Flags: `--super-bin` (required), `--dir` (default: a fresh temp directory), `--state-dir`
+   Flags: `--super-bin` (required), `--skills-root` (optional absolute path overriding the
+   binary's embedded assets), `--dir` (default: a fresh temp directory), `--state-dir`
    (default `<dir>.state`). The run is started with `autonomous` on and both roasts on, and with
    `--model-map opus=sonnet,fable=sonnet,sonnet=haiku`.
 

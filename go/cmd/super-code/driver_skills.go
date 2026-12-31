@@ -7,8 +7,8 @@ import "github.com/alepar/super-code/go/superauto"
 //
 // Owns: the one list of {Skill, Entry} pairs; entries come from the
 // superauto.Entry* constants, never string literals.
-// Does not: hold paths, descriptions or file contents; the skills root holds
-// the content and BuildCheckout locates it.
+// Does not: hold paths, descriptions or file contents; supercode.AssetsFS
+// embeds the driver SKILL.md files.
 // Extend by: a new driver skill is one row here (plus its SKILL.md); the
 // driver lint ranges over this list and keeps no copy.
 var driverSkills = []struct{ Skill, Entry string }{

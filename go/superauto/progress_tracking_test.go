@@ -375,7 +375,6 @@ func TestRoastScoutsBoundedProgressETA(t *testing.T) {
 	stateDir := t.TempDir()
 	e := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
-		Assets:    skillsRootDir(t),
 		Harness:   "claude",
 		Workspace: repo,
 		StateRoot: stateDir,

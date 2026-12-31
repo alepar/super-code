@@ -18,18 +18,19 @@ import (
 	"testing"
 	"time"
 
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super-code/go/evals/evalenv"
-	"github.com/alepar/super-code/go/internal/testroot"
 	"github.com/alepar/super-code/go/superauto"
 	"github.com/alepar/super/wf"
 )
 
-func buildSkillsDir() string {
-	bc, ok := superauto.Build()
-	if !ok {
-		return ""
+func embeddedSkillsFS(t *testing.T) fs.FS {
+	t.Helper()
+	sub, err := fs.Sub(supercode.AssetsFS, "skills")
+	if err != nil {
+		t.Fatalf("sub embedded skills fs: %v", err)
 	}
-	return bc.SkillsDir
+	return sub
 }
 
 var (
@@ -172,7 +173,7 @@ func probeExits(t *testing.T, root string) (problems []string, probes int) {
 	return problems, probes
 }
 
-func checkRoot(t *testing.T, root string, execProbes bool) []string {
+func checkRootFS(t *testing.T, fsys fs.FS, rootDir string, execProbes bool) []string {
 	t.Helper()
 	var out []string
 	v := wf.Inspect(superauto.SuperCode())
@@ -181,26 +182,33 @@ func checkRoot(t *testing.T, root string, execProbes bool) []string {
 		out = append(out, "referencedAssetFiles returned empty")
 	}
 	for _, rel := range assets {
-		p := filepath.Join(root, rel)
-		if _, err := os.Stat(p); err != nil {
+		raw, err := fs.ReadFile(fsys, rel)
+		if err != nil {
 			out = append(out, fmt.Sprintf("referenced asset %s: missing (%v)", rel, err))
 			continue
 		}
 		if strings.Contains(rel, "/scripts/") && !strings.HasSuffix(rel, ".md") && !strings.HasSuffix(rel, ".json") {
-			cmd := exec.Command("bash", "-n", p)
+			var cmd *exec.Cmd
+			if rootDir != "" {
+				cmd = exec.Command("bash", "-n", filepath.Join(rootDir, rel))
+			} else {
+				cmd = exec.Command("bash", "-n")
+				cmd.Stdin = bytes.NewReader(raw)
+			}
 			if b, err := cmd.CombinedOutput(); err != nil {
 				out = append(out, fmt.Sprintf("script %s: bash -n fails: %s", rel, strings.TrimSpace(string(b))))
 			}
 		}
 	}
 	if execProbes {
-		p, _ := probeExits(t, root)
+		p, _ := probeExits(t, rootDir)
 		out = append(out, p...)
 	} else {
 		for _, c := range superauto.ScriptContracts() {
-			p := scriptPath(root, c)
-			hay := readAll(p)
-			if hay == "" {
+			rel := strings.TrimPrefix(c.Argv[1], rootToken+"/")
+			raw, err := fs.ReadFile(fsys, rel)
+			hay := string(raw)
+			if err != nil || hay == "" {
 				out = append(out, fmt.Sprintf("script %s: missing", label(c)))
 				continue
 			}
@@ -220,20 +228,14 @@ func report(problems []string) string {
 	return fmt.Sprintf("%d non-conforming item(s):\n  %s", len(problems), strings.Join(problems, "\n  "))
 }
 
-func realRootOrSkip(t *testing.T) string {
-	t.Helper()
-	return testroot.Resolve(t, buildSkillsDir())
-}
-
 func TestSkillsRootContract(t *testing.T) {
 	t.Run("stub", func(t *testing.T) {
-		if p := checkRoot(t, stubRoot, true); len(p) > 0 {
+		if p := checkRootFS(t, os.DirFS(stubRoot), stubRoot, true); len(p) > 0 {
 			t.Error(report(p))
 		}
 	})
 	t.Run("real", func(t *testing.T) {
-		root := realRootOrSkip(t)
-		if p := checkRoot(t, root, false); len(p) > 0 {
+		if p := checkRootFS(t, embeddedSkillsFS(t), "", false); len(p) > 0 {
 			t.Error(report(p))
 		}
 	})
@@ -254,10 +256,10 @@ func TestStubExitCodesReachable(t *testing.T) {
 }
 
 // TestStubTemplatesAreTheRealOnes verifies that every .tmpl.md file under the
-// checked-in stub root is byte-identical to skills/ (including top-level
-// scratch.tmpl.md and nested templates).
+// checked-in stub root is byte-identical to embedded supercode.AssetsFS/skills
+// (including top-level scratch.tmpl.md and nested templates), and vice versa.
 func TestStubTemplatesAreTheRealOnes(t *testing.T) {
-	root := realRootOrSkip(t)
+	skillsFS := embeddedSkillsFS(t)
 	var stubs []string
 	err := filepath.WalkDir(stubRoot, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -276,25 +278,43 @@ func TestStubTemplatesAreTheRealOnes(t *testing.T) {
 	}
 	for _, stub := range stubs {
 		rel, _ := filepath.Rel(stubRoot, stub)
-		realPath := filepath.Join(root, rel)
-		if !bytes.Equal([]byte(readAll(stub)), []byte(readAll(realPath))) {
-			t.Errorf("%s differs from real template %s: mirror skills/%s into testdata/skills", rel, realPath, rel)
+		relSlash := filepath.ToSlash(rel)
+		realRaw, err := fs.ReadFile(skillsFS, relSlash)
+		if err != nil {
+			t.Errorf("stub template %s missing from supercode.AssetsFS/skills: %v", relSlash, err)
+			continue
 		}
+		if !bytes.Equal([]byte(readAll(stub)), realRaw) {
+			t.Errorf("%s differs from embedded skills/%s: mirror skills/%s into testdata/skills", rel, relSlash, relSlash)
+		}
+	}
+	err = fs.WalkDir(skillsFS, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".tmpl.md") {
+			return err
+		}
+		stubPath := filepath.Join(stubRoot, filepath.FromSlash(p))
+		if _, sErr := os.Stat(stubPath); sErr != nil {
+			t.Errorf("embedded template skills/%s has no mirror at %s", p, stubPath)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
 // TestStubCritiqueProfilesAreTheRealOnes verifies that every .md surface hazard
-// card under skills/super-code/critique-profiles/ is <= 25 lines and mirrored
-// byte-identically under testdata/skills/super-code/critique-profiles/ with no
-// stray files.
+// card under embedded supercode.AssetsFS/skills/super-code/critique-profiles/
+// is <= 25 lines and mirrored byte-identically under
+// testdata/skills/super-code/critique-profiles/ with no stray files.
 func TestStubCritiqueProfilesAreTheRealOnes(t *testing.T) {
-	root := realRootOrSkip(t)
-	realDir := filepath.Join(root, "super-code", "critique-profiles")
+	skillsFS := embeddedSkillsFS(t)
+	const realDir = "super-code/critique-profiles"
 	stubDir := filepath.Join(stubRoot, "super-code", "critique-profiles")
 
-	realEntries, err := os.ReadDir(realDir)
+	realEntries, err := fs.ReadDir(skillsFS, realDir)
 	if err != nil {
-		t.Fatalf("read %s: %v", realDir, err)
+		t.Fatalf("read embedded %s: %v", realDir, err)
 	}
 	stubEntries, err := os.ReadDir(stubDir)
 	if err != nil {
@@ -309,9 +329,9 @@ func TestStubCritiqueProfilesAreTheRealOnes(t *testing.T) {
 			continue
 		}
 		realNames = append(realNames, e.Name())
-		raw, err := os.ReadFile(filepath.Join(realDir, e.Name()))
+		raw, err := fs.ReadFile(skillsFS, realDir+"/"+e.Name())
 		if err != nil {
-			t.Fatalf("read real card %s: %v", e.Name(), err)
+			t.Fatalf("read embedded card %s: %v", e.Name(), err)
 		}
 		trimmed := strings.TrimSuffix(string(raw), "\n")
 		lineCount := 0
@@ -327,7 +347,7 @@ func TestStubCritiqueProfilesAreTheRealOnes(t *testing.T) {
 			continue
 		}
 		if !bytes.Equal(raw, stubRaw) {
-			t.Errorf("stub card %s differs from real skills/super-code/critique-profiles/%s", e.Name(), e.Name())
+			t.Errorf("stub card %s differs from embedded skills/super-code/critique-profiles/%s", e.Name(), e.Name())
 		}
 	}
 	for _, e := range stubEntries {

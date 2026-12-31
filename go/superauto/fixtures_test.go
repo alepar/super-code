@@ -1,16 +1,12 @@
 package superauto
 
 import (
+	"io/fs"
 	"os"
 	"os/exec"
-	"path/filepath"
-	"runtime"
-	"slices"
-	"strings"
-	"sync"
 	"testing"
 
-	"github.com/alepar/super/wf"
+	supercode "github.com/alepar/super-code"
 )
 
 // preflightReadyRepo is the one place a scripted entry test gets a repo that
@@ -33,79 +29,18 @@ func preflightReadyRepo(t *testing.T, branch string) string {
 	return dir
 }
 
-// fixtureAssets supplies every statically referenced asset. Simulations mock shell
-// commands, so stable placeholder bytes suffice; prompt tests overwrite the files
-// whose contents they exercise.
-var fixtureAssetPaths = sync.OnceValue(func() []string {
-	seen := map[string]bool{}
-	var visit func(wf.DefView)
-	visit = func(v wf.DefView) {
-		for path := range v.Assets {
-			seen[path] = true
-		}
-		for _, child := range v.Children {
-			visit(child)
-		}
-	}
-	for _, r := range Registrations() {
-		visit(wf.Inspect(r.Def))
-	}
-	paths := make([]string, 0, len(seen))
-	for path := range seen {
-		paths = append(paths, path)
-	}
-	return paths
-})
-
+// fixtureAssets materializes the embedded runtime skills tree into a temp
+// directory for tests that read template files directly or exercise CLI
+// --assets override mode, without touching any external source checkout.
 func fixtureAssets(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	_, source, _, _ := runtime.Caller(0)
-	for _, rel := range fixtureAssetPaths() {
-		path := filepath.Join(root, rel)
-		info, err := os.Stat(filepath.Join(filepath.Dir(source), "..", "..", "skills", rel))
-		if err == nil && info.IsDir() {
-			if err := os.MkdirAll(path, 0o755); err != nil {
-				t.Fatal(err)
-			}
-			continue
-		}
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		body := []byte("fixture asset " + rel + "\n")
-		// The progress ledger's writer, the format marker and the run record's
-		// writer (sw-y7pu 6c) run for real in effects: they, the record kinds
-		// the progress writer imports and the vocabulary they load are the
-		// real files, whichever of them the walk meets first (a placeholder
-		// never overwrites one).
-		// A typed template is checked when its state issues, so it keeps
-		// its real bytes, as do the files it includes.
-		if strings.HasSuffix(rel, ".tmpl.md") {
-			data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "skills", rel))
-			if err != nil {
-				t.Fatal(err)
-			}
-			body = data
-		}
-		if slices.Contains(realFixtureAssets, rel) {
-			for _, real := range realFixtureAssets {
-				data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "skills", real))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err := os.MkdirAll(filepath.Dir(filepath.Join(root, real)), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(root, real), data, 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			continue
-		}
-		if err := os.WriteFile(path, body, 0o644); err != nil {
-			t.Fatal(err)
-		}
+	sub, err := fs.Sub(supercode.AssetsFS, "skills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.CopyFS(root, sub); err != nil {
+		t.Fatal(err)
 	}
 	return root
 }
@@ -114,6 +49,3 @@ func skillsRootDir(t *testing.T) string {
 	t.Helper()
 	return fixtureAssets(t)
 }
-
-// realFixtureAssets are the asset files a fixture tree holds for real.
-var realFixtureAssets = []string{"super-code/scripts/format-marker.mjs", "super-code/scripts/vocabulary.json"}

@@ -1,15 +1,27 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
+)
+
+// Legacy .super-code/assets/ paths written by pre-embedded installs (<= v0.24.0).
+// install no longer writes them (the binary embeds its own runtime assets),
+// while uninstall still cleans up managed legacy assets cleanly.
+const (
+	installAssetsDir          = ".super-code/assets"
+	installAssetsManifestName = ".super-assets-manifest.json"
+	installAssetsManifest     = installAssetsDir + "/" + installAssetsManifestName
 )
 
 // uninstallVerb is `.super-code/bin/super-code uninstall --from <repo>`.
@@ -105,6 +117,76 @@ type uninstallAssetsPlan struct {
 	present    bool
 	assetsPath string
 	removes    []string
+}
+
+func validAssetManifestRel(rel string) bool {
+	if rel == "" || path.IsAbs(rel) || path.Clean(rel) != rel || strings.Contains(rel, "\\") {
+		return false
+	}
+	parts := strings.Split(rel, "/")
+	if slices.Contains(parts, "..") {
+		return false
+	}
+	if rel == ".claude-plugin/plugin.json" {
+		return true
+	}
+	return strings.HasPrefix(rel, "skills/") && len(parts) >= 2
+}
+
+func readAssetsManifest(repo, relAssetsDir string) (m manifest, ok bool, err error) {
+	manifestRel := relAssetsDir + "/" + installAssetsManifestName
+	if err := confined(repo, manifestRel); err != nil {
+		return m, false, err
+	}
+	p := filepath.Join(repo, filepath.FromSlash(manifestRel))
+	st, err := os.Lstat(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return manifest{Version: manifestVersion, Files: map[string]manifestEntry{}}, false, nil
+	}
+	if err != nil {
+		return m, false, err
+	}
+	bad := func(why string) (manifest, bool, error) {
+		return m, false, fmt.Errorf("%s is not install's assets manifest: %s; fix or remove it and re-run", manifestRel, why)
+	}
+	if !st.Mode().IsRegular() {
+		return bad("not a regular file")
+	}
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return m, false, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&m); err != nil {
+		return bad(err.Error())
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return bad("data after the manifest object")
+	}
+	if m.Version != manifestVersion {
+		return bad(fmt.Sprintf("version %d, want %d", m.Version, manifestVersion))
+	}
+	if m.Files == nil {
+		return bad("no files")
+	}
+	for rel, e := range m.Files {
+		if !sha256Re.MatchString(e.SHA256) {
+			return bad(fmt.Sprintf("%q has no sha256", rel))
+		}
+		if !validAssetManifestRel(rel) {
+			return bad(fmt.Sprintf("%q is not a managed runtime asset path", rel))
+		}
+	}
+	return m, true, nil
+}
+
+func pruneEmptyAssetDirs(assetsDir, rel string) {
+	for dir := path.Dir(rel); dir != "." && dir != "/"; dir = path.Dir(dir) {
+		if os.Remove(filepath.Join(assetsDir, filepath.FromSlash(dir))) != nil {
+			return
+		}
+	}
 }
 
 func planUninstallAssets(repo string) (uninstallAssetsPlan, error) {

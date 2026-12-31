@@ -10,6 +10,7 @@ import (
 
 func baseGreenFacts() ReadinessFacts {
 	return ReadinessFacts{
+		RunID:            "run-demo-1",
 		Slug:             "demo",
 		Goal:             "ship demo",
 		Summary:          "added demo feature",
@@ -294,6 +295,9 @@ func TestComputeAssessmentMatrix(t *testing.T) {
 			}
 			if !strings.Contains(doc.HandoffMsg, doc.StatusLine+"\n"+doc.OutcomeLine+"\n") {
 				t.Errorf("handoffMsg disagrees with report status/outcome:\n%s", doc.HandoffMsg)
+			}
+			if !strings.Contains(doc.HandbackText, "\nrun: "+facts.RunID+"\nrecords: "+facts.RecordsDir+"\nreport: "+facts.RecordsDir+"/"+ReportPath+"\n") {
+				t.Errorf("handbackText missing run/records/report block:\n%s", doc.HandbackText)
 			}
 			var decoded struct {
 				Facts      ReadinessFacts      `json:"facts"`

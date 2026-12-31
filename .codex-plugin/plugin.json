@@ -18,7 +18,6 @@
     "autonomous-coding"
   ],
   "skills": "./skills/",
-  "hooks": "./hooks/hooks-codex.json",
   "interface": {
     "displayName": "super-code",
     "shortDescription": "Autonomous feature delivery (/super-code) and adversarial review (/super-roast)",

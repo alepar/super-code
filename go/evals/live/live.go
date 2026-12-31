@@ -63,7 +63,7 @@ const CheckFinishHandedOff = "finish-handed-off"
 type PrepareOptions struct {
 	Dir        string // the repo directory; "" makes a fresh temp one
 	StateDir   string // the journal directory; "" means DefaultStateDir(Dir)
-	SkillsRoot string // absolute path of the skills root the run reads
+	SkillsRoot string // optional absolute path of a skills root override; "" uses embedded assets
 	Bin        string // the ./super-code binary (go/cmd/super-code) the run is started and driven with; required
 }
 
@@ -107,7 +107,10 @@ func Params() map[string]string {
 // harness is pinned to claude: ModelMap names Claude models, and evalenv scrubs
 // the markers the run would otherwise detect a harness from.
 func RunArgs(dir, stateDir, skillsRoot string) []string {
-	args := []string{"run", "--state-dir", stateDir, "--workspace", dir, "--harness", "claude", "--model-map", ModelMap, "--assets", skillsRoot}
+	args := []string{"run", "--state-dir", stateDir, "--workspace", dir, "--harness", "claude", "--model-map", ModelMap}
+	if skillsRoot != "" {
+		args = append(args, "--assets", skillsRoot)
+	}
 	params := Params()
 	keys := make([]string, 0, len(params))
 	for k := range params {
@@ -134,11 +137,13 @@ func command(dir, envRoot string, argv ...string) error {
 // and returns the filled coordinator prompt.
 func Prepare(o PrepareOptions) (Prepared, error) {
 	var p Prepared
-	if !filepath.IsAbs(o.SkillsRoot) {
-		return p, fmt.Errorf("--skills-root must be an absolute path, got %q", o.SkillsRoot)
-	}
-	if st, err := os.Stat(o.SkillsRoot); err != nil || !st.IsDir() {
-		return p, fmt.Errorf("--skills-root %s is not a directory", o.SkillsRoot)
+	if o.SkillsRoot != "" {
+		if !filepath.IsAbs(o.SkillsRoot) {
+			return p, fmt.Errorf("--skills-root must be an absolute path, got %q", o.SkillsRoot)
+		}
+		if st, err := os.Stat(o.SkillsRoot); err != nil || !st.IsDir() {
+			return p, fmt.Errorf("--skills-root %s is not a directory", o.SkillsRoot)
+		}
 	}
 	dir := o.Dir
 	if dir == "" {
@@ -247,7 +252,10 @@ func FillPrompt(run wf.RunID, stateDir, bin, assets string) (string, error) {
 	if err := promptPaths(stateDir, bin, assets); err != nil {
 		return "", err
 	}
-	dirs := "--state-dir " + sink.Quote(stateDir) + " --assets " + sink.Quote(assets)
+	dirs := "--state-dir " + sink.Quote(stateDir)
+	if assets != "" {
+		dirs += " --assets " + sink.Quote(assets)
+	}
 	gate := fmt.Sprintf("When `wf next` prints the %s person gate, ask the person and wait for their reply. "+
 		"Relay only the answer they chose using the engine's answer command, with %s as usual. "+
 		"Do not choose an answer yourself, even in this throwaway evaluation repository.",
@@ -314,7 +322,11 @@ func ResumePrompt(bin, stateDir, assets string) (string, error) {
 	if err := promptPaths(stateDir, bin, assets); err != nil {
 		return "", err
 	}
-	line := sink.Argv{bin, "next", "--state-dir", stateDir, "--assets", assets}.Line()
+	argv := sink.Argv{bin, "next", "--state-dir", stateDir}
+	if assets != "" {
+		argv = append(argv, "--assets", assets)
+	}
+	line := argv.Line()
 	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run %s and follow what it prints.\n\n%s\n", sink.Command(line), coordinatorPersonNote), nil
 }
 

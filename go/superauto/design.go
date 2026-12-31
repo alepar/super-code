@@ -370,7 +370,7 @@ func elevateProposalCheck() wf.Check[ElevateProposalResult] {
 		Refuses(ElevateProposalResult{}, "set proposals, or noneReason")
 }
 
-func elevateLensChild() wf.Child[ElevateLensItem, ElevateLensOutput] {
+func elevateLensChild(assets wf.AssetSet) wf.Child[ElevateLensItem, ElevateLensOutput] {
 	type (
 		ElevateLensInit struct{}
 		ElevateLensRun  struct{}
@@ -395,7 +395,7 @@ func elevateLensChild() wf.Child[ElevateLensItem, ElevateLensOutput] {
 		tieredPromptTemplateFor(
 			stateOf(d, "ElevateLensRun")+"-{lens}",
 			func(it ElevateLensItem) string { return it.Lens },
-			SkillPrompt("super-code/elevate-design-prompt.tmpl.md"),
+			assets.File("super-code/elevate-design-prompt.tmpl.md"),
 			slices.Clone(elevateDesignLenses),
 			wf.Untrusted("GOAL", wf.OutField(init, "goal")),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(init, "nfr"))),

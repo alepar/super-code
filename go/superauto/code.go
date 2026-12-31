@@ -37,11 +37,10 @@ type TaskWorkerInput struct {
 	BuildCommand      string         `json:"buildCommand"`
 	// ResearchDossier is the spec-relative research dossier a task worker may
 	// read (set for design-research runs and standalone super-code runs).
-	ResearchDossier       string   `json:"researchDossier,omitempty"`
-	IsContractTask        bool     `json:"isContractTask,omitempty"`
-	OracleVisibleDir      string   `json:"oracleVisibleDir,omitempty"`
-	OracleVisibleManifest string   `json:"oracleVisibleManifest,omitempty"`
-	AssignedFindingIDs    []string `json:"assignedFindingIds,omitempty"`
+	ResearchDossier    string   `json:"researchDossier,omitempty"`
+	IsContractTask     bool     `json:"isContractTask,omitempty"`
+	OracleVisible      bool     `json:"oracleVisible,omitempty"`
+	AssignedFindingIDs []string `json:"assignedFindingIds,omitempty"`
 }
 
 // TaskPrepareOut preserves eval.py's TaskPrepare contract (Output.integrationBranch)
@@ -204,7 +203,7 @@ type (
 // TaskPrepare (Compute) -> TaskWorker (Agent, TierStrong) -> bounded
 // TaskRecover (Agent, TierStrong, max 1 visit) on worker failure/block.
 // Only TaskWorker carries wf.ForkFrom when configured; TaskRecover is never forked.
-func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWorkerResult] {
+func taskWorkerChild(assets wf.AssetSet, opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWorkerResult] {
 	defName := "task-worker"
 	var forkUpstream wf.State
 	for _, opt := range opts {
@@ -237,6 +236,11 @@ func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWor
 		wt := path.Join(".worktrees/super-code", in.Slug+"-task-"+taskSlug)
 		branch := topSkillBranchPrefix + in.Slug + "-task-" + taskSlug
 		specPath := path.Join(wt, strings.TrimPrefix(in.SpecPath, "./"))
+		var visDir, visManifest string
+		if in.OracleVisible {
+			visDir, _ = wf.ResolvePath(c, inRecords(SpecOracleVisibleRootPath))
+			visManifest, _ = wf.ResolvePath(c, inRecords(SpecOracleVisibleManifestPath))
+		}
 		return TaskPrepareOut{
 			TaskID:                in.TaskID,
 			Worktree:              wt,
@@ -253,8 +257,8 @@ func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWor
 			SuiteCommand:          in.SuiteCommand,
 			BuildCommand:          in.BuildCommand,
 			ResearchDossier:       researchDossierInWorktree(wt, in.ResearchDossier),
-			OracleVisibleDir:      in.OracleVisibleDir,
-			OracleVisibleManifest: in.OracleVisibleManifest,
+			OracleVisibleDir:      visDir,
+			OracleVisibleManifest: visManifest,
 		}, nil
 	}).Observes(tipObs)
 
@@ -345,7 +349,7 @@ func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWor
 		tieredPromptTemplateFor(
 			taskState(d, "TaskWorker"),
 			func(in TaskWorkerInput) string { return string(in.Mode) },
-			SkillPrompt("super-code/task-worker-prompt.tmpl.md"),
+			assets.File("super-code/task-worker-prompt.tmpl.md"),
 			[]string{string(WorkerModeTask), string(WorkerModeFix)},
 			wf.Label("TASK_ID", wf.OutField(prepare, "taskId")),
 			wf.OptionalInput(wf.As("TASK_TITLE", wf.OutField(prepare, "title"))),
@@ -387,7 +391,7 @@ func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWor
 	recoverAgent.Spec(
 		tieredPromptTemplate(
 			taskState(d, "TaskRecover"),
-			SkillPrompt("super-code/task-recover-prompt.tmpl.md"),
+			assets.File("super-code/task-recover-prompt.tmpl.md"),
 			wf.Label("TASK_ID", wf.OutField(prepare, "taskId")),
 			wf.OptionalInput(wf.As("TASK_TITLE", wf.OutField(prepare, "title"))),
 			wf.OptionalInput(wf.As("TASK_GOAL", wf.OutField(prepare, "goal"))),
@@ -518,7 +522,7 @@ fi`
 // (EROFS, EACCES, EPERM, unavailable git) route to LandInfraGate (wf.Reserved)
 // so the operator can fix permissions and retry without burning RebaseFix or
 // dropping downstream SpawnGraph dependents, or explicitly abort to LandBlocked.
-func landTaskChild() wf.Child[LandTaskInput, LandTaskResult] {
+func landTaskChild(assets wf.AssetSet) wf.Child[LandTaskInput, LandTaskResult] {
 	type (
 		LandMerge      struct{}
 		BuildCheck     struct{}
@@ -741,7 +745,7 @@ cat > "$1.tmp" && mv "$1.tmp" "$1"`
 	rebaseFix.Spec(
 		tieredPromptTemplate(
 			taskState(d, "RebaseFix"),
-			SkillPrompt("super-code/rebase-fix-prompt.tmpl.md"),
+			assets.File("super-code/rebase-fix-prompt.tmpl.md"),
 			wf.Label("TASK_ID", wf.OutField(landReset, "taskId")),
 			wf.BoundPath("WORKTREE", "{worktree}"),
 			wf.BoundBranch("BRANCH", "{branch}"),
@@ -913,14 +917,10 @@ func splitContractTask(plan DesignPlan, contractLanded bool) (contract *TaskSpec
 	return found, remaining, blockedIDs
 }
 
-func attachOracleVisible(spec *wf.GraphSpec, visibleDir, visibleManifest string) {
-	if visibleDir == "" || visibleManifest == "" {
-		return
-	}
+func attachOracleVisible(spec *wf.GraphSpec) {
 	for i := range spec.Nodes {
 		if in, ok := spec.Nodes[i].Input.(TaskWorkerInput); ok {
-			in.OracleVisibleDir = visibleDir
-			in.OracleVisibleManifest = visibleManifest
+			in.OracleVisible = true
 			spec.Nodes[i].Input = in
 		}
 	}
@@ -1615,10 +1615,10 @@ func formatFixTasksPlan(groups []fixGroup) string {
 // per worker, parallel across non-conflicting files/line regions, with minimal
 // After edges where split batches still share a conflicting file/region).
 func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string, efforts ...FixEffortHint) wf.GraphSpec {
-	return groupFindingsIntoFixTasksWithOracle(findings, round, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd, "", "", efforts...)
+	return groupFindingsIntoFixTasksWithOracle(findings, round, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd, false, "", efforts...)
 }
 
-func groupFindingsIntoFixTasksWithOracle(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd, oracleVisibleDir, oracleVisibleManifest string, efforts ...FixEffortHint) wf.GraphSpec {
+func groupFindingsIntoFixTasksWithOracle(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string, hasOracleVisible bool, oracleVisibleDir string, efforts ...FixEffortHint) wf.GraphSpec {
 	groups, _ := assignFixGroups(findings, round)
 	effortByTaskID := make(map[string]string, len(efforts))
 	for _, h := range efforts {
@@ -1669,31 +1669,25 @@ func groupFindingsIntoFixTasksWithOracle(findings []ReportFinding, round int, st
 				}
 			}
 		}
-		var visDir, visManifest string
-		if hasVisibleOracle && oracleVisibleDir != "" && oracleVisibleManifest != "" {
-			visDir = oracleVisibleDir
-			visManifest = oracleVisibleManifest
-		}
 		nodes = append(nodes, wf.NodeSpec{
 			ID:       g.TaskID,
 			Template: "task-worker",
 			Effort:   effortByTaskID[g.TaskID],
 			Input: TaskWorkerInput{
-				Mode:                  WorkerModeFix,
-				TaskID:                g.TaskID,
-				Slug:                  slug,
-				Paths:                 g.Paths,
-				FindingsSummary:       sum.String(),
-				StepBackGuidance:      stepBackGuidance,
-				SpecPath:              specPath,
-				IntegrationTree:       integrationTree,
-				IntegrationBranch:     integrationBranch,
-				BaseSHA:               baseSHA,
-				SuiteCommand:          suiteCmd,
-				BuildCommand:          buildCmd,
-				OracleVisibleDir:      visDir,
-				OracleVisibleManifest: visManifest,
-				AssignedFindingIDs:    assignedIDs,
+				Mode:               WorkerModeFix,
+				TaskID:             g.TaskID,
+				Slug:               slug,
+				Paths:              g.Paths,
+				FindingsSummary:    sum.String(),
+				StepBackGuidance:   stepBackGuidance,
+				SpecPath:           specPath,
+				IntegrationTree:    integrationTree,
+				IntegrationBranch:  integrationBranch,
+				BaseSHA:            baseSHA,
+				SuiteCommand:       suiteCmd,
+				BuildCommand:       buildCmd,
+				OracleVisible:      hasVisibleOracle && hasOracleVisible,
+				AssignedFindingIDs: assignedIDs,
 			},
 		})
 		for _, dep := range g.After {

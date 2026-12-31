@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alepar/super-code/go/superauto"
+	supercode "github.com/alepar/super-code"
 	"github.com/alepar/super/wf"
 )
 
@@ -32,25 +33,21 @@ func superRun(t *testing.T, bin, home, dir string, args ...string) (stdout, stde
 }
 
 // TestConfigurationSmoke is the shipped path end to end: a plain `go build` of
-// cmd/super from this checkout, `super install` with no --skills-root, the
-// derived skillsRoot, and an offline superauto start whose first agent state
-// binds a fork-owned prompt file from the build checkout.
+// cmd/super-code, `super-code install` with no --skills-root, embedded runtime
+// assets (no --skills-root on eval tinycalc prepare), and an offline supercode
+// start whose first agent state binds the embedded orient prompt.
 func TestConfigurationSmoke(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
 		t.Skip("builds the super binary")
-	}
-	build, ok := superauto.Build()
-	if !ok {
-		t.Skip("no build checkout: the binary was built with -trimpath or the source tree moved")
 	}
 	for _, tool := range []string{"git", "bd"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("%s is not on PATH", tool)
 		}
 	}
-	// setup's binary is the plain `go build` of this package (no -trimpath), and
-	// TestMain already isolated the process environment.
+	// setup's binary is the plain `go build` of this package, and TestMain
+	// already isolated the process environment.
 	bin := setup(t)
 	tmp := t.TempDir()
 	home := filepath.Join(tmp, "home")
@@ -58,7 +55,7 @@ func TestConfigurationSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Install with no --skills-root: the drivers come from the build checkout.
+	// Install with no --skills-root: the drivers come from embedded AssetsFS.
 	repo := filepath.Join(tmp, "repo")
 	superRun(t, bin, home, tmp, "run", "--help", "supercode") // the binary starts at all
 	if out, err := exec.Command("git", "init", "-q", repo).CombinedOutput(); err != nil {
@@ -66,7 +63,7 @@ func TestConfigurationSmoke(t *testing.T) {
 	}
 	superRun(t, bin, home, tmp, "install", "--into", repo)
 	for _, d := range driverSkills {
-		want, err := os.ReadFile(filepath.Join(build.SkillsDir, d.Skill, "SKILL.md"))
+		want, err := fs.ReadFile(supercode.AssetsFS, "skills/"+d.Skill+"/SKILL.md")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -76,7 +73,7 @@ func TestConfigurationSmoke(t *testing.T) {
 				t.Fatal(err)
 			}
 			if !bytes.Equal(got, want) {
-				t.Errorf("%s/%s/SKILL.md differs from %s/%s/SKILL.md", dir, d.Skill, build.SkillsDir, d.Skill)
+				t.Errorf("%s/%s/SKILL.md differs from embedded skills/%s/SKILL.md", dir, d.Skill, d.Skill)
 			}
 		}
 	}
@@ -100,10 +97,10 @@ func TestConfigurationSmoke(t *testing.T) {
 		t.Fatalf("run help still lists skillsRoot as a parameter:\n%s", help)
 	}
 
-	// An offline superauto start: the first agent state binds the fork-owned
-	// orient prompt, which the run reads from the build checkout.
+	// An offline supercode start: the first agent state binds the embedded
+	// orient prompt with no --skills-root needed.
 	evalDir := filepath.Join(tmp, "eval")
-	superRun(t, bin, home, tmp, "eval", "tinycalc", "prepare", "--skills-root", build.SkillsDir, "--super-bin", bin, "--dir", evalDir)
+	superRun(t, bin, home, tmp, "eval", "tinycalc", "prepare", "--super-bin", bin, "--dir", evalDir)
 	state := evalDir + ".state"
 	next, _ := superRun(t, bin, home, evalDir, "wf", "next", "--state-dir", state, "1", "--json")
 	var offers []wf.Instruction
@@ -132,10 +129,10 @@ func TestConfigurationSmoke(t *testing.T) {
 		t.Errorf("wf prompt did not deliver one page naming the body file (%d bytes):\n%s", len(fetch.Delivered), fetch.Delivered)
 	}
 
-	promptFile := filepath.Join(build.SkillsDir, "super-code", "orient-prompt.tmpl.md")
-	raw, err := os.ReadFile(promptFile)
+	const promptFile = "skills/super-code/orient-prompt.tmpl.md"
+	raw, err := fs.ReadFile(supercode.AssetsFS, promptFile)
 	if err != nil {
-		t.Fatalf("the fork-owned prompt is missing: %v", err)
+		t.Fatalf("the embedded prompt is missing: %v", err)
 	}
 	// The template's scope section opening line appears in the bound prompt.
 	const wantHeading = "# Pre-design orientation & prior-art discovery (`OrientScope`)"

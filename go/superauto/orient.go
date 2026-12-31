@@ -668,7 +668,7 @@ func orientSpikeWorktreeRemoveEffect(stage string) wf.Effect {
 	)
 }
 
-func orientWorkerPrompt(state, section string, prep wf.State, extra ...wf.Input) wf.Prompt {
+func orientWorkerPrompt(assets wf.AssetSet, state, section string, prep wf.State, extra ...wf.Input) wf.Prompt {
 	inputs := []wf.Input{
 		wf.Label("ITEM_ID", wf.OutField(prep, "itemId")),
 		wf.As("WAVE_NUM", wf.OutField(prep, "waveNum")),
@@ -684,7 +684,7 @@ func orientWorkerPrompt(state, section string, prep wf.State, extra ...wf.Input)
 		wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(prep, "nfr"))),
 		wf.OptionalInput(wf.Untrusted("NETWORK", wf.OutField(prep, "network"))),
 	}
-	return tieredPromptTemplate(state, SkillPrompt("super-code/orient-prompt.tmpl.md"), append(inputs, extra...)...).Section(section)
+	return tieredPromptTemplate(state, assets.File("super-code/orient-prompt.tmpl.md"), append(inputs, extra...)...).Section(section)
 }
 
 func orientFindingIDCheck(prep func(wf.Ctx) (orientWorkerPrep, bool), logObs *wf.Observation[shell.Result]) wf.Check[ResearchFinding] {
@@ -716,7 +716,7 @@ func orientFindingIDCheck(prep func(wf.Ctx) (orientWorkerPrep, bool), logObs *wf
 // orientScoutChild builds "orient-scout-forked" (when forkUpstream != nil) and
 // "orient-scout" (Wave 2+, bound to {records}/orient/ledger.md).
 // Explicitly omits wf.MCPNone() and wf.MCPDefault() so MCPModeInherit applies.
-func orientScoutChild(defName string, forkUpstream wf.State) *wf.Def {
+func orientScoutChild(assets wf.AssetSet, defName string, forkUpstream wf.State) *wf.Def {
 	type (
 		OrientScoutPrep   struct{}
 		OrientScoutWorker struct{}
@@ -744,7 +744,7 @@ func orientScoutChild(defName string, forkUpstream wf.State) *wf.Def {
 		wf.BoundPath("ORIENT_LEDGER_PATH", inRecords(OrientLedgerPath)),
 	}
 	worker.Spec(
-		orientWorkerPrompt(stateOf(d, "OrientScoutWorker")+"-{itemId}", "scout", prep, extra...),
+		orientWorkerPrompt(assets, stateOf(d, "OrientScoutWorker")+"-{itemId}", "scout", prep, extra...),
 		wf.Attempts(1, worker.To(failed, "orient scout worker exhausted")).
 			OnClass(wf.Blocked, worker.To(failed, "orient scout worker blocked")).
 			OnClass(wf.Unavailable, worker.To(failed, "orient scout worker unavailable")),
@@ -770,7 +770,7 @@ func orientScoutChild(defName string, forkUpstream wf.State) *wf.Def {
 // OrientSpikePrepare -> (detached worktree add) -> OrientSpikeWorker ->
 // (worktree remove on every exit edge) -> OrientSpikeCleanup -> OrientSpikeDone.
 // Explicitly omits wf.MCPNone() and wf.MCPDefault() so MCPModeInherit applies.
-func orientSpikeChild() *wf.Def {
+func orientSpikeChild(assets wf.AssetSet) *wf.Def {
 	type (
 		OrientSpikePrepare struct{}
 		OrientSpikeWorker  struct{}
@@ -804,7 +804,7 @@ func orientSpikeChild() *wf.Def {
 
 	logObs := observeOrientSpikeLog()
 	worker.Spec(
-		orientWorkerPrompt(stateOf(d, "OrientSpikeWorker")+"-{itemId}", "spike", prep,
+		orientWorkerPrompt(assets, stateOf(d, "OrientSpikeWorker")+"-{itemId}", "spike", prep,
 			wf.BoundPath("SPIKE_WORKTREE", "{spikeWorktree}"),
 			wf.BoundPath("SPIKE_LOG_PATH", inRecords(orientSpikeLogRecord("{spikeKey}"))),
 		),
@@ -931,6 +931,7 @@ func buildCompiledOrientDossier(
 // phase between Workspace/BaselineSuiteRoute and Design.
 func addOrientPhase[PF any](
 	d *wf.Def,
+	assets wf.AssetSet,
 	preflight *wf.Compute[PF, preflightInfo],
 	goalP, nfrP, slugP wf.Param,
 	design wf.State,
@@ -998,9 +999,9 @@ func addOrientPhase[PF any](
 			pf.Network,
 		), nil
 	}).
-		Template("orient-scout-forked", orientScoutChild("orient-scout-forked", scope)).
-		Template("orient-scout", orientScoutChild("orient-scout", nil)).
-		Template("orient-spike", orientSpikeChild()).
+		Template("orient-scout-forked", orientScoutChild(assets, "orient-scout-forked", scope)).
+		Template("orient-scout", orientScoutChild(assets, "orient-scout", nil)).
+		Template("orient-spike", orientSpikeChild(assets)).
 		Bounds(wf.GraphBounds{MaxNodes: maxResearchCap, MaxDepth: 2, MaxExpandRounds: 1}).
 		Parallel(4).
 		OnSiblingFailure(wf.ContinueSiblings).
@@ -1065,7 +1066,7 @@ func addOrientPhase[PF any](
 	scope.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "OrientScope"),
-			SkillPrompt("super-code/orient-prompt.tmpl.md"),
+			assets.File("super-code/orient-prompt.tmpl.md"),
 			scopeInputs...,
 		).Section("scope"),
 		wf.Attempts(2, scope.To(design, "orient scope exhausted: design without orientation")).
@@ -1117,7 +1118,7 @@ func addOrientPhase[PF any](
 	synthesize.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "OrientSynthesize"),
-			SkillPrompt("super-code/orient-prompt.tmpl.md"),
+			assets.File("super-code/orient-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),

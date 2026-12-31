@@ -29,10 +29,10 @@ var definitionEffectOperands = map[string][]string{
 	"code.go:taskWorkerChild:task-wt:git.WorktreeAdd":     {"{worktree}", "{branch}", "{baseSha}"},
 	"code.go:landTaskChild:land-merge:git.Merge":          {"{integrationTree}", "{currentHead}"},
 	"code.go:landTaskChild:rm-wt:git.WorktreeRemove":      {"{worktree}"},
-	"finish.go:Finish:finish-merge:git.MergeInto":         {"{branch}", "{base}"},
-	"finish.go:Finish:finish-pr:In":                       {"{worktree}"},
-	"finish.go:Finish:finish-push:In":                     {"{worktree}"},
-	"finish.go:Finish:finish-push:git.Push":               {"{branch}"},
+	"finish.go:buildFinish:finish-merge:git.MergeInto":    {"{branch}", "{base}"},
+	"finish.go:buildFinish:finish-pr:In":                  {"{worktree}"},
+	"finish.go:buildFinish:finish-push:In":                {"{worktree}"},
+	"finish.go:buildFinish:finish-push:git.Push":          {"{branch}"},
 	"promo_ledger.go:promoLedgerDeclared:promo-ledger:In": {"{workdir}"},
 }
 
@@ -45,8 +45,8 @@ var legacyCommitOperands = map[string][]string{}
 // with explicit spans is checked without these exceptions.
 var legacyAdapterOperands = map[string][]string{
 	"code.go:taskWorkerChild:task-worktree:git.WorktreeAddOrRecut":       {"task-{id}", "{taskBase}", "{worktree}"},
-	"finish.go:Finish:finish-rm-wt:git.WorktreeRemove":                   {"{worktree}"},
-	"finish.go:Finish:close-bead:bd.Close":                               {"{beadOrEpicId}"},
+	"finish.go:buildFinish:finish-rm-wt:git.WorktreeRemove":              {"{worktree}"},
+	"finish.go:buildFinish:close-bead:bd.Close":                          {"{beadOrEpicId}"},
 	"superauto.go:buildDevelopmentDef:mark-in-progress:bd.UpdateStatus":  {"{beadOrEpicId}"},
 	"superauto.go:buildDevelopmentDef:worktree:git.WorktreeAdd":          {".worktrees/super-code/{slug}", "super-code/{slug}", "{base}"},
 	"superauto.go:buildDevelopmentDef:status-snapshot:wf.StatusSnapshot": {"{records}/status.json"},

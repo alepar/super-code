@@ -15,7 +15,7 @@ import (
 // evalVerb is the eval subcommand's name in MainConfig.Extra.
 const evalVerb = "eval"
 
-const evalUsage = "usage: super-code eval tinycalc prepare --skills-root <abs> --super-bin <abs> [--dir d] [--state-dir d]\n" +
+const evalUsage = "usage: super-code eval tinycalc prepare --super-bin <abs> [--skills-root <abs>] [--dir d] [--state-dir d]\n" +
 	"       super-code eval tinycalc verify --dir <d> --run <id> [--state-dir d]"
 
 // evalCommand is the eval subcommand, handed to wf as MainConfig.Extra: it
@@ -31,13 +31,13 @@ func evalCommand(args []string, stdout, stderr io.Writer) int {
 	stateDir := fs.String("state-dir", "", "journal directory (default: <dir>.state)")
 	switch args[1] {
 	case "prepare":
-		skillsRoot := fs.String("skills-root", "", "absolute path of the skills root the run reads")
+		skillsRoot := fs.String("skills-root", "", "optional absolute path of a skills root override (--assets)")
 		bin := fs.String("super-bin", "", "the ./super-code binary (go/cmd/super-code) the run is started and driven with")
 		if err := fs.Parse(args[2:]); err != nil {
 			return 2
 		}
-		if *skillsRoot == "" || *bin == "" {
-			fmt.Fprintln(stderr, "eval tinycalc prepare: --skills-root and --super-bin are required")
+		if *bin == "" {
+			fmt.Fprintln(stderr, "eval tinycalc prepare: --super-bin is required")
 			return 2
 		}
 		p, err := live.Prepare(live.PrepareOptions{Dir: *dir, StateDir: *stateDir, SkillsRoot: *skillsRoot, Bin: *bin})

@@ -59,9 +59,9 @@ func TestEngineStatusSuperautoFutureAndLowerBound(t *testing.T) {
 		}
 		return nil, false
 	})
-	h := newHarness(t, d, skillsRootDir(t), w)
+	h := newHarness(t, d, "", w)
 	run := h.run(d, map[string]string{
-		"slug": "s1", "goal": "demo goal", measurementExecutableParam: "/super", "runTag": "t1",
+		"slug": "s1", "goal": "demo goal", "runTag": "t1",
 		"coordinatorSource": "none: test run", "tools": "workflow", "skillVersion": "v", "records": "/records",
 		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 		"repo": ".", "base": "main", "pluginRepo": "p", "pluginRef": "r", SuiteParam: "go test ./..."})
