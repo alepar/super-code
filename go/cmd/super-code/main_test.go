@@ -48,8 +48,9 @@ func TestMain(m *testing.M) {
 	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_APP_DATA_DIR", "PI_SESSION_ID", "HERMES_SESSION_ID", "OPENCODE"} {
 		os.Unsetenv(k)
 	}
-	// No herdr-threads seat: a run started here never asks the live daemon.
-	for _, k := range []string{paneVar, terminalVar, seatNameVar} {
+	// No herdr-threads seat, nor what a child of one inherits: a run started here
+	// never asks the live daemon, and its children see only what a test sets.
+	for _, k := range []string{paneVar, terminalVar, terminalSocketVar, seatNameVar, continuityVar, childVar, childLabelVar} {
 		os.Unsetenv(k)
 	}
 	// The isolation keeps the real go build and module caches.

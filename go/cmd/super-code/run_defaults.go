@@ -50,21 +50,24 @@ const messagingCapability = "session.messaging_v1"
 //     the engine mints and shows in status. The coordinator's continuity key
 //     and own label are dropped. herdr-threads enrolls it there as a child by
 //     itself, except where needsMark says to mark it with childVar=1.
-//   - under herdr-threads otherwise: each headless child gets a seat of its
-//     own, named by that handle, and never the coordinator's pane or
-//     terminal, named seat or continuity key (the sockets it reaches herdr by
-//     are kept). The caller's own handle variable, by --child-handle-env or
-//     by profile, replaces that one; the coordinator's identities are dropped
-//     either way, beside any drops of the caller's. (The engine sets the
-//     handle after it scrubs, so the default handle still arrives.)
+//   - under herdr-threads where either does not (for example a version before
+//     v6.0.0, which is unsupported, or a daemon that is absent or mismatched):
+//     each headless child loses the coordinator's pane, terminal, named seat
+//     and continuity key, so it cannot speak as the coordinator, and gets no
+//     seat in their place (the sockets it reaches herdr by are kept).
+//   - under herdr-threads, for a caller who places children another way: the
+//     same identities are dropped, beside any drops of the caller's, and each
+//     headless child gets a seat of its own, named by its handle. The caller's
+//     own handle variable, by --child-handle-env or by profile, replaces that
+//     one. (The engine sets the handle after it scrubs, so the default handle
+//     still arrives.)
 //
 // A flag of the caller's comes later and is the one in force. The caller's
 // flags, and the profile the run resolves (cfg names the files and holds the
 // built-ins it is looked up in), are read only for how they place children
-// (callerPlacement): one who places them another way keeps the second
-// placement, and one who sets childVar=1 itself gets the first with no second
-// setting of it, which the engine would refuse. Any other command, and a call
-// for help, is returned as given.
+// (callerPlacement): one who sets childVar=1 itself gets no second setting of
+// it, which the engine would refuse. Any other command, and a call for help, is
+// returned as given.
 func runDefaults(args []string, env func(string) string, cfg wf.MainConfig) []string {
 	if len(args) == 0 || args[0] != "run" || slices.ContainsFunc(args, func(a string) bool {
 		return a == "-h" || a == "-help" || a == "--help" // anywhere, as the engine reads it
@@ -75,17 +78,21 @@ func runDefaults(args []string, env func(string) string, cfg wf.MainConfig) []st
 	if env(paneVar) != "" || env(terminalVar) != "" || env(seatNameVar) != "" {
 		profile := profileHeadless(args, env, cfg)
 		own, marked := callerPlacement(args, profile)
+		dropSeat := []string{"--child-env-drop", paneVar, "--child-env-drop", terminalVar, "--child-env-drop", seatNameVar, "--child-env-drop", continuityVar}
+		switch {
+		case own:
+			if profile.HandleEnv == "" { // a flag of ours would override it
+				add = append(add, "--child-handle-env", seatNameVar)
+			}
+			add = append(add, dropSeat...)
 		// herdr-threads is asked last: it is the one check that starts a process.
-		if engineSetsChildEnv() && !own && herdrSeatsChildren() {
+		case engineSetsChildEnv() && herdrSeatsChildren():
 			if !marked && needsMark(args, env) {
 				add = append(add, "--child-env-set", childVar+"=1")
 			}
 			add = append(add, "--child-handle-env", childLabelVar, "--child-env-drop", childLabelVar, "--child-env-drop", continuityVar)
-		} else {
-			if profile.HandleEnv == "" { // a flag of ours would override it
-				add = append(add, "--child-handle-env", seatNameVar)
-			}
-			add = append(add, "--child-env-drop", paneVar, "--child-env-drop", terminalVar, "--child-env-drop", seatNameVar, "--child-env-drop", continuityVar)
+		default:
+			add = append(add, dropSeat...)
 		}
 	}
 	// After the entry when one is named first (`run <entry> --flag ...`).

@@ -28,6 +28,7 @@ Give `/super-code` a vision or goal and it designs the system, roasts the design
 - **Git** repository with an active branch.
 - **Claude Code** or **Codex** (primary supported harnesses; additional harness manifests are also shipped below).
 - Only for `--profile multi-frontier`: the `agy` (1.6.0 or newer), `claude` and `codex` CLIs, each logged in with a subscription.
+- Only if you run your agent under [herdr-threads](https://github.com/alepar/herdr-threads): v6.0.0 or newer, with its daemon running. Older versions are not supported: a run still works, but its headless children get no seat, so they cannot send or receive messages as themselves.
 
 ## Quick start
 
