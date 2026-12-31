@@ -3,54 +3,30 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"reflect"
 	"runtime"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/alepar/super/harness"
 	"github.com/alepar/super/wf"
 )
 
-// stateDirVar is one of the variables a child reaches herdr-threads by.
-const stateDirVar = "HERDR_THREADS_STATE_DIR"
+// herdrVars are the variables herdr-threads reads about the process it is in.
+var herdrVars = []string{"HERDR_PANE_ID", "HC_TERMINAL_ID", "HC_TERMINAL_SOCKET", "HERDR_THREADS_SEAT_NAME",
+	"HERDR_THREADS_CONTINUITY_KEY", "HERDR_THREADS_CHILD", "HERDR_THREADS_CHILD_LABEL"}
 
-// writeHerdrThreads puts a stand-in herdr-threads in dir that runs body for
-// `doctor --json` and fails for any other command.
-func writeHerdrThreads(t *testing.T, dir, body string) {
-	t.Helper()
-	script := "#!/bin/sh\n[ \"$*\" = 'doctor --json' ] || exit 64\n" + body + "\n"
-	if err := os.WriteFile(filepath.Join(dir, "herdr-threads"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// The doctor answers of an unsupported herdr-threads, which lists no
-// capabilities, and of one that enrolls children.
-const (
-	doctorOld       = `echo '{"doctor":{"daemon":{"software_version":"5.0.0"}}}'`
-	doctorMessaging = `echo '{"doctor":{"daemon":{"capabilities":["session.messaging_v1"]}}}'`
-)
-
-// rdStart is rdStartWith an unsupported herdr-threads.
+// rdStart starts a run of a definition with one codex-family agent through the
+// binary's own entry point, with env as the coordinator's herdr variables and a
+// stand-in codex on PATH that answers every command with success and, as a
+// child, leaves the placement variables it was started with in the file rdStart
+// names last.
 func rdStart(t *testing.T, env map[string]string, more ...string) (cfg wf.MainConfig, state string, run wf.RunID, childEnv string) {
-	t.Helper()
-	return rdStartWith(t, doctorOld, env, more...)
-}
-
-// rdStartWith starts a run of a definition with one codex-family agent
-// through the binary's own entry point, with a stand-in herdr-threads whose
-// doctor runs doctor and a stand-in codex on PATH that answers every command
-// with success and, as a child, leaves the herdr variables it was started
-// with in the file rdStartWith names last.
-func rdStartWith(t *testing.T, doctor string, env map[string]string, more ...string) (cfg wf.MainConfig, state string, run wf.RunID, childEnv string) {
 	t.Helper()
 	type (
 		Ask struct{}
@@ -67,24 +43,23 @@ func rdStartWith(t *testing.T, doctor string, env map[string]string, more ...str
 
 	bin := t.TempDir()
 	childEnv = filepath.Join(bin, "child-env")
-	// The stand-in finds the file beside itself and writes only the herdr
-	// variables that are set, never the rest of what it inherited.
+	// The stand-in finds the file beside itself and writes only those of the
+	// placement variables that are set, never the rest of what it inherited.
 	var script strings.Builder
 	script.WriteString("#!/bin/sh\n[ \"$1\" = exec ] || exit 0\nout=$(dirname \"$0\")/child-env\n{\n")
-	for _, name := range []string{paneVar, terminalVar, terminalSocketVar, seatNameVar, continuityVar, childVar, childLabelVar, stateDirVar} {
+	for _, name := range append(slices.Clone(herdrVars), harness.ParentVar, harness.HandleVar) {
 		fmt.Fprintf(&script, "[ \"${%[1]s+x}\" ] && echo \"%[1]s=$%[1]s\"\n", name)
 	}
 	script.WriteString(":\n} > \"$out.part\" && mv -f \"$out.part\" \"$out\"\n")
 	if err := os.WriteFile(filepath.Join(bin, "codex"), []byte(script.String()), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeHerdrThreads(t, bin, doctor)
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	// A coordinator session of the harness the run names: the engine checks
 	// the child's harness when that session first asks for work.
 	t.Setenv("CLAUDECODE", "1")
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "rd-coordinator")
-	for _, k := range []string{paneVar, terminalVar, seatNameVar, continuityVar, childVar} {
+	for _, k := range herdrVars {
 		if t.Setenv(k, env[k]); env[k] == "" {
 			os.Unsetenv(k) // t.Setenv restores it
 		}
@@ -151,54 +126,7 @@ func TestRunIsSubscriptionOnlyUntilToldOtherwise(t *testing.T) {
 	}
 }
 
-// Under an unsupported herdr-threads every headless child loses the
-// coordinator's identities and gets no seat in their place. A caller who names
-// a handle variable, the seat's or another, has it in force, with the caller's
-// own drops kept. Outside herdr nothing of the kind is added.
-func TestRunPlacesChildrenUnderOldHerdr(t *testing.T) {
-	herdr := map[string]string{paneVar: "p1"}
-	for name, c := range map[string]struct {
-		env    map[string]string
-		more   []string
-		handle string
-		drops  []string
-	}{
-		"default":                         {herdr, nil, "", []string{paneVar, terminalVar, seatNameVar, continuityVar}},
-		"a terminal alone":                {map[string]string{terminalVar: "t1"}, nil, "", []string{paneVar, terminalVar, seatNameVar, continuityVar}},
-		"same variable":                   {herdr, []string{"--child-handle-env=" + seatNameVar}, seatNameVar, []string{paneVar, terminalVar, seatNameVar, continuityVar}},
-		"another variable":                {herdr, []string{"--child-handle-env", "MY_SEAT", "--child-env-drop", "EXTRA"}, "MY_SEAT", []string{paneVar, terminalVar, seatNameVar, continuityVar, "EXTRA"}},
-		"a named coordinator, own handle": {map[string]string{seatNameVar: "coordinator"}, []string{"--child-handle-env", "MY_SEAT"}, "MY_SEAT", []string{paneVar, terminalVar, seatNameVar, continuityVar}},
-		"outside herdr":                   {nil, nil, "", nil},
-		"outside, own drops":              {nil, []string{"--child-env-drop", "EXTRA"}, "", []string{"EXTRA"}},
-	} {
-		cfg, _ := rdRun(t, c.env, append([]string{"--subscription-only=false"}, c.more...)...)
-		if cfg == nil {
-			cfg = &wf.HeadlessConfig{}
-		}
-		if cfg.HandleEnv != c.handle || !slices.Equal(cfg.EnvDrop, c.drops) {
-			t.Errorf("%s: handle variable %q and drops %q, want %q and %q", name, cfg.HandleEnv, cfg.EnvDrop, c.handle, c.drops)
-		}
-	}
-}
-
-// The environment a child is actually started with, under a coordinator
-// that an unsupported herdr-threads knows by pane, terminal, name and
-// continuity key: none of those four identities and no seat in their place, so
-// the child cannot speak as the coordinator. What a child needs to reach
-// herdr-threads is left alone.
-func TestOldHerdrChildHasNoSeat(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("the stand-in codex is a shell script and the supervisor reads /proc")
-	}
-	t.Setenv(stateDirVar, "/rd/state")
-	cfg, state, run, envFile := rdStart(t, map[string]string{paneVar: "p1", terminalVar: "t1", seatNameVar: "coordinator", continuityVar: "k1"}, "--subscription-only=false")
-	got, _ := rdSpawn(t, cfg, state, run, envFile)
-	if want := map[string]string{stateDirVar: "/rd/state"}; !maps.Equal(got, want) {
-		t.Errorf("the child was started with %v, want %v", got, want)
-	}
-}
-
-// rdSpawn starts the child of a run rdStart began and returns the herdr
+// rdSpawn starts the child of a run rdStart began and returns the placement
 // variables it was started with and the handle the journal records for it.
 func rdSpawn(t *testing.T, cfg wf.MainConfig, state string, run wf.RunID, envFile string) (got map[string]string, handle string) {
 	t.Helper()
@@ -243,399 +171,75 @@ func rdSpawn(t *testing.T, cfg wf.MainConfig, state string, run wf.RunID, envFil
 	return got, handle
 }
 
-// The in-seat placement through the real engine: the child is started in the
-// coordinator's own pane, terminal and seat, with a label of its own and
-// neither the coordinator's label nor its continuity key, marked as a child
-// in a named seat and unmarked in an ordinary pane or terminal; and the run
-// records that placement. The child of a caller who opts out gets a named seat
-// of its own from the same engine, never the coordinator's.
-func TestHerdrChildStaysInSeat(t *testing.T) {
+// Placing a child is the caller's: run adds nothing of its own, so a child
+// starts with the coordinator's herdr variables as they are, the parent and
+// handle the engine exports, by which herdr-threads places it, and whatever the
+// caller's flags or profile change. HERDR_THREADS_CHILD=0 sets that one
+// variable and no more. A caller who wants a seat per child names the seat
+// variable as the handle variable: it then carries the exported handle, which
+// is how herdr-threads tells a child's own seat from an inherited one.
+func TestRunLeavesChildPlacementToTheCaller(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("the stand-in codex is a shell script and the supervisor reads /proc")
 	}
-	if !engineSetsChildEnv() {
-		t.Skip("this engine's run has no --child-env-set")
+	coordinator := map[string]string{}
+	for _, k := range herdrVars {
+		coordinator[k] = "coordinator-" + strings.ToLower(k)
 	}
-	const (
-		seatDrops  = `"EnvDrop":["HERDR_THREADS_CHILD_LABEL","HERDR_THREADS_CONTINUITY_KEY"]`
-		namedDrops = `"EnvDrop":["HERDR_PANE_ID","HC_TERMINAL_ID","HERDR_THREADS_SEAT_NAME","HERDR_THREADS_CONTINUITY_KEY"]`
-		label      = `"HandleEnv":"HERDR_THREADS_CHILD_LABEL"`
-		seatName   = `"HandleEnv":"HERDR_THREADS_SEAT_NAME"`
-	)
-	pane := map[string]string{paneVar: "p1", terminalVar: "t1"}
-	seat := map[string]string{paneVar: "p1", terminalVar: "t1", seatNameVar: "coordinator"}
-	terminal := map[string]string{terminalVar: "t1"}
-	mark := []string{"--child-env-set", "HERDR_THREADS_CHILD=1"}
-	inPane := `{` + seatDrops + `,` + label + `}`
-	marked := `{` + seatDrops + `,"EnvSet":{"HERDR_THREADS_CHILD":"1"},` + label + `}`
-	// <handle> stands for the handle the journal records. The named placement
-	// leaves a label the coordinator inherited alone.
+	// <handle> stands for the handle the journal records.
+	// The case names are part of the state path, which takes no comma.
+	optOut := map[string]string{"HERDR_THREADS_CHILD": "0"}
+	ownSeat := map[string]string{"HERDR_THREADS_SEAT_NAME": "<handle>"}
 	for name, c := range map[string]struct {
-		env     map[string]string
-		ambient string // the coordinator's own childVar
-		more    []string
-		want    map[string]string
-		stored  string
+		profile string
+		flags   []string
+		changed map[string]string
 	}{
-		"ordinary pane": {pane, "", nil,
-			map[string]string{paneVar: "p1", terminalVar: "t1", childLabelVar: "<handle>"}, inPane},
-		"ordinary pane under a marked coordinator": {pane, "1", nil,
-			map[string]string{paneVar: "p1", terminalVar: "t1", childVar: "1", childLabelVar: "<handle>"}, inPane},
-		"ordinary pane marked by the caller": {pane, "", mark,
-			map[string]string{paneVar: "p1", terminalVar: "t1", childVar: "1", childLabelVar: "<handle>"}, marked},
-		"named seat": {seat, "", nil,
-			map[string]string{paneVar: "p1", terminalVar: "t1", seatNameVar: "coordinator", childVar: "1", childLabelVar: "<handle>"}, marked},
-		"named seat marked by the caller": {seat, "", mark,
-			map[string]string{paneVar: "p1", terminalVar: "t1", seatNameVar: "coordinator", childVar: "1", childLabelVar: "<handle>"}, marked},
-		"terminal alone": {terminal, "", nil,
-			map[string]string{terminalVar: "t1", childLabelVar: "<handle>"}, inPane},
-		"the caller opts out": {seat, "", []string{"--child-env-set", "HERDR_THREADS_CHILD=0"},
-			map[string]string{seatNameVar: "<handle>", childVar: "0", childLabelVar: "coordinator-label"}, `{` + namedDrops + `,"EnvSet":{"HERDR_THREADS_CHILD":"0"},` + seatName + `}`},
+		"nothing asked":       {"", nil, nil},
+		"opt-out by flag":     {"", []string{"--child-env-set", "HERDR_THREADS_CHILD=0"}, optOut},
+		"opt-out by profile":  {`env_set = { HERDR_THREADS_CHILD = "0" }`, nil, optOut},
+		"own seat by flags":   {"", []string{"--child-handle-env", "HERDR_THREADS_SEAT_NAME"}, ownSeat},
+		"own seat by profile": {`handle_env = "HERDR_THREADS_SEAT_NAME"`, nil, ownSeat},
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Setenv(stateDirVar, "/rd/state")
-			t.Setenv(terminalSocketVar, "/rd/hc.sock")
-			t.Setenv(childLabelVar, "coordinator-label")
-			env := maps.Clone(c.env)
-			env[continuityVar], env[childVar] = "k1", c.ambient
-			cfg, state, run, envFile := rdStartWith(t, doctorMessaging, env, append([]string{"--subscription-only=false"}, c.more...)...)
+			flags := append([]string{"--subscription-only=false"}, c.flags...)
+			if c.profile != "" {
+				file := filepath.Join(t.TempDir(), "profiles.toml")
+				if err := os.WriteFile(file, []byte("default = \"x\"\n[profiles.x.headless]\n"+c.profile+"\n"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				flags = append(flags, "--profile-file", file)
+			}
+			cfg, state, run, envFile := rdStart(t, coordinator, flags...)
 			got, handle := rdSpawn(t, cfg, state, run, envFile)
 			if handle == "" {
 				t.Fatal("the journal records no handle")
 			}
-			want := map[string]string{stateDirVar: "/rd/state", terminalSocketVar: "/rd/hc.sock"}
-			for k, v := range c.want {
+			want := maps.Clone(coordinator)
+			want[harness.ParentVar], want[harness.HandleVar] = "claude:rd-coordinator", handle
+			for k, v := range c.changed {
 				want[k] = strings.ReplaceAll(v, "<handle>", handle)
 			}
 			if !maps.Equal(got, want) {
 				t.Errorf("the child was started with %v, want %v", got, want)
 			}
-			// Read as JSON: an engine without the flag has no EnvSet field.
-			recs, err := wf.ReadJournal(state, run)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var started struct{ Headless map[string]any }
-			var stored map[string]any
-			if err := errors.Join(json.Unmarshal(recs[0].Data, &started), json.Unmarshal([]byte(c.stored), &stored)); err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(started.Headless, stored) {
-				t.Errorf("the run stored %v, want %v", started.Headless, stored)
-			}
 		})
 	}
 }
 
-// Only run is given defaults, after its entry.
-func TestRunDefaultsPlacement(t *testing.T) {
-	none := func(string) string { return "" }
+// Only a run that starts is given the default, after its entry.
+func TestRunDefaults(t *testing.T) {
 	for name, c := range map[string]struct{ args, want []string }{
 		"entry":           {[]string{"run", "supercode", "--param", "goal=x"}, []string{"run", "supercode", "--subscription-only", "--param", "goal=x"}},
 		"no entry":        {[]string{"run", "--param", "goal=x"}, []string{"run", "--subscription-only", "--param", "goal=x"}},
 		"another command": {[]string{"wf", "next"}, []string{"wf", "next"}},
 		"nothing":         {nil, nil},
+		"help":            {[]string{"run", "supercode", "--help"}, []string{"run", "supercode", "--help"}},
+		"help, last":      {[]string{"run", "supercode", "--param", "goal=x", "-h"}, []string{"run", "supercode", "--param", "goal=x", "-h"}},
+		"help, no entry":  {[]string{"run", "-help"}, []string{"run", "-help"}},
 	} {
-		if got := runDefaults(c.args, none, wf.MainConfig{}); !slices.Equal(got, c.want) {
+		if got := runDefaults(c.args); !slices.Equal(got, c.want) {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
-	}
-}
-
-// Where a headless child sits under herdr-threads: in the coordinator's own
-// seat only when a seat is inherited, the engine can set a child's
-// environment, herdr-threads advertises the capability and the caller does
-// not place children itself; in a named seat of its own when the caller does;
-// in no seat in every other case.
-// It is marked as a child only where herdr-threads needs that, and
-// herdr-threads is asked only when the rest already holds.
-func TestRunDefaultsPlacesHerdrChildren(t *testing.T) {
-	inSeat := []string{"--child-handle-env", "HERDR_THREADS_CHILD_LABEL",
-		"--child-env-drop", "HERDR_THREADS_CHILD_LABEL", "--child-env-drop", "HERDR_THREADS_CONTINUITY_KEY"}
-	marked := append([]string{"--child-env-set", "HERDR_THREADS_CHILD=1"}, inSeat...)
-	seatless := []string{"--child-env-drop", "HERDR_PANE_ID", "--child-env-drop", "HC_TERMINAL_ID",
-		"--child-env-drop", "HERDR_THREADS_SEAT_NAME", "--child-env-drop", "HERDR_THREADS_CONTINUITY_KEY"}
-	named := append([]string{"--child-handle-env", "HERDR_THREADS_SEAT_NAME"}, seatless...)
-	engine, herdr := engineSetsChildEnv, herdrSeatsChildren
-	t.Cleanup(func() { engineSetsChildEnv, herdrSeatsChildren = engine, herdr })
-
-	check := func(name string, env map[string]string, engineOK, herdrOK bool, more, want []string, wantAsked bool) {
-		t.Helper()
-		asked := false
-		engineSetsChildEnv = func() bool { return engineOK }
-		herdrSeatsChildren = func() bool { asked = true; return herdrOK }
-		got := runDefaults(append([]string{"run", "supercode"}, more...), func(k string) string { return env[k] }, wf.MainConfig{})
-		if want := slices.Concat([]string{"run", "supercode", "--subscription-only"}, want, more); !slices.Equal(got, want) {
-			t.Errorf("%s: %q, want %q", name, got, want)
-		}
-		if asked != wantAsked {
-			t.Errorf("%s: herdr-threads asked: %v, want %v", name, asked, wantAsked)
-		}
-	}
-	const hermesVar, claudeVar = "HERMES_SESSION_ID", "CLAUDECODE"
-	for name, c := range map[string]struct {
-		env  map[string]string
-		more []string
-		want []string // where both sides support it; nil outside herdr
-	}{
-		"outside herdr":                     {nil, nil, nil},
-		"a pane":                            {map[string]string{paneVar: "p1"}, nil, inSeat},
-		"a pane and its terminal":           {map[string]string{paneVar: "p1", terminalVar: "t1"}, nil, inSeat},
-		"a pane, a child itself":            {map[string]string{paneVar: "p1", childVar: "1"}, nil, inSeat},
-		"a pane, Claude":                    {map[string]string{paneVar: "p1", claudeVar: "1"}, nil, inSeat},
-		"a pane, --harness codex":           {map[string]string{paneVar: "p1"}, []string{"--harness", "codex"}, inSeat},
-		"a pane, --param harness=hermes":    {map[string]string{paneVar: "p1"}, []string{"--param", "harness=hermes"}, inSeat},
-		"a pane, --headless codex":          {map[string]string{paneVar: "p1"}, []string{"--headless", "codex"}, inSeat},
-		"a pane, Hermes":                    {map[string]string{paneVar: "p1", hermesVar: "h1"}, nil, marked},
-		"a pane, Hermes run as generic":     {map[string]string{paneVar: "p1", hermesVar: "h1"}, []string{"--harness", "generic"}, marked},
-		"a pane, another harness in Hermes": {map[string]string{paneVar: "p1", hermesVar: "h1", claudeVar: "1"}, nil, marked},
-		"a pane, --harness hermes":          {map[string]string{paneVar: "p1"}, []string{"--harness", "hermes"}, marked},
-		"a pane, --harness=Hermes":          {map[string]string{paneVar: "p1"}, []string{"--harness=Hermes"}, marked},
-		"a name":                            {map[string]string{seatNameVar: "boss"}, nil, marked},
-		"a name in a pane":                  {map[string]string{seatNameVar: "boss", paneVar: "p1"}, nil, marked},
-		"a terminal alone":                  {map[string]string{terminalVar: "t1"}, nil, inSeat},
-		"a terminal, Hermes":                {map[string]string{terminalVar: "t1", hermesVar: "h1"}, nil, marked},
-	} {
-		for _, engineOK := range []bool{false, true} {
-			for _, herdrOK := range []bool{false, true} {
-				want := c.want
-				if want != nil && !(engineOK && herdrOK) {
-					want = seatless
-				}
-				check(fmt.Sprintf("%s, engine %v, herdr-threads %v", name, engineOK, herdrOK), c.env, engineOK, herdrOK, c.more, want, c.want != nil && engineOK)
-			}
-		}
-	}
-
-	// The caller's own placement flags, in a seat that is not marked and in
-	// one that is.
-	for seat, c := range map[string]struct {
-		env  map[string]string
-		want []string
-	}{
-		"pane": {map[string]string{paneVar: "p1"}, inSeat},
-		"name": {map[string]string{seatNameVar: "boss"}, marked},
-	} {
-		for _, more := range [][]string{
-			{"--child-handle-env", seatNameVar},
-			{"--child-handle-env=MY_SEAT"},
-			{"-child-handle-env", "MY_SEAT"},
-			{"--child-env-drop", paneVar},
-			{"--child-env-drop", terminalVar},
-			{"--child-env-drop=" + terminalSocketVar},
-			{"--child-env-drop", "HERDR_THREADS_*"},
-			{"--child-env-set", "HERDR_THREADS_CHILD=0"},
-			{"--child-env-set=HERDR_THREADS_CHILD="},
-			{"--child-env-set", "HERDR_THREADS_CHILD_LABEL=mine"},
-			{"--child-handle-env", "HERDR_THREADS_CHILD_LABEL", "--child-handle-env", "MY_SEAT"},
-			{"--child-env-set", "HERDR_THREADS_CHILD=1", "--child-handle-env", "MY_SEAT"},
-			{"--child-env-drop", paneVar, "--child-env-set=HERDR_THREADS_CHILD=1"},
-		} {
-			check(fmt.Sprintf("%s, the caller's %q", seat, more), c.env, true, true, more, named, false)
-			check(fmt.Sprintf("%s, the caller's %q, no capability", seat, more), c.env, true, false, more, named, false)
-		}
-		for _, more := range [][]string{
-			{"--child-env-drop", "EXTRA"},
-			{"--child-env-drop", "HERDR_THREADS_CONT*"},
-			{"--child-handle-env", "HERDR_THREADS_CHILD_LABEL"},
-			{"--child-handle-env", "MY_SEAT", "--child-handle-env", "HERDR_THREADS_CHILD_LABEL"}, // the last is in force
-			{"--child-env-set", "OTHER=1"},
-			{"--child-env-set=HERDR_THREADS_CHILDREN=0"},
-			// The value of another flag is not a flag.
-			{"--param", "goal=child-handle-env"},
-			{"--assets", "--child-handle-env=MY_SEAT"},
-			{"--assets", "--child-env-set=HERDR_THREADS_CHILD=1"},
-		} {
-			check(fmt.Sprintf("%s, the caller's %q", seat, more), c.env, true, true, more, c.want, true)
-		}
-		// The caller marks the children: no second mark of ours, and no seat
-		// still where the placement is not supported.
-		for _, more := range [][]string{
-			{"--child-env-set", "HERDR_THREADS_CHILD=1"},
-			{"--child-env-set=HERDR_THREADS_CHILD=1"},
-			{"-child-env-set", "HERDR_THREADS_CHILD=1"},
-			{"--snapshots", "--child-env-set=HERDR_THREADS_CHILD=1"},
-		} {
-			check(fmt.Sprintf("%s, the caller's %q", seat, more), c.env, true, true, more, inSeat, true)
-			check(fmt.Sprintf("%s, the caller's %q, no capability", seat, more), c.env, true, false, more, seatless, true)
-		}
-	}
-}
-
-// A call for help starts no run: it gets no defaults, and herdr-threads is not
-// asked.
-func TestRunDefaultsLeaveHelpAlone(t *testing.T) {
-	engine, herdr := engineSetsChildEnv, herdrSeatsChildren
-	t.Cleanup(func() { engineSetsChildEnv, herdrSeatsChildren = engine, herdr })
-	engineSetsChildEnv = func() bool { return true }
-	herdrSeatsChildren = func() bool { t.Error("herdr-threads was asked"); return true }
-	for _, args := range [][]string{
-		{"run", "supercode", "--help"},
-		{"run", "supercode", "--param", "goal=x", "-h"},
-		{"run", "-help"},
-	} {
-		if got := runDefaults(args, func(string) string { return "set" }, wf.MainConfig{}); !slices.Equal(got, args) {
-			t.Errorf("%q became %q", args, got)
-		}
-	}
-}
-
-// The profile a run resolves places children as the caller's flags do, and
-// those flags are over it.
-func TestRunDefaultsReadTheProfile(t *testing.T) {
-	engine, herdr := engineSetsChildEnv, herdrSeatsChildren
-	t.Cleanup(func() { engineSetsChildEnv, herdrSeatsChildren = engine, herdr })
-	engineSetsChildEnv = func() bool { return true }
-	advertised := true
-	herdrSeatsChildren = func() bool { return advertised }
-
-	label := []string{"--child-handle-env", childLabelVar, "--child-env-drop", childLabelVar, "--child-env-drop", continuityVar}
-	marked := append([]string{"--child-env-set", childVar + "=1"}, label...)
-	drops := []string{"--child-env-drop", paneVar, "--child-env-drop", terminalVar, "--child-env-drop", seatNameVar, "--child-env-drop", continuityVar}
-	named := append([]string{"--child-handle-env", seatNameVar}, drops...)
-	for body, c := range map[string]struct {
-		more []string
-		want []string
-	}{
-		`env_drop = ["HERDR_*"]`:                       {nil, named},
-		`env_drop = ["HERDR_THREADS_CHILD"]`:           {nil, named},
-		`env_drop = ["HERDR_PANE_ID"]`:                 {nil, named},
-		`env_drop = ["EXTRA"]`:                         {nil, marked},
-		`env_set = { HERDR_THREADS_CHILD = "0" }`:      {nil, named},
-		`env_set = { HERDR_THREADS_CHILD = "1" }`:      {nil, label},
-		`env_set = { HERDR_THREADS_CHILD_LABEL = "" }`: {nil, named},
-		`env_set = { OTHER = "1" }`:                    {nil, marked},
-		`handle_env = "HERDR_THREADS_CHILD_LABEL"`:     {nil, marked},
-		`handle_env = "MY_SEAT"`:                       {nil, drops}, // the profile's own variable stays in force
-		`handle_env = "OTHER_SEAT"`:                    {[]string{"--child-handle-env", childLabelVar}, marked},
-		`env_set = { HERDR_THREADS_CHILD = "no" }`:     {[]string{"--child-env-set", childVar + "=1"}, label},
-		`env_drop = ["HC_TERMINAL_ID"]`:                {[]string{"--child-env-drop", "EXTRA"}, named}, // drops add up
-	} {
-		file := filepath.Join(t.TempDir(), "profiles.toml")
-		if err := os.WriteFile(file, []byte("default = \"x\"\n[profiles.x.headless]\n"+body+"\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		more := append([]string{"--profile-file", file}, c.more...)
-		for _, advertised = range []bool{true, false} {
-			placed := c.want
-			if !advertised && (slices.Equal(placed, marked) || slices.Equal(placed, label)) {
-				placed = drops // no seat; a placement of the caller's own stands
-			}
-			got := runDefaults(append([]string{"run", "supercode"}, more...), func(k string) string { return map[string]string{seatNameVar: "boss"}[k] }, wf.MainConfig{})
-			if want := slices.Concat([]string{"run", "supercode", "--subscription-only"}, placed, more); !slices.Equal(got, want) {
-				t.Errorf("%s with %q, capability %v: %q, want %q", body, c.more, advertised, got, want)
-			}
-		}
-	}
-	advertised = true
-
-	// Which profile: the workspace's file, then the user's, the one --profile
-	// names, with the entry's own layer, and none when it is turned off.
-	home, ws := t.TempDir(), t.TempDir()
-	const own = "[profiles.own.headless]\nenv_drop = [\"HERDR_*\"]\n"
-	for path, body := range map[string]string{
-		filepath.Join(home, "super", "profiles.toml"): own + "[profiles.entry.workflows.supercode.headless]\nenv_drop = [\"HERDR_*\"]\n",
-		filepath.Join(ws, ".x", "profiles.toml"):      "default = \"repo\"\n[profiles.repo.headless]\nenv_drop = [\"HERDR_*\"]\n",
-	} {
-		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, []byte(body), 0o644)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, c := range []struct {
-		entry string
-		more  []string
-		want  []string
-	}{
-		{"supercode", nil, marked},
-		{"supercode", []string{"--profile", "own"}, named},
-		{"supercode", []string{"--profile=entry"}, named},
-		{"superroast", []string{"--profile=entry"}, marked},
-		{"supercode", []string{"--workspace", ws}, named},
-		{"supercode", []string{"--workspace", ws, "--no-profile"}, marked},
-		{"supercode", []string{"--workspace", ws, "--no-profile=false"}, named},
-		{"supercode", []string{"--workspace", ws, "--profile", "none"}, marked},
-		{"supercode", []string{"--profile", "absent"}, marked}, // the engine reports it
-	} {
-		env := map[string]string{seatNameVar: "boss", "XDG_CONFIG_HOME": home}
-		got := runDefaults(append([]string{"run", c.entry}, c.more...), func(k string) string { return env[k] }, wf.MainConfig{RepoProfilePath: ".x/profiles.toml"})
-		if want := slices.Concat([]string{"run", c.entry, "--subscription-only"}, c.want, c.more); !slices.Equal(got, want) {
-			t.Errorf("%s %q: %q, want %q", c.entry, c.more, got, want)
-		}
-	}
-}
-
-// Through the binary's own entry point, from a subdirectory of the worktree
-// that holds the profile: a drop rule over childVar leaves the run startable
-// from a named seat, with the named placement.
-func TestRunStartsUnderAProfileThatDropsHerdr(t *testing.T) {
-	cfg, _, _, _ := rdStartWith(t, doctorMessaging, map[string]string{seatNameVar: "boss"})
-	cfg.RepoProfilePath = config().RepoProfilePath
-	repo, state := t.TempDir(), filepath.Join(t.TempDir(), "state")
-	if out, err := exec.Command("git", "init", "-q", repo).CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v %s", err, out)
-	}
-	sub := filepath.Join(repo, "docs")
-	profile := "default = \"x\"\n[profiles.x.headless]\nenv_drop = [\"HERDR_*\"]\n"
-	file := filepath.Join(repo, cfg.RepoProfilePath)
-	if err := errors.Join(os.Mkdir(sub, 0o755), os.MkdirAll(filepath.Dir(file), 0o755),
-		os.WriteFile(file, []byte(profile), 0o644)); err != nil {
-		t.Fatal(err)
-	}
-	t.Chdir(sub)
-	var out, er bytes.Buffer
-	if code := cli(cfg, []string{"run", "rd", "--run-id", "r2", "--state-dir", state, "--harness", "claude"}, &out, &er); code != 0 {
-		t.Fatalf("run exited %d: %s", code, er.String())
-	}
-	recs, err := wf.ReadJournal(state, "r2")
-	if err != nil || len(recs) == 0 {
-		t.Fatalf("reading the journal: %v", err)
-	}
-	var started wf.RunStartedData
-	if err := json.Unmarshal(recs[0].Data, &started); err != nil {
-		t.Fatal(err)
-	}
-	if h := started.Headless; h == nil || h.HandleEnv != seatNameVar || len(h.EnvSet) != 0 || !slices.Contains(h.EnvDrop, "HERDR_*") || !slices.Contains(h.EnvDrop, paneVar) {
-		t.Errorf("the run stored %+v, want the named placement with the profile's drop", h)
-	}
-}
-
-// The capability is the exact string at /doctor/daemon/capabilities of a
-// doctor call that succeeds in time; everything else is the capability absent.
-func TestHerdrAdvertises(t *testing.T) {
-	const has = `{"doctor":{"daemon":{"software_version":"6.0.0","capabilities":["other_v1","session.messaging_v1"]}}}`
-	answer := func(doc string) string { return "cat <<'EOF'\n" + doc + "\nEOF" }
-	for name, c := range map[string]struct {
-		body string
-		want bool
-	}{
-		"advertised":         {answer(has), true},
-		"no list (v5.0.0)":   {answer(`{"doctor":{"daemon":{"software_version":"5.0.0"}}}`), false},
-		"another capability": {answer(`{"doctor":{"daemon":{"capabilities":["session.messaging_v10"]}}}`), false},
-		"empty list":         {answer(`{"doctor":{"daemon":{"capabilities":[]}}}`), false},
-		"another place":      {answer(`{"capabilities":["session.messaging_v1"],"doctor":{"capabilities":["session.messaging_v1"],"daemon":{}}}`), false},
-		"not a list":         {answer(`{"doctor":{"daemon":{"capabilities":"session.messaging_v1"}}}`), false},
-		"not all strings":    {answer(`{"doctor":{"daemon":{"capabilities":["session.messaging_v1",1]}}}`), false},
-		"no daemon":          {answer(`{"doctor":{"daemon":null}}`), false},
-		"not JSON":           {answer("daemon unreachable"), false},
-		"a failure":          {answer(has) + "\nexit 1", false},
-	} {
-		dir := t.TempDir()
-		writeHerdrThreads(t, dir, c.body)
-		t.Setenv("PATH", dir+string(os.PathListSeparator)+"/usr/bin:/bin")
-		if got := herdrAdvertises(messagingCapability, 20*time.Second); got != c.want {
-			t.Errorf("%s: %v, want %v", name, got, c.want)
-		}
-	}
-
-	dir := t.TempDir()
-	writeHerdrThreads(t, dir, answer(has)+"\nsleep 30")
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+"/usr/bin:/bin")
-	start := time.Now()
-	if herdrAdvertises(messagingCapability, 200*time.Millisecond) || time.Since(start) > 15*time.Second {
-		t.Errorf("a doctor that hangs was waited for (%v) or believed", time.Since(start))
-	}
-	t.Setenv("PATH", t.TempDir())
-	if herdrAdvertises(messagingCapability, 20*time.Second) {
-		t.Error("no herdr-threads on PATH advertises the capability")
 	}
 }

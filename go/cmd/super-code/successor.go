@@ -2,7 +2,6 @@ package main
 
 import (
 	"io"
-	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -18,8 +17,7 @@ import (
 // lines (endedNote).
 func cli(cfg wf.MainConfig, args []string, stdout, stderr io.Writer) int {
 	cfg.SuccessorNote, cfg.EndedNote = successorNote, endedNote
-	// The workspace first: runDefaults reads the profile found there.
-	return wf.CLI(cfg, runDefaults(topLevelWorkspace(args, "."), os.Getenv, cfg), stdout, stderr)
+	return wf.CLI(cfg, runDefaults(topLevelWorkspace(args, ".")), stdout, stderr)
 }
 
 // successorNote is the engine's SuccessorNote: "from <phase>" for the phase a

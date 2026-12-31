@@ -17,9 +17,6 @@ import (
 // the coordinator: the worker's own `wf failed` never sends it, the
 // coordinator's next does.
 func TestFinishHandoffIsSentByTheCoordinator(t *testing.T) {
-	if !engineSetsChildEnv() {
-		t.Skip("this engine drives the run on inside a worker's `wf failed`; the release with --child-env-set defers it")
-	}
 	ws, state := t.TempDir(), filepath.Join(t.TempDir(), "state")
 	git := func(args ...string) string {
 		t.Helper()

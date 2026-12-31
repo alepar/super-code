@@ -28,7 +28,7 @@ Give `/super-code` a vision or goal and it designs the system, roasts the design
 - **Git** repository with an active branch.
 - **Claude Code** or **Codex** (primary supported harnesses; additional harness manifests are also shipped below).
 - Only for `--profile multi-frontier`: the `agy` (1.6.0 or newer), `claude` and `codex` CLIs, each logged in with a subscription.
-- Only if you run your agent under [herdr-threads](https://github.com/alepar/herdr-threads): v6.0.0 or newer, with its daemon running. Older versions are not supported: a run still works, but its headless children get no seat, so they cannot send or receive messages as themselves.
+- Only if you run your agent under [herdr-threads](https://github.com/alepar/herdr-threads): v7.0.0 or newer, with its daemon running. Older versions are not supported, and nothing checks for them: a headless child may then be taken for the coordinator or be refused its seat.
 
 ## Quick start
 
@@ -79,6 +79,13 @@ The built-ins name harnesses, not models: each step's tier picks the current mod
 **Use one** for a run with `--profile multi-frontier`. To make it yours, set `default = "multi-frontier"` in `~/.config/super/super-code/profiles.toml`; `--no-profile` then turns it off for one run.
 
 **What `multi-frontier` needs.** Every `/super-code` agent becomes a headless child of one of the three CLIs, so all three must be installed and logged in with a subscription (`--subscription-only=false`, on each run, allows any other login). A missing one does not stop the run from starting: it stops the first step sent to it, with the cause. From a Codex session, Codex must also be allowed to start those children outside its sandbox: the first step stops until you run the `super-code setup-codex-rules` command it prints. Unless a profile sets `sandbox`, headless children run unsandboxed and without permission prompts.
+
+**Headless children under herdr-threads.** There is nothing to set: herdr-threads places each child in your session's seat as a child of it, labelled by the handle that `wf status --full` shows. One exception: if your session has both `HERDR_PANE_ID` and `HC_TERMINAL_ID` set, one of them left over from where it was started, drop the stale one with `--child-env-drop`, or herdr-threads may refuse to place the child. To give each child a named seat of its own instead, pass `--child-handle-env HERDR_THREADS_SEAT_NAME`. Such a seat outlives its child until someone retires it (`herdr-threads seat retire --self`, run as that seat). In a profile that is:
+
+```toml
+[profiles.<name>.headless]
+handle_env = "HERDR_THREADS_SEAT_NAME"
+```
 
 Inspect models, `@label` tags and profiles via the launcher:
 

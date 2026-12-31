@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -806,74 +805,6 @@ mcp = "none"
 				started.Headless.RoleSandbox["code+roast"] != harness.SandboxReadOnly ||
 				started.Headless.RoleSandbox["orient"] != harness.SandboxReadOnly {
 				t.Errorf("%s RoleSandbox = %+v, want design+roast, code+roast, orient read-only", entry, started.Headless.RoleSandbox)
-			}
-		})
-	}
-}
-
-// Where runDefaults places children is read from the profile the engine then
-// runs under, whichever layer it comes from: a built-in, one overridden from
-// super-code's own file, one a shared file cannot override. A one-state
-// definition stands in for the supercode entry so that its run can end.
-func TestPlacementFollowsTheResolvedProfile(t *testing.T) {
-	type (
-		Start struct{}
-		End   struct{}
-	)
-	d := wf.New(superauto.EntrySuperCode)
-	slug := d.Param("slug")
-	d.RunKey(slug)
-	start := wf.NewCompute[Start, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
-	end := wf.NewTerminal[End](d, wf.Success)
-	next := start.To(end, "done")
-	start.Route(func(bool, wf.Ctx) wf.Edge[Start] { return next }, next)
-	cfg := config()
-	cfg.Defs = []wf.Registration{{Def: d}}
-	// Children in seats of their own.
-	cfg.BuiltinProfiles = wf.MustParseProfileFile("test", []byte("default = \"apart\"\n[profiles.apart.headless]\nenv_set = { "+childVar+" = \"0\" }\n"))
-
-	bin := t.TempDir()
-	writeHerdrThreads(t, bin, doctorMessaging)
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv(seatNameVar, "boss")
-
-	const together = "headless = { env_set = { " + childVar + " = \"1\" } }\n"
-	for name, c := range map[string]struct {
-		files map[string]string
-		flags []string
-		want  string // the handle variable
-	}{
-		"built-in":            {nil, nil, seatNameVar},
-		"shared under it":     {map[string]string{sharedUser: "default = \"mine\"\n[profiles.mine]\n" + together}, nil, seatNameVar},
-		"own user over it":    {map[string]string{ownUser: "[profiles.apart]\nbase = \"apart\"\n" + together}, nil, childLabelVar},
-		"own project over it": {map[string]string{ownProject: "[profiles.apart]\nbase = \"apart\"\n" + together}, nil, childLabelVar},
-		"no profile":          {nil, []string{"--no-profile"}, childLabelVar},
-	} {
-		t.Run(name, func(t *testing.T) {
-			ws, state := t.TempDir(), filepath.Join(t.TempDir(), "state")
-			writeProfiles(t, ws, c.files)
-			call := func(want int, args ...string) string {
-				t.Helper()
-				var out, er bytes.Buffer
-				if code := cli(cfg, args, &out, &er); code != want {
-					t.Fatalf("%v exited %d, want %d: %s%s", args, code, want, out.String(), er.String())
-				}
-				return strings.TrimSpace(out.String())
-			}
-			run := func(more ...string) string {
-				t.Helper()
-				id := call(0, slices.Concat([]string{"run", superauto.EntrySuperCode, "--workspace", ws, "--state-dir", state, "--param", "slug=x", "--harness", "claude"}, c.flags, more)...)
-				if h := startedData(t, state, id).Headless; h == nil || h.HandleEnv != c.want {
-					t.Errorf("run %q stored %+v, want handle variable %s", more, h, c.want)
-				}
-				return id
-			}
-			ended := run()
-			call(7, "wf", "next", "--state-dir", state, "0") // the run ends
-			if len(c.flags) == 0 {
-				if id := run("--profile", "apart"); id == ended {
-					t.Errorf("run on the ended run %s attached it, want a successor", ended)
-				}
 			}
 		})
 	}

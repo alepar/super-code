@@ -24,6 +24,7 @@ import (
 	"github.com/alepar/super-code/go/evals/tinycalc"
 	"github.com/alepar/super-code/go/evals/verify"
 	"github.com/alepar/super-code/go/superauto"
+	"github.com/alepar/super/harness"
 	"github.com/alepar/super/wf"
 )
 
@@ -49,8 +50,8 @@ func TestMain(m *testing.M) {
 		os.Unsetenv(k)
 	}
 	// No herdr-threads seat, nor what a child of one inherits: a run started here
-	// never asks the live daemon, and its children see only what a test sets.
-	for _, k := range []string{paneVar, terminalVar, terminalSocketVar, seatNameVar, continuityVar, childVar, childLabelVar} {
+	// and its children see only what a test sets.
+	for _, k := range append(slices.Clone(herdrVars), harness.ParentVar, harness.HandleVar) {
 		os.Unsetenv(k)
 	}
 	// The isolation keeps the real go build and module caches.
