@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Known issues with Codex headless children (in v0.24.0, seen on codex-cli 0.180.0)
+
+- **Connector apps stay available.** With `--headless-mcp none`, a Codex child still lists your account's connector apps (server `codex_apps`, which includes sending mail). Headless children run without a sandbox unless a profile sets `sandbox`. No child was seen using them.
+- **`wf message --interrupt` leaves the command running.** It cancels the turn only. Tell the child in the message to stop what it started, or use `wf interrupt`, which does end the command. Claude and Antigravity children are not affected.
+
 ### Upgrading: engine v0.52.1
 
 - **Runs in progress carry on.** The workflow definitions are the same as in v0.23.0, so a run started there continues on this version with `next`. A headless child that is already running finishes as it would have. It cannot be sent a message, because the old engine started it, but it can be interrupted, and resumed where its session allows that. A run started before v0.23.0 is subject to the notes of the versions in between.

@@ -39,7 +39,7 @@ Run `<plugin-root>/skills/super-code/scripts/super-code next --state-dir .super-
 ## Harness notes
 - The engine resolves each child's session, agent ID and transcript from its claim token; never pass `--session`, `--agent` or `--transcript`.
 - Spawn each child with the printed `Agent(...)` call unchanged (`subagent_type: general-purpose` on Claude Code; none on Codex).
-- `mode=design` (and `deep` `mode=pr`) exposes whatever MCP servers the session has (read-only external use is a prompt rule, not a sandbox). `--headless-mcp none` disables MCPs for headless children only (in-session runs inherit host session MCPs); in `--headless` runs, pass `--headless-skip-mcp-check` (or `skip_mcp_check = true` in profiles) when unauthenticated ambient MCP servers block startup.
+- `mode=design` (and `deep` `mode=pr`) exposes whatever MCP servers the session has (read-only external use is a prompt rule, not a sandbox). `--headless-mcp none` disables MCPs for headless children only (in-session runs inherit host session MCPs), but a Codex child still lists the account's connector apps (server `codex_apps`); in `--headless` runs, pass `--headless-skip-mcp-check` (or `skip_mcp_check = true` in profiles) when unauthenticated ambient MCP servers block startup.
 
 ## Resume
 After an interruption, compaction or crash, run the same `next --state-dir .super-code/state/superroast` command and follow its bootstrap. Never start a different run in an occupied state dir; for an ended run, use its printed `resume` line to start a successor.
