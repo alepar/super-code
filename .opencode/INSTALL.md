@@ -33,7 +33,7 @@ To pin a specific release tag:
 
 ```json
 {
-  "plugin": ["super-code@git+https://github.com/alepar/super-code.git#v0.24.0"]
+  "plugin": ["super-code@git+https://github.com/alepar/super-code.git#v0.25.0"]
 }
 ```
 
