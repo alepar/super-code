@@ -27,6 +27,8 @@ file read, edit, build, test, and `git commit` strictly inside your assigned tas
 
 {{SUITE_COMMAND}}
 
+{{> super-code/test-bound}}
+
 {{#if present RESEARCH_DOSSIER_PATH}}
 ### Research dossier
 
@@ -175,6 +177,8 @@ matching the Output Contract.
 ### Suite command
 
 {{SUITE_COMMAND}}
+
+{{> super-code/test-bound}}
 
 {{#if present RESEARCH_DOSSIER_PATH}}
 ### Research dossier

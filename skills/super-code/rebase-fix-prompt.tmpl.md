@@ -14,6 +14,8 @@ matching the Output Contract.
 
 {{SUITE_COMMAND}}
 
+{{> super-code/test-bound}}
+
 ## What done looks like
 
 1. Work only inside your assigned task worktree on your assigned task branch. Rebase your

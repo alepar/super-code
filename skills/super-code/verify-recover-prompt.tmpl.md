@@ -39,6 +39,8 @@ top of `HEAD` on {{BRANCH}}, and return your result matching the Output Contract
 
 {{SUITE_COMMAND}}
 
+{{> super-code/test-bound}}
+
 ### Failing suite output
 
 {{FAILURE_OUTPUT}}

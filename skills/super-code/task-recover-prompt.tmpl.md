@@ -67,6 +67,8 @@ matching the Output Contract.
 
 {{SUITE_COMMAND}}
 
+{{> super-code/test-bound}}
+
 {{#if present RESEARCH_DOSSIER_PATH}}
 ### Research dossier
 
